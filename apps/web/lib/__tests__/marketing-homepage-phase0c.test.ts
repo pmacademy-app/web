@@ -125,7 +125,8 @@ describe('Phase 0.C — landing page composition', () => {
 describe('Phase 0.C — CTAs resolve to real destinations', () => {
   it('the hero primary CTA still points at signup and still fires its event', () => {
     const source = code(read('components/marketing/sections/hero-cta.tsx'))
-    expect(source).toContain("href=\"/signup\"")
+    // appHref keeps it relative (/signup) until the learner app moves to its own address.
+    expect(source).toContain("href={appHref('/signup')}")
     expect(source).toContain("trackHeroCTAClick('hero')")
   })
 

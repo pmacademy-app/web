@@ -8,6 +8,7 @@ import { verifyTurnstileToken, evaluateSiteverifyBudget } from '@/lib/security/t
 import { createServiceRoleClient } from '@/lib/supabase'
 import { logSystemError } from '@/lib/monitoring/logger'
 import { classifyAuthError } from '@/lib/auth/errors'
+import { appOrigin } from '@/lib/hosts'
 
 export const runtime = 'nodejs'
 
@@ -166,7 +167,7 @@ export const POST = withRoute(
 
       // 4. Trigger Canonical Supabase Auth Resend Flow
       // Supabase Auth will invoke our Auth Hook (/api/auth/send-email-hook)
-      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || 'https://prodily.app'
+      const siteUrl = appOrigin()
       const { error: resendError } = await supabase.auth.resend({
         type: 'signup',
         email: targetEmail,

@@ -13,9 +13,9 @@ import type { ProofNudgeKey } from '@/lib/growth/proof-nudges'
 import { loadProofStates } from '@/lib/growth/proof-state-db'
 import { fetchAllRows } from '@/lib/db/pagination'
 import { selectProofNextStep } from '@/lib/growth/proof-state'
-import { BRAND } from '@/lib/brand'
 import { getStreakStatusSummary } from '@/lib/streaks/streaks'
 import { findQueuedIdempotencyKeys, isInSendWindow, shiftLocalDate } from '@/lib/notifications/send-window'
+import { appOrigin } from '@/lib/hosts'
 
 /** Keyset pagination batch size for lifecycle processing (mirrors T3 crons). */
 const BATCH_SIZE = 100
@@ -141,7 +141,7 @@ export async function runLifecycle({ source, dryRun, force, now }: LifecycleRunO
   if (isGlobalPause) return emptyResult(dryRun, true)
 
   const result = emptyResult(dryRun, false)
-  const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || BRAND.siteUrl).replace(/\/$/, '')
+  const siteOrigin = appOrigin()
   const supabase = createServiceRoleClient()
   const nowUtc = now ?? new Date()
   // The proof-nudge automation toggles, read on first use and shared by every page of this run.

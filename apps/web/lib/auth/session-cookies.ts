@@ -1,4 +1,5 @@
 import type { NextResponse } from 'next/server'
+import { hintCookieDomain } from '@/lib/hosts'
 
 /**
  * The session cookies, and the one place their names and options live (B13-A).
@@ -42,11 +43,14 @@ export const REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 30
 export const SIGNED_IN_HINT_COOKIE = 'prodily_signed_in'
 
 function hintOptions() {
+  const domain = hintCookieDomain()
   return {
     httpOnly: false,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax' as const,
     path: '/',
+    // Shared with prodily.app once the learner app moves to its own address.
+    ...(domain ? { domain } : {}),
   }
 }
 

@@ -246,6 +246,7 @@ describe('B7-F — migration scope', () => {
     expect(migrated.filter((f) => f.startsWith('cron/'))).toHaveLength(7)
     // 10 auth routes since Google sign-in added auth/google and auth/complete-consent; 9 since
     // the unused auth/update-password route was removed.
-    expect(migrated.filter((f) => f.startsWith('auth/'))).toHaveLength(9)
+    // 10 since the dashboard address added auth/handoff.
+    expect(migrated.filter((f) => f.startsWith('auth/'))).toHaveLength(10)
   })
 })

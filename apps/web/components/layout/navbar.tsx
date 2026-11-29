@@ -17,6 +17,7 @@ import { BRAND } from '@/lib/brand'
 import { BrandLogo } from '@/components/brand/BrandLogo'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { appHref } from '@/lib/hosts'
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background'
@@ -107,7 +108,7 @@ function SessionCTA({
   return (
     <span className={cn('grid', size === 'lg' && 'w-full')}>
       <Link
-        href="/signup"
+        href={appHref('/signup')}
         aria-hidden={authenticated || undefined}
         tabIndex={authenticated ? -1 : undefined}
         onClick={() => {

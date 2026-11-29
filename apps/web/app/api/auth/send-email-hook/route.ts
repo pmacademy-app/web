@@ -1,6 +1,5 @@
 import { NextRequest } from 'next/server'
 import crypto from 'crypto'
-import { BRAND } from '@/lib/brand'
 import { renderEmailTemplate } from '@/emails'
 import { maskEmail } from '@/lib/email'
 import { sendGovernedEmail, type GovernedEmailPurpose } from '@/lib/email-governance'
@@ -8,6 +7,7 @@ import { secretMatchesAny } from '@/lib/security/constant-time'
 import { buildAuthCallbackUrl } from '@/lib/auth-url'
 import { log } from '@/lib/monitoring/log'
 import { recordSecurityEvent } from '@/lib/security/security-events'
+import { appOrigin } from '@/lib/hosts'
 
 export const runtime = 'nodejs'
 
@@ -260,7 +260,8 @@ export async function POST(request: NextRequest) {
     return jsonResponse({ error: 'Missing email_action_type in email_data' }, 400)
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || BRAND.siteUrl
+  // Email action links land in the learner app (the dashboard address once split).
+  const siteUrl = appOrigin()
   const toEmail = user.email
   const userName =
     user.user_metadata?.full_name ||

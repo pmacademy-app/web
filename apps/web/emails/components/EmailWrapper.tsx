@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-head-element */
 import React from 'react'
 import { BRAND } from '@/lib/brand'
+import { appOrigin } from '@/lib/hosts'
 
 export interface EmailWrapperProps {
   children: React.ReactNode
@@ -15,7 +16,8 @@ export const EmailWrapper: React.FC<EmailWrapperProps> = ({
   unsubscribeToken,
   isCriticalAuth = false,
 }) => {
-  const appUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || BRAND.siteUrl
+  // Settings and unsubscribe live in the learner app (the dashboard address once split).
+  const appUrl = appOrigin()
   const unsubscribeUrl = unsubscribeToken
     ? `${appUrl}/api/email/unsubscribe?token=${unsubscribeToken}`
     : `${appUrl}/settings?tab=notifications`

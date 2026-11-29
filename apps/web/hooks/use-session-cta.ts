@@ -22,6 +22,7 @@
 
 import { useEffect, useState } from 'react'
 import { apiGet } from '@/lib/api/client'
+import { APP_HOSTNAME, HOST_SPLIT_ENABLED, hintCookieDomain } from '@/lib/hosts'
 
 /** Mirrors `SIGNED_IN_HINT_COOKIE` in `lib/auth/session-cookies.ts` (a server-only module). */
 export const SIGNED_IN_HINT_COOKIE = 'prodily_signed_in'
@@ -36,6 +37,18 @@ export function hasSignedInHint(): boolean {
 function clearSignedInHint(): void {
   if (typeof document === 'undefined') return
   document.cookie = `${SIGNED_IN_HINT_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`
+  const domain = hintCookieDomain()
+  if (domain) document.cookie = `${SIGNED_IN_HINT_COOKIE}=; Max-Age=0; Path=/; Domain=${domain}; SameSite=Lax`
+}
+
+/**
+ * Once the learner app has its own address, the main site holds no session to confirm
+ * against (the session cookies live on the dashboard), so the hint alone decides the
+ * CTA there. A stale hint costs one extra hop: the dashboard sends a signed-out visitor
+ * to sign in.
+ */
+function hintIsAuthoritative(): boolean {
+  return HOST_SPLIT_ENABLED && typeof window !== 'undefined' && window.location.hostname !== APP_HOSTNAME
 }
 
 let pending: Promise<boolean> | null = null
@@ -64,6 +77,11 @@ export function useSessionCta(): { authenticated: boolean } {
 
   useEffect(() => {
     if (!hasSignedInHint()) return
+    if (hintIsAuthoritative()) {
+      // Deferred so the server HTML and the first client render still agree.
+      const id = window.setTimeout(() => setAuthenticated(true), 0)
+      return () => window.clearTimeout(id)
+    }
     let active = true
     void fetchAuthenticated().then((value) => {
       if (active) setAuthenticated(value)

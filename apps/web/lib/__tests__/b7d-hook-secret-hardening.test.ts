@@ -283,9 +283,11 @@ describe('B7-D — auth route migration scope', () => {
     const auth = routeFilesImporting('@/lib/api/with-route').filter((f) => f.startsWith('auth/'))
 
     // Google sign-in later added auth/complete-consent and auth/google, both wrapped.
+    // The dashboard address added auth/handoff (lib/auth/session-handoff.ts), wrapped.
     expect(auth).toEqual([
       'auth/complete-consent/route.ts',
       'auth/google/route.ts',
+      'auth/handoff/route.ts',
       'auth/login/route.ts',
       'auth/logout/route.ts',
       'auth/refresh/route.ts',
@@ -319,7 +321,7 @@ describe('B7-D — auth route migration scope', () => {
 
     // 8 from this wave plus the 2 Google sign-in routes, minus update-password (removed
     // unused; the reset page uses a server action).
-    expect(migrated.filter((f) => f.startsWith('auth/'))).toHaveLength(9)
+    expect(migrated.filter((f) => f.startsWith('auth/'))).toHaveLength(10)
   })
 
   it('every migrated auth route declares an explicit actor policy', () => {

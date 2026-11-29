@@ -133,6 +133,13 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // The learner app's own address (lib/hosts.ts APP_HOSTNAME) is never indexed: search
+        // engines should only list prodily.app.
+        source: '/(.*)',
+        has: [{ type: 'host', value: 'dashboard.prodily.app' }],
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
+      {
         source: '/_next/static/(.*)',
         headers: [
           { key: 'Access-Control-Allow-Origin', value: '*' },

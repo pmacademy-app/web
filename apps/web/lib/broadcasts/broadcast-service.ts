@@ -13,6 +13,7 @@ import { RouteError } from '@/lib/api/with-route'
 import type { Json } from '@/types/database'
 import { applyUserFilters, countMatchingUsers, sampleMatchingUsers } from './user-filter-query'
 import type { AudienceFilters } from './types'
+import { appOrigin } from '@/lib/hosts'
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 
@@ -411,8 +412,7 @@ export class BroadcastService {
       ((alreadySentData || []) as Array<{ user_id: string }>).map((r) => r.user_id)
     )
 
-    const siteUrl =
-      process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || 'https://prodily.app'
+    const siteUrl = appOrigin()
 
     let sent = 0
     let failed = 0

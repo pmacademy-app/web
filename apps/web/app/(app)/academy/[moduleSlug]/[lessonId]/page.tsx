@@ -35,6 +35,7 @@ import { BlockTreeServerRenderer } from '@/renderer/block-tree-server'
 import LessonPageContent from './lesson-content'
 import { getBlocksForTab, withInteractiveBlocksOnly } from './lesson-tabs'
 import { lessonIdFromSegment, lessonPath, lessonSlug } from '@/lib/curriculum/lesson-url'
+import { appUrl } from '@/lib/hosts'
 
 interface PageProps {
   params: Promise<{ moduleSlug: string; lessonId: string }>
@@ -52,10 +53,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   ])
   if (!lesson) return { title: 'Lesson Not Found' }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
   const globalIndex = curriculum?.lessons.findIndex((l) => l.id === lessonId) ?? -1
   const globalOrder = globalIndex >= 0 ? globalIndex + 1 : lesson.order
-  const lessonUrl = `${siteUrl}${lessonPath(lesson.module, lesson.id)}`
+  const lessonUrl = appUrl(lessonPath(lesson.module, lesson.id))
   const description = `Lesson ${globalOrder}: ${lesson.title}, part of the ${getModuleTitle(lesson.module)} module. Includes theory, interactive quiz, spaced repetition flashcards, and reflection exercise.`
   const isSample = SAMPLE_LESSON_IDS.includes(lessonId)
 
@@ -330,7 +330,7 @@ export default async function AcademyLessonPage({ params }: PageProps) {
 
   // 7. Render lesson content via the v2 client shell
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
-  const lessonUrl = `${siteUrl}${lessonPath(lesson.module, lesson.id)}`
+  const lessonUrl = appUrl(lessonPath(lesson.module, lesson.id))
 
   const articleJsonLd = isSampleLesson ? {
     '@context': 'https://schema.org',
@@ -352,7 +352,7 @@ export default async function AcademyLessonPage({ params }: PageProps) {
     isPartOf: {
       '@type': 'Course',
       name: BRAND.fullName,
-      url: `${siteUrl}/academy`,
+      url: appUrl('/academy'),
       provider: {
         '@type': 'Organization',
         name: BRAND.fullName,

@@ -5,7 +5,6 @@ import { EmailAutomationsService } from '@/lib/notifications/automations/service
 import { enqueueNotificationItem } from '@/lib/notifications/queue/processor'
 import { createInAppNotification } from '@/lib/notifications/in-app/service'
 import { isLifecycleHoldout } from '@/lib/notifications/lifecycle/holdout'
-import { BRAND } from '@/lib/brand'
 import { PORTFOLIO_SETTINGS_HREF } from '@/lib/portfolio/portfolio'
 import type { ProofState } from './proof-state'
 import { loadProofStates } from './proof-state-db'
@@ -19,6 +18,7 @@ import {
   type NudgeHistory,
   type ProofNudgeKey,
 } from './proof-nudges'
+import { appOrigin } from '@/lib/hosts'
 
 /**
  * Sends the proof nudges for one page of learners (Growth R5 / B6, B7). Called by the lifecycle
@@ -143,7 +143,7 @@ export async function runProofNudgesForPage(
   const [states, history] = await Promise.all([loadProofStates(supabase, ids), loadHistory(supabase, ids)])
   if (!states || !history) return { ...result, skipped: true }
 
-  const origin = (process.env.NEXT_PUBLIC_SITE_URL || BRAND.siteUrl).replace(/\/$/, '')
+  const origin = appOrigin()
 
   for (const candidate of candidates) {
     const state = states.get(candidate.id)

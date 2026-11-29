@@ -23,6 +23,7 @@ import { ArrowRight } from 'lucide-react'
 import { useSessionCta } from '@/hooks/use-session-cta'
 import { trackDashboardCTAClick, trackHeroCTAClick } from '@/lib/analytics'
 import { ARROW_BUBBLE, BUTTON_PRIMARY } from '@/components/marketing/styles'
+import { appHref } from '@/lib/hosts'
 
 type HeroCtaLocation = 'hero' | 'portfolio' | 'why'
 
@@ -39,7 +40,7 @@ export function HeroCtaLink({ location = 'hero' }: HeroCtaLinkProps) {
   if (authenticated) {
     return (
       <Link
-        href="/dashboard"
+        href={appHref('/dashboard')}
         onClick={() => trackDashboardCTAClick(location)}
         className={`${BUTTON_PRIMARY} ${SIZE}`}
       >
@@ -53,7 +54,7 @@ export function HeroCtaLink({ location = 'hero' }: HeroCtaLinkProps) {
 
   return (
     <Link
-      href="/signup"
+      href={appHref('/signup')}
       onClick={() => {
         if (location === 'hero') trackHeroCTAClick('hero')
         else trackHeroCTAClick(location)

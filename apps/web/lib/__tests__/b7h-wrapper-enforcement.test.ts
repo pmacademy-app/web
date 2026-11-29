@@ -217,9 +217,10 @@ describe('B7-H — the repository satisfies the rule it just adopted', () => {
   // 75 since avatar frames added `settings/avatar-frame/route.ts` (the frame picker, on `withRoute`).
   // 78 since the mobile app's read routes added `curriculum/route.ts`, `lessons/[lessonId]/route.ts`
   // and `progress/route.ts`, all on `withRoute`.
-  it('accounts for all 78 routes', () => {
-    expect(files).toHaveLength(78)
-    expect(migrated).toHaveLength(75)
+  // 79 since the dashboard address added `auth/handoff/route.ts` (session handoff, on `withRoute`).
+  it('accounts for all 79 routes', () => {
+    expect(files).toHaveLength(79)
+    expect(migrated).toHaveLength(76)
   })
 
   it('allows a route.tsx handler only for the listed OG image routes', () => {
@@ -238,7 +239,8 @@ describe('B7-H — the repository satisfies the rule it just adopted', () => {
     expect(inGroup('cron/')).toBe(7)
     // 10 auth routes since Google sign-in added auth/google and auth/complete-consent; 9 since
     // the unused auth/update-password route was removed.
-    expect(inGroup('auth/')).toBe(9)
+    // 10 since the dashboard address added auth/handoff.
+    expect(inGroup('auth/')).toBe(10)
     // 13 since the avatar frame picker added settings/avatar-frame.
     expect(inGroup('settings/')).toBe(13)
     // 0 since the admin routes moved to the admin console repository.

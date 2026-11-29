@@ -8,8 +8,8 @@ import { RouteError, withRoute } from '@/lib/api/with-route'
 import { parseBody } from '@/lib/api/contracts/body'
 import { changeEmailBodySchema } from '@/lib/api/contracts/settings'
 import { evaluateRateLimit } from '@/lib/rate-limit'
-import { BRAND } from '@/lib/brand'
 import { logSystemError } from '@/lib/monitoring/logger'
+import { appUrl } from '@/lib/hosts'
 
 export const runtime = 'nodejs'
 
@@ -255,7 +255,7 @@ export const POST = withRoute(
 
     const { error: updateError } = await sessionClient.auth.updateUser(
       { email: newEmail },
-      { emailRedirectTo: `${BRAND.siteUrl}/email-verified` }
+      { emailRedirectTo: appUrl('/email-verified') }
     )
 
     if (updateError) {

@@ -6,6 +6,7 @@ import { FRAMEWORKS } from '@/lib/frameworks'
 import { FrameworksExplorer } from '@/components/marketing/frameworks-explorer'
 import { ArrowRight } from 'lucide-react'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
+import { appHref } from '@/lib/hosts'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 
@@ -159,7 +160,7 @@ export default function FrameworksPage() {
             </Link>
 
             <Link
-              href="/signup"
+              href={appHref('/signup')}
               className={BUTTON_SECONDARY}
             >
               Start Learning Free

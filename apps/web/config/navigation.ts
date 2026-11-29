@@ -8,6 +8,7 @@
  */
 
 import type { NavLink, FooterLinkGroup } from '@/types'
+import { appHref } from '@/lib/hosts'
 
 export const NAV_LINKS: NavLink[] = [
   { label: 'Curriculum', href: '/curriculum', weight: 'primary' },
@@ -18,10 +19,10 @@ export const NAV_LINKS: NavLink[] = [
 ]
 
 /** Sign-in route for returning learners (app/(auth)/login). */
-export const LOGIN_HREF = '/login'
+export const LOGIN_HREF = appHref('/login')
 
 /** Where a signed-in visitor goes instead of signup. */
-export const DASHBOARD_HREF = '/dashboard'
+export const DASHBOARD_HREF = appHref('/dashboard')
 
 export const FOOTER_LINK_GROUPS: FooterLinkGroup[] = [
   {

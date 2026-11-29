@@ -10,6 +10,7 @@ import { log } from '@/lib/monitoring/log'
 import { ACCESS_TOKEN_COOKIE, clearSessionCookies } from '@/lib/auth/session-cookies'
 import { deleteFreshGoogleUserIfSafe, hasPasswordIdentity } from '@/lib/auth/oauth-account-guard'
 import { sanitizeNextPath } from '@/lib/auth/oauth-intent'
+import { trustedOrigins } from '@/lib/hosts'
 
 export const runtime = 'nodejs'
 
@@ -44,7 +45,8 @@ function isTrustedOrigin(request: Request): boolean {
   } catch {
     siteHost = 'prodily.app'
   }
-  return originHost === requestHost || originHost === siteHost
+  const ownHosts = trustedOrigins().map((o) => new URL(o).host)
+  return originHost === requestHost || originHost === siteHost || ownHosts.includes(originHost)
 }
 
 /**

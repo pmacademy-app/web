@@ -1,4 +1,5 @@
 import { BRAND } from '@/lib/brand'
+import { trustedOrigins } from '@/lib/hosts'
 
 /**
  * Checks whether an incoming request to an API endpoint originated from the same site.
@@ -68,7 +69,10 @@ export function isAllowedApiOrigin(request: Request, pathname: string): boolean 
     const refererHeader = request.headers.get('referer')
     if (refererHeader) {
       const refererOrigin = getBaseOrigin(refererHeader)
-      return Boolean(refererOrigin && (refererOrigin === brandOrigin || refererOrigin === requestUrlOrigin))
+      return Boolean(
+        refererOrigin &&
+          (refererOrigin === brandOrigin || refererOrigin === requestUrlOrigin || trustedOrigins().includes(refererOrigin))
+      )
     }
     // L3: a cookie-bearing write with no Origin, no Referer and no Sec-Fetch-Site has
     // nothing to prove it came from this site, so it is refused. Every current browser
@@ -85,6 +89,12 @@ export function isAllowedApiOrigin(request: Request, pathname: string): boolean 
 
   // Compare against canonical site URL
   if (brandOrigin && candidateOrigin === brandOrigin) {
+    return true
+  }
+
+  // Our other address (prodily.app and dashboard.prodily.app are one app). A request
+  // between them is `same-site`, not `same-origin`, so it reaches this comparison.
+  if (trustedOrigins().includes(candidateOrigin)) {
     return true
   }
 

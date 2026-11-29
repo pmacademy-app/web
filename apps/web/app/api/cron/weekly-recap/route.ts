@@ -11,7 +11,6 @@ import { loadProofStates } from '@/lib/growth/proof-state-db'
 import { fetchAllRows } from '@/lib/db/pagination'
 import { selectProofNextStep } from '@/lib/growth/proof-state'
 import { resolveReferralRewardXp } from '@/lib/referral/referral-service'
-import { BRAND } from '@/lib/brand'
 import { withCronHeartbeat } from '@/lib/monitoring/cron-heartbeat'
 import {
   findQueuedIdempotencyKeys,
@@ -19,6 +18,7 @@ import {
   localIsoWeekKey,
   weeklyAnchorLocalDate,
 } from '@/lib/notifications/send-window'
+import { appOrigin } from '@/lib/hosts'
 
 /** Keyset pagination batch size for weekly recap processing */
 const BATCH_SIZE = 100
@@ -84,7 +84,7 @@ export const POST = withRoute(
     const startTime = Date.now()
     const weekStartDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
     const weekNumber = Math.ceil(new Date().getDate() / 7)
-    const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || BRAND.siteUrl).replace(/\/$/, '')
+    const siteOrigin = appOrigin()
     // Growth R5 B9: the referral line states the live reward (once per run).
     const referralRewardXp = await resolveReferralRewardXp()
     // Set when the run did not do its job (users read failed, or an exception), so the

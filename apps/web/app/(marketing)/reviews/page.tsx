@@ -7,6 +7,7 @@ import { TestimonialsService } from '@/lib/feedback/published-testimonials'
 import { ArrowRight } from 'lucide-react'
 
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
+import { appHref } from '@/lib/hosts'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 
@@ -106,7 +107,7 @@ export default async function ReviewsPage() {
 
           <div className="flex flex-wrap items-center gap-3.5 pt-2">
             <Link
-              href="/signup"
+              href={appHref('/signup')}
               className={BUTTON_PRIMARY}
             >
               <span>Start Learning Free</span>

@@ -7,6 +7,7 @@ import { getCourseSchema } from '@/lib/schema'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
 import { ArrowRight, BookOpen, Clock, Layers } from 'lucide-react'
 import { CurriculumModuleIcon } from '@/components/curriculum/CurriculumModuleIcon'
+import { appHref } from '@/lib/hosts'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 
@@ -184,7 +185,7 @@ export default async function CurriculumPage() {
 
         <div>
           <Link
-            href="/signup"
+            href={appHref('/signup')}
             className="inline-flex items-center gap-2 px-6 py-3.5 bg-primary text-white font-semibold text-sm rounded-lg shadow-xs hover:bg-primary/90 hover:shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <span>Start Learning Free</span>

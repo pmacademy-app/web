@@ -1,4 +1,4 @@
-import { BRAND } from '@/lib/brand'
+import { appOrigin } from '@/lib/hosts'
 
 /**
  * Notification Platform Runtime Configuration
@@ -84,7 +84,7 @@ export function getNotificationConfig(): NotificationPlatformConfig {
     resendApiKey,
     primaryEmailProvider,
     cronSecret: process.env.CRON_SECRET,
-    appUrl: process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || BRAND.siteUrl,
+    appUrl: appOrigin(),
     isSimulationMode: !brevoApiKey && !resendApiKey,
   }
 }

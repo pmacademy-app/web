@@ -12,6 +12,7 @@ import { recordSecurityEvent } from '@/lib/security/security-events'
 // `node:crypto`, which the proxy's Node.js runtime provides.
 import { sanitizeNextPath } from '@/lib/auth/oauth-intent'
 import { adminSiteUrlFor, isAdminConsolePath } from '@/lib/admin-site'
+import { routeByHost } from '@/lib/proxy/host-routing'
 // Phase 6: pure, dependency-light access resolver (types only — safe in the edge proxy bundle).
 import { resolveLessonAccess } from '@/lib/curriculum-access'
 // The proxy needs exactly one thing from the content pipeline: a slug -> lesson
@@ -176,6 +177,12 @@ async function routeRequest(request: NextRequest, requestId: string): Promise<Ne
     if (target) return NextResponse.redirect(target, 308)
     return passThrough(request, requestId)
   }
+
+  // ── Two addresses (lib/hosts.ts) ─────────────────────────────────────────
+  // Once the learner app has its own address, each page is sent to the one it belongs
+  // on before any session work. A no-op while HOST_SPLIT_ENABLED is false.
+  const hostMove = await routeByHost(request)
+  if (hostMove) return hostMove
 
   // Route classification ----------------------------------------------------
   // The consent gate sits under /signup but is only for signed-in users, so it is
@@ -766,6 +773,12 @@ export const config = {
      * - favicon.ico
      */
     '/((?!(?:_next/static|_next/image|content|brand|api/auth/callback|api/cron|api/internal|api/health|api/og|api/email/webhooks|api/email/unsubscribe|about|contact|faq|frameworks|glossary|privacy|reviews|terms|waitlist)(?:/|$)|(?:favicon\\.ico|robots\\.txt|sitemap\\.xml|maintenance|curriculum)$|verify/|p/|lessons/|$|[^/]*\\.[^/]*$).*)',
+    // Every page on the dashboard address (lib/hosts.ts), so main-site pages there can
+    // be sent back to prodily.app. The literal host must match APP_HOSTNAME.
+    {
+      source: '/((?!_next/|api/|favicon\\.ico|robots\\.txt|sitemap\\.xml|[^/]*\\.[^/]*$).*)',
+      has: [{ type: 'host', value: 'dashboard.prodily.app' }],
+    },
     { source: '/', has: [{ type: 'cookie', key: 'sb-access-token' }] },
     { source: '/', has: [{ type: 'cookie', key: 'sb-refresh-token' }] },
     {

@@ -26,6 +26,7 @@ import { useSessionCta } from '@/hooks/use-session-cta'
 import { trackDashboardCTAClick, trackHeroCTAClick } from '@/lib/analytics'
 import { ARROW_BUBBLE, BUTTON_PRIMARY } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
+import { appHref } from '@/lib/hosts'
 
 /**
  * BUTTON_PRIMARY inverted for the deep band. Same footprint for both labels (min width),
@@ -47,7 +48,7 @@ export function FinalCtaLink() {
   if (authenticated) {
     return (
       <Link
-        href="/dashboard"
+        href={appHref('/dashboard')}
         onClick={() => trackDashboardCTAClick('final_cta')}
         className={INVERSE}
       >
@@ -61,7 +62,7 @@ export function FinalCtaLink() {
 
   return (
     <Link
-      href="/signup"
+      href={appHref('/signup')}
       onClick={() => trackHeroCTAClick('final_cta')}
       className={INVERSE}
     >

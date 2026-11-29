@@ -33,6 +33,7 @@ import { formatLessonPosition, getLessonPosition } from '@/lib/curriculum/lesson
 import { CurriculumModuleIcon } from '@/components/curriculum/CurriculumModuleIcon'
 import { AcademyNavigationRetention } from '@/components/curriculum/AcademyNavigationRetention'
 import { lessonPath } from '@/lib/curriculum/lesson-url'
+import { appUrl } from '@/lib/hosts'
 
 export const metadata: Metadata = {
   title: 'Curriculum',
@@ -135,7 +136,7 @@ export default async function AcademyPage() {
     '@type': 'Course',
     name: BRAND.fullName,
     description: '90 structured lessons across 9 modules covering Product Management strategy, execution, growth, and leadership. Completely free with interactive quizzes, spaced repetition, and portfolio capstones.',
-    url: `${siteUrl}/academy`,
+    url: appUrl('/academy'),
     image: `${siteUrl}${BRAND.assets.ogImage}`,
     provider: {
       '@type': 'Organization',

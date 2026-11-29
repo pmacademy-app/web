@@ -1,4 +1,5 @@
 import { sanitizeNextPath } from '@/lib/auth/oauth-intent'
+import { trustedOrigins } from '@/lib/hosts'
 
 /** Where each email action lands when the caller did not ask for anything specific. */
 function defaultNextPath(type: string): string {
@@ -30,7 +31,8 @@ function nextPathFromRedirect(redirectTo: string, siteUrl: string): string | nul
   } catch {
     return null
   }
-  if (parsed.origin !== site.origin) return null
+  // Either of our own addresses (main site or learner app) may come back from GoTrue.
+  if (parsed.origin !== site.origin && !trustedOrigins().includes(parsed.origin)) return null
 
   let candidate: string
   if (parsed.pathname === '/api/auth/callback') {

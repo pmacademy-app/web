@@ -16,6 +16,7 @@ import { escapeLike } from '@/lib/db/escape-like'
 import { createInAppNotification } from '@/lib/notifications/in-app/service'
 import { BRAND } from '@/lib/brand'
 import { trackProductEvent } from '@/lib/events/product-events'
+import { appOrigin, HOST_SPLIT_ENABLED } from '@/lib/hosts'
 
 interface DBChain {
   [method: string]: (...args: unknown[]) => DBChain & Promise<{ data: unknown; error: unknown; count?: number | null }>
@@ -372,7 +373,9 @@ export async function getUserReferralStats(
   userId: string,
   siteOrigin?: string
 ): Promise<UserReferralStats> {
-  const origin = siteOrigin || process.env.NEXT_PUBLIC_SITE_URL || BRAND.siteUrl
+  // Sign-up lives in the learner app; the request origin is only the single-address
+  // fallback (it used to decide the link on its own).
+  const origin = HOST_SPLIT_ENABLED ? appOrigin() : siteOrigin || process.env.NEXT_PUBLIC_SITE_URL || BRAND.siteUrl
 
   // 1. Fetch user handle/info
   const { data: user } = (await (supabase

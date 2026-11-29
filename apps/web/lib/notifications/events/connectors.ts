@@ -5,6 +5,7 @@ import { createInAppNotification, buildInAppContentFromEvent } from '../in-app/s
 import { BRAND } from '@/lib/brand'
 import { PORTFOLIO_SETTINGS_HREF, capstoneSharePath } from '@/lib/portfolio/portfolio'
 import { getCapstoneDefinition } from '@/config/capstones'
+import { appOrigin } from '@/lib/hosts'
 
 let isConnectorsInitialized = false
 
@@ -95,7 +96,7 @@ export function initializeNotificationConnectors(force: boolean = false): void {
       templateKey: 'auth.password_reset',
       templateVariables: {
         userName: event.userName || 'Learner',
-        resetUrl: event.payload.resetUrl || `${process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || BRAND.siteUrl}/auth/reset-password`,
+        resetUrl: event.payload.resetUrl || `${appOrigin()}/auth/reset-password`,
       },
       eventId: event.id,
       eventType: event.event,
@@ -235,7 +236,7 @@ export function initializeNotificationConnectors(force: boolean = false): void {
     // The grant path tolerates a users row without an email; there is no one to send to then.
     if (!event.userEmail) return
     const username = typeof event.payload.username === 'string' ? event.payload.username : null
-    const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || BRAND.siteUrl
+    const origin = appOrigin()
     await enqueueNotificationItem({
       userId: event.userId,
       toEmail: event.userEmail,
@@ -265,7 +266,7 @@ export function initializeNotificationConnectors(force: boolean = false): void {
     if (event.payload.isPublished !== true || !event.userEmail) return
     const submissionId = typeof event.payload.submissionId === 'string' ? event.payload.submissionId : ''
     if (!submissionId) return
-    const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || BRAND.siteUrl
+    const origin = appOrigin()
     const username = typeof event.payload.username === 'string' ? event.payload.username : ''
     const moduleSlug = typeof event.payload.moduleSlug === 'string' ? event.payload.moduleSlug : ''
     await enqueueNotificationItem({
