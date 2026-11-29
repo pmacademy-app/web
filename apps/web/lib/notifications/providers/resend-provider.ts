@@ -2,7 +2,7 @@ import type { NotificationProvider, ProviderSendPayload, ProviderSendResult, Pro
 import type { NotificationChannel } from '../types'
 import { BRAND } from '@/lib/brand'
 import { EMAIL_HTTP_TIMEOUT_MS, isLiveProduction } from '../config'
-import { maskEmail, formatFromEmail } from '@/lib/email'
+import { maskEmail, formatFromEmail, providerFromEmail } from '@/lib/email'
 
 /**
  * Resend Email Provider Implementation.
@@ -50,7 +50,7 @@ export class ResendProvider implements NotificationProvider {
 
     try {
       const fromEmail = formatFromEmail(
-        payload.variables.fromEmail as string | undefined
+        (payload.variables.fromEmail as string | undefined) || providerFromEmail('resend')
       )
 
       const headers: Record<string, string> = {}

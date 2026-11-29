@@ -96,7 +96,17 @@ function describeAttempts(attempts: ProviderSendResult[]): string {
 export async function sendEmailWithFailover(
   payload: ProviderSendPayload,
   registry: ProviderRegistry = globalProviderRegistry,
-  preferProvider?: EmailProviderName
+  preferProvider?: EmailProviderName,
+  options: {
+    /**
+     * true: the preferred provider is the lane's FIRST choice, so a failure may fall
+     * back to the other one even when it is not the global primary.
+     * false: never fall back (the marketing lane, or a lane already moved to its
+     * second provider because the first one's daily allowance is spent).
+     * Unset: the original rule, keyed on resolvePrimaryProvider().
+     */
+    allowFailover?: boolean
+  } = {}
 ): Promise<FailoverSendResult> {
   const attempts: ProviderSendResult[] = []
 
@@ -175,9 +185,22 @@ export async function sendEmailWithFailover(
     }
   }
 
+  // The marketing lane is pinned to Brevo (lib/notifications/email-lanes.ts): it must
+  // never spend Resend's allowance, which belongs to sign-in and resets.
+  if (options.allowFailover === false) {
+    return {
+      success: false,
+      provider: primaryResult.providerName,
+      error: `${primaryResult.error} (failover disabled for this lane)`,
+      attempts,
+      failedOver: startedOnSecondary,
+    }
+  }
+
   // Never fall back onto the provider we just started from.
   const secondaryName = getSecondaryProvider(primary.name as EmailProviderName)
-  const secondary = startedOnSecondary ? undefined : registry.getProvider(secondaryName)
+  const secondary =
+    startedOnSecondary && options.allowFailover !== true ? undefined : registry.getProvider(secondaryName)
 
   if (!secondary || !secondary.isConfigured()) {
     return {

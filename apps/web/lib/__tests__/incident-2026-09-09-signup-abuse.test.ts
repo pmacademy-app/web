@@ -597,19 +597,20 @@ describe('Incident 2026-09-09 — governed email gateway', () => {
   })
 
   // TEST 15
-  it('an exhausted Brevo quota still allows Resend where policy permits', async () => {
+  // Transactional lane (email-lanes.ts): Resend first, Brevo second.
+  it('an exhausted Resend quota still allows Brevo where policy permits', async () => {
     const reserved: string[] = []
     const { sends } = setupGateway({
       reserve: (provider) => {
         reserved.push(provider)
-        return provider === 'resend'
+        return provider === 'brevo'
       },
     })
     const { sendGovernedEmail } = await import('../email-governance')
 
     const result = await sendGovernedEmail(verifyEmail)
 
-    expect(reserved).toEqual(['brevo', 'resend'])
+    expect(reserved).toEqual(['resend', 'brevo'])
     expect(result.sent).toBe(true)
     expect(sends).toHaveLength(1)
   })

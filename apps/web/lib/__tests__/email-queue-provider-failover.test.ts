@@ -185,7 +185,7 @@ function timeoutError() {
 
 // ─── Suite ────────────────────────────────────────────────────────────────────
 
-describe('processEmailQueue — Brevo/Resend provider failover', () => {
+describe('processEmailQueue: Resend/Brevo provider failover by lane', () => {
   const originalEnv = { ...process.env }
 
   beforeEach(() => {
@@ -226,80 +226,93 @@ describe('processEmailQueue — Brevo/Resend provider failover', () => {
     return { result, updates, calls: probe.calls, nonSendCalls: probe.nonSendCalls }
   }
 
-  describe('Brevo unavailable → Resend must take over', () => {
-    it('Brevo 402 (credits exhausted) -> falls back to Resend and delivers', async () => {
+  // Lanes (lib/notifications/email-lanes.ts): a transactional queued email starts on
+  // Resend and falls back to Brevo, whatever PRIMARY_EMAIL_PROVIDER says. The
+  // failover mechanics under test are unchanged; only the starting provider moved.
+  describe('Resend unavailable → Brevo must take over (transactional lane)', () => {
+    it('Resend 402 (credits exhausted) -> falls back to Brevo and delivers', async () => {
       const { result, updates, calls } = await runOneItem({
-        brevo: { ok: false, status: 402, body: { message: 'Plan sending limit reached' } },
+        resend: { ok: false, status: 402, body: { message: 'Plan sending limit reached' } },
       })
 
-      // The incident case: Brevo is out of credits, Resend is healthy and idle.
-      expect(calls).toEqual(['brevo', 'resend'])
+      expect(calls).toEqual(['resend', 'brevo'])
       expect(result.delivered).toBe(1)
       expect(result.failed).toBe(0)
       expect(updates.some((u) => u.status === 'delivered')).toBe(true)
     })
 
-    it('Brevo 429 (daily quota / rate limited) -> falls back to Resend and delivers', async () => {
+    it('Resend 429 (daily quota / rate limited) -> falls back to Brevo and delivers', async () => {
       const { result, updates, calls } = await runOneItem({
-        brevo: { ok: false, status: 429, body: { message: 'Too many requests — daily quota exceeded' } },
+        resend: { ok: false, status: 429, body: { message: 'Too many requests, daily quota exceeded' } },
       })
 
-      expect(calls).toEqual(['brevo', 'resend'])
+      expect(calls).toEqual(['resend', 'brevo'])
       expect(result.delivered).toBe(1)
       expect(updates.some((u) => u.status === 'delivered')).toBe(true)
     })
 
-    it('Brevo 500 (provider outage) -> falls back to Resend and delivers', async () => {
+    it('Resend 500 (provider outage) -> falls back to Brevo and delivers', async () => {
       const { result, calls } = await runOneItem({
-        brevo: { ok: false, status: 500, body: { message: 'Internal Server Error' } },
-      })
-
-      expect(calls).toEqual(['brevo', 'resend'])
-      expect(result.delivered).toBe(1)
-    })
-
-    // Ambiguous-timeout policy (split by criticality). Brevo may have accepted the
-    // message before the client timed out, and it has no idempotency key, so a standard
-    // queued message must NOT cross-fail-over on a timeout (the queue retries the same
-    // item instead). Critical auth mail prefers delivery and does fail over.
-    it('Brevo timeout on a STANDARD queued message -> does NOT fall back (retried, no duplicate)', async () => {
-      const { result, updates, calls } = await runOneItem({
-        brevo: { ok: false, status: 0, throws: timeoutError() },
-      })
-
-      expect(calls).toEqual(['brevo'])
-      expect(result.delivered).toBe(0)
-      expect(updates.some((u) => u.status === 'delivered')).toBe(false)
-    })
-
-    it('Brevo timeout on a CRITICAL queued message -> falls back to Resend and delivers', async () => {
-      const { result, calls } = await runOneItem(
-        { brevo: { ok: false, status: 0, throws: timeoutError() } },
-        { template_key: 'auth.password_reset' }
-      )
-
-      expect(calls).toEqual(['brevo', 'resend'])
-      expect(result.delivered).toBe(1)
-    })
-  })
-
-  describe('Reverse direction — Resend primary', () => {
-    beforeEach(() => {
-      process.env.PRIMARY_EMAIL_PROVIDER = 'resend'
-    })
-
-    it('Resend failure -> falls back to Brevo and delivers', async () => {
-      const { result, calls } = await runOneItem({
-        resend: { ok: false, status: 500, body: { message: 'Internal error' } },
+        resend: { ok: false, status: 500, body: { message: 'Internal Server Error' } },
       })
 
       expect(calls).toEqual(['resend', 'brevo'])
       expect(result.delivered).toBe(1)
     })
+
+    // Ambiguous-timeout policy (split by criticality): a standard queued message must
+    // NOT cross-fail-over on a timeout (the queue retries the same item instead), while
+    // critical auth mail prefers delivery and does fail over.
+    it('Resend timeout on a STANDARD queued message -> does NOT fall back (retried, no duplicate)', async () => {
+      const { result, updates, calls } = await runOneItem({
+        resend: { ok: false, status: 0, throws: timeoutError() },
+      })
+
+      expect(calls).toEqual(['resend'])
+      expect(result.delivered).toBe(0)
+      expect(updates.some((u) => u.status === 'delivered')).toBe(false)
+    })
+
+    it('Resend timeout on a CRITICAL queued message -> falls back to Brevo and delivers', async () => {
+      const { result, calls } = await runOneItem(
+        { resend: { ok: false, status: 0, throws: timeoutError() } },
+        { template_key: 'auth.password_reset' }
+      )
+
+      expect(calls).toEqual(['resend', 'brevo'])
+      expect(result.delivered).toBe(1)
+    })
+
+    it('ignores PRIMARY_EMAIL_PROVIDER: transactional still starts on Resend', async () => {
+      process.env.PRIMARY_EMAIL_PROVIDER = 'brevo'
+      const { result, calls } = await runOneItem({})
+
+      expect(calls).toEqual(['resend'])
+      expect(result.delivered).toBe(1)
+    })
+  })
+
+  describe('Marketing lane: Brevo only, never Resend', () => {
+    it('a broadcast row is sent on Brevo', async () => {
+      const { result, calls } = await runOneItem({}, { template_key: 'marketing.weekly_digest', broadcast_id: 'b-1', priority: 10 })
+
+      expect(calls).toEqual(['brevo'])
+      expect(result.delivered).toBe(1)
+    })
+
+    it('a Brevo failure on a marketing row does NOT fall back to Resend', async () => {
+      const { result, calls } = await runOneItem(
+        { brevo: { ok: false, status: 500, body: { message: 'Internal Server Error' } } },
+        { template_key: 'learning.weekly_recap' }
+      )
+
+      expect(calls).toEqual(['brevo'])
+      expect(result.delivered).toBe(0)
+    })
   })
 
   describe('Failover is bounded and honestly reported', () => {
-    it('attempts the secondary provider exactly once — never a third send', async () => {
+    it('attempts the secondary provider exactly once, never a third send', async () => {
       const { calls } = await runOneItem({
         brevo: { ok: false, status: 500, body: { message: 'Internal Server Error' } },
         resend: { ok: false, status: 500, body: { message: 'Internal error' } },
@@ -312,17 +325,17 @@ describe('processEmailQueue — Brevo/Resend provider failover', () => {
 
     it('both providers fail -> item is not delivered and both failures are surfaced', async () => {
       const { result, updates, calls } = await runOneItem({
-        brevo: { ok: false, status: 402, body: { message: 'Plan sending limit reached' } },
-        resend: { ok: false, status: 500, body: { message: 'Internal error' } },
+        resend: { ok: false, status: 402, body: { message: 'Plan sending limit reached' } },
+        brevo: { ok: false, status: 500, body: { message: 'Internal error' } },
       })
 
-      expect(calls).toEqual(['brevo', 'resend'])
+      expect(calls).toEqual(['resend', 'brevo'])
       expect(result.delivered).toBe(0)
       expect(result.failed).toBe(1)
       expect(updates.some((u) => u.status === 'delivered')).toBe(false)
 
       // An admin looking at this row must be able to tell that BOTH providers were
-      // tried and why each one refused — not just the primary's error.
+      // tried and why each one refused, not just the primary's error.
       const failureUpdate = updates.find((u) => u.status === 'retrying' || u.status === 'dead_letter')
       expect(failureUpdate).toBeDefined()
       const message = String(failureUpdate?.error_message ?? '').toLowerCase()
@@ -330,32 +343,29 @@ describe('processEmailQueue — Brevo/Resend provider failover', () => {
       expect(message).toContain('resend')
     })
 
-    it('a healthy primary is never double-sent — no failover on success', async () => {
+    it('a healthy primary is never double-sent, no failover on success', async () => {
       const { result, calls } = await runOneItem({})
 
-      expect(calls).toEqual(['brevo'])
+      expect(calls).toEqual(['resend'])
       expect(result.delivered).toBe(1)
     })
 
     // Regression: Brevo's real out-of-credit response is HTTP 400 with body
-    // `{"code":"not_enough_credits"}` and NO `message`. The provider then reports
-    // `error: "HTTP 400 error from Brevo"` (no capacity keyword) but
-    // `providerCode: "not_enough_credits"`. The processor must classify the failure on
-    // `providerCode`; classifying on `error` read the 400 as a PERMANENT bad-request and
-    // dead-lettered mail that should be retried once credits refresh.
-    it('Brevo 400 not_enough_credits (no message) + Resend transient outage -> retried, NOT dead-lettered', async () => {
+    // `{"code":"not_enough_credits"}` and NO `message`. The processor must classify
+    // the failure on `providerCode`; classifying on `error` read the 400 as a
+    // PERMANENT bad request and dead-lettered mail that should be retried once
+    // credits refresh. Brevo is now the fallback, so it is the second attempt here.
+    it('Resend transient outage + Brevo 400 not_enough_credits (no message) -> retried, NOT dead-lettered', async () => {
       const { result, updates, calls } = await runOneItem({
-        brevo: { ok: false, status: 400, body: { code: 'not_enough_credits' } },
         resend: { ok: false, status: 500, body: { message: 'Internal error' } },
+        brevo: { ok: false, status: 400, body: { code: 'not_enough_credits' } },
       })
 
-      // Capacity code must still trigger the failover to Resend.
-      expect(calls).toEqual(['brevo', 'resend'])
+      expect(calls).toEqual(['resend', 'brevo'])
       expect(result.delivered).toBe(0)
       expect(result.failed).toBe(1)
 
-      // The item still has retries left (attempt 1 of 3), so a transient dual failure
-      // must land in 'retrying', never 'dead_letter'.
+      // Attempt 1 of 3, so a transient dual failure lands in 'retrying', never 'dead_letter'.
       expect(updates.some((u) => u.status === 'retrying')).toBe(true)
       expect(updates.some((u) => u.status === 'dead_letter')).toBe(false)
     })

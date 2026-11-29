@@ -11,7 +11,6 @@ import { globalProviderRegistry, sendEmailWithFailover } from '../providers'
 import type { ProviderSendResult } from '../providers/types'
 import { sanitizeStructuredPayload, maskEmailAddress } from '@/lib/monitoring/redaction'
 import { renderEmailTemplate } from '../../../emails'
-import { getFromEmail } from '@/lib/email'
 import { createServiceRoleClient } from '@/lib/supabase'
 import { EmailAutomationsService } from '../automations/service'
 import type { EmailAutomationKey } from '../automations/types'
@@ -23,8 +22,9 @@ import {
 } from './helpers'
 import { classifyProviderFailure } from '../providers/failure-classification'
 import { reserveProviderQuota, releaseProviderQuota } from '../providers/provider-quota'
-import { resolvePrimaryProvider, getSecondaryProvider, isProviderConfigured, type EmailProviderName } from '../config'
+import { isProviderConfigured, type EmailProviderName } from '../config'
 import { log } from '@/lib/monitoring/log'
+import { laneFor, usableLaneProviders, msUntilNextUtcDay, MARKETING_SEND_GAP_MS, MARKETING_SENDS_PER_RUN, totalDailyCapacity, type EmailLane } from '@/lib/notifications/email-lanes'
 
 /** Backoff base used when the admin setting is unavailable or invalid. */
 const DEFAULT_RETRY_DELAY_MINUTES = 5
@@ -109,8 +109,9 @@ export function buildQueueProviderVariables(
   templateVariables: Record<string, unknown>,
   rendered: { subject: string; html: string; text: string }
 ): Record<string, unknown> {
+  // No fromEmail: each provider sends from its own verified sender (providerFromEmail),
+  // and nothing in a queue row can choose one.
   const variables: Record<string, unknown> = {
-    fromEmail: getFromEmail(),
     subject: rendered.subject,
     html: rendered.html,
     text: rendered.text,
@@ -129,16 +130,20 @@ export function buildQueueProviderVariables(
  * are spent.
  */
 async function reserveQueueProviderQuota(
-  dailyLimit: number
-): Promise<{ charged: EmailProviderName; prefer?: EmailProviderName } | null> {
-  const primary = resolvePrimaryProvider()
-  if (await reserveProviderQuota(primary, dailyLimit)) return { charged: primary }
-  const secondary = getSecondaryProvider(primary)
-  if (isProviderConfigured(secondary) && (await reserveProviderQuota(secondary, dailyLimit))) {
-    return { charged: secondary, prefer: secondary }
+  lane: EmailLane
+): Promise<{ charged: EmailProviderName; prefer: EmailProviderName; laneStart: boolean } | null> {
+  // Lanes (lib/notifications/email-lanes.ts): transactional tries Resend (100) then
+  // Brevo (300); marketing tries Brevo only, up to 280, keeping 20 for transactional.
+  const steps = usableLaneProviders(lane, isProviderConfigured)
+  for (const [index, step] of steps.entries()) {
+    if (await reserveProviderQuota(step.provider, step.limit)) {
+      return { charged: step.provider, prefer: step.provider, laneStart: index === 0 }
+    }
   }
   return null
 }
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 export interface EnqueueNotificationParams {
   userId: string
@@ -781,6 +786,22 @@ async function processSingleBatch(
   // deferred without calling it again.
   let quotaGateUnavailable = false
 
+  // Marketing spacing for this batch (email-lanes.ts): how many marketing sends have
+  // started, and a chain that makes them leave one at a time, MARKETING_SEND_GAP_MS
+  // apart, even though the batch dispatches several items in parallel.
+  let marketingStarted = 0
+  let marketingChain: Promise<void> = Promise.resolve()
+  let lastMarketingSendAt = 0
+  const takeMarketingSlot = (): Promise<void> => {
+    const slot = marketingChain.then(async () => {
+      const wait = lastMarketingSendAt + MARKETING_SEND_GAP_MS - Date.now()
+      if (lastMarketingSendAt > 0 && wait > 0) await sleep(wait)
+      lastMarketingSendAt = Date.now()
+    })
+    marketingChain = slot.catch(() => undefined)
+    return slot
+  }
+
   const { results: outcomes, unstarted } = await mapConcurrent(
     claimedRows,
     concurrency,
@@ -796,6 +817,21 @@ async function processSingleBatch(
       const maxAttempts = Number(rawItem.max_attempts || 3)
 
       const isCritical = templateKey === 'auth.verify_email' || templateKey === 'auth.password_reset'
+      const lane = laneFor({
+        templateKey,
+        priority: typeof rawItem.priority === 'number' ? rawItem.priority : Number(rawItem.priority ?? NaN),
+        broadcastId: rawItem.broadcast_id ? String(rawItem.broadcast_id) : null,
+      })
+
+      // A0. Marketing is spaced out: at most MARKETING_SENDS_PER_RUN per batch. The rest
+      //     go back to the queue untouched (attempt returned) for the next run.
+      if (lane === 'marketing') {
+        if (marketingStarted >= MARKETING_SENDS_PER_RUN) {
+          await deferQueueItem(supabase, queueId, attemptCount, 'Marketing send spacing', 5 * 60 * 1000)
+          return 'skipped'
+        }
+        marketingStarted++
+      }
 
       // A. Check Global Pause (Optional emails only)
       if (!isCritical && automationsState.globalPause) {
@@ -867,7 +903,11 @@ async function processSingleBatch(
 
         let quotaAvailable = false
         try {
-          const { data: hasQuota, error: quotaError } = await supabase.rpc('increment_daily_email_quota', { p_limit: automationsState.dailyLimit })
+          // The per-provider lanes are the real limits (email-lanes.ts). This global
+          // ceiling never sits below their combined capacity, so the admin setting can
+          // raise it but cannot silently cut the marketing lane's 280.
+          const globalCeiling = Math.max(automationsState.dailyLimit, totalDailyCapacity())
+          const { data: hasQuota, error: quotaError } = await supabase.rpc('increment_daily_email_quota', { p_limit: globalCeiling })
           if (quotaError) {
             quotaGateUnavailable = true
           } else {
@@ -919,11 +959,21 @@ async function processSingleBatch(
       //     accepted the message, exactly as the governed gateway does. The queue used
       //     to dispatch without touching this counter, so queued and direct mail each
       //     believed they had the whole provider allowance to themselves.
-      const reservation = await reserveQueueProviderQuota(automationsState.dailyLimit)
+      const reservation = await reserveQueueProviderQuota(lane)
       if (!reservation) {
-        await deferQueueItem(supabase, queueId, attemptCount, 'All provider quotas exhausted', 60 * 60 * 1000)
+        // Marketing rolls over to the next UTC day's 280; transactional retries in an hour.
+        await deferQueueItem(
+          supabase,
+          queueId,
+          attemptCount,
+          lane === 'marketing' ? 'Marketing daily cap reached' : 'All provider quotas exhausted',
+          lane === 'marketing' ? msUntilNextUtcDay() : 60 * 60 * 1000
+        )
         return 'skipped'
       }
+
+      // A fixed gap between marketing sends, one after another, rather than a burst.
+      if (lane === 'marketing') await takeMarketingSlot()
 
       const sendResult = await sendEmailWithFailover(
         {
@@ -940,7 +990,10 @@ async function processSingleBatch(
           idempotencyKey: `queue:${queueId}`,
         },
         globalProviderRegistry,
-        reservation.prefer
+        reservation.prefer,
+        // Fall back only from the lane's first provider: never for marketing, and never
+        // back onto a provider whose daily allowance is already spent.
+        { allowFailover: lane !== 'marketing' && reservation.laneStart }
       )
 
       if (!sendResult.success) {

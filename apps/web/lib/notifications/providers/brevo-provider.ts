@@ -2,7 +2,7 @@ import type { NotificationProvider, ProviderSendPayload, ProviderSendResult, Pro
 import type { NotificationChannel } from '../types'
 import { BRAND } from '@/lib/brand'
 import { EMAIL_HTTP_TIMEOUT_MS, isLiveProduction } from '../config'
-import { maskEmail, parseFromEmail } from '@/lib/email'
+import { maskEmail, parseFromEmail, providerFromEmail } from '@/lib/email'
 
 /**
  * Brevo (formerly Sendinblue) Transactional Email Provider Implementation.
@@ -50,7 +50,7 @@ export class BrevoProvider implements NotificationProvider {
 
     try {
       const { name: senderName, email: senderEmail } = parseFromEmail(
-        payload.variables.fromEmail as string | undefined
+        (payload.variables.fromEmail as string | undefined) || providerFromEmail('brevo')
       )
 
       const headers: Record<string, string> = {}

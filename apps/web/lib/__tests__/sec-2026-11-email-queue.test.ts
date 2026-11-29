@@ -166,36 +166,71 @@ describe('L2: queue suppression check', () => {
   })
 })
 
-describe('M4: per-provider quota reservation on the queue path', () => {
+describe('M4: per-provider quota reservation on the queue path (lanes, email-lanes.ts)', () => {
+  // A transactional queued email: Resend first (100), then Brevo (300).
+  const tx = () => row({ template_key: 'learning.module_complete' })
+
   it('reserves before dispatch and keeps the reservation on success', async () => {
-    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fakeSupabase({ rows: [row()] }))
+    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fakeSupabase({ rows: [tx()] }))
     await processEmailQueue(10)
-    expect(reserve).toHaveBeenCalledWith('brevo', 100)
+    expect(reserve).toHaveBeenCalledWith('resend', 100)
     expect(release).not.toHaveBeenCalled()
   })
 
   it('releases the reservation when no provider accepted the message', async () => {
-    sendWithFailover.mockResolvedValue({ success: false, provider: 'brevo', error: 'HTTP 503', attempts: [{ providerName: 'brevo', success: false, statusCode: 503, timestamp: '' }], failedOver: false })
-    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fakeSupabase({ rows: [row()] }))
+    sendWithFailover.mockResolvedValue({ success: false, provider: 'resend', error: 'HTTP 503', attempts: [{ providerName: 'resend', success: false, statusCode: 503, timestamp: '' }], failedOver: false })
+    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fakeSupabase({ rows: [tx()] }))
     await processEmailQueue(10)
-    expect(release).toHaveBeenCalledWith('brevo')
+    expect(release).toHaveBeenCalledWith('resend')
   })
 
-  it('starts on the secondary when the primary is spent', async () => {
-    reserve.mockImplementation(async (provider: string) => provider === 'resend')
-    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fakeSupabase({ rows: [row()] }))
+  it('starts on Brevo, with no fallback, when Resend is spent', async () => {
+    reserve.mockImplementation(async (provider: string) => provider === 'brevo')
+    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fakeSupabase({ rows: [tx()] }))
+    await processEmailQueue(10)
+    expect(reserve).toHaveBeenCalledWith('brevo', 300)
+    expect(sendWithFailover.mock.calls[0][2]).toBe('brevo')
+    expect(sendWithFailover.mock.calls[0][3]).toEqual({ allowFailover: false })
+  })
+
+  it('may fall back to Brevo when it started on Resend', async () => {
+    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fakeSupabase({ rows: [tx()] }))
     await processEmailQueue(10)
     expect(sendWithFailover.mock.calls[0][2]).toBe('resend')
+    expect(sendWithFailover.mock.calls[0][3]).toEqual({ allowFailover: true })
   })
 
   it('defers without sending when both providers are spent', async () => {
     reserve.mockResolvedValue(false)
     const updates: Record<string, unknown>[] = []
-    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fakeSupabase({ rows: [row()], onUpdate: (p) => updates.push(p) }))
+    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fakeSupabase({ rows: [tx()], onUpdate: (p) => updates.push(p) }))
     const result = await processEmailQueue(10)
     expect(sendWithFailover).not.toHaveBeenCalled()
     expect(result.skipped).toBe(1)
     expect(updates[0]).toMatchObject({ status: 'retrying', error_message: 'All provider quotas exhausted' })
+  })
+})
+
+describe('Marketing lane on the queue path: Brevo only, 280 a day, rolls over', () => {
+  it('reserves Brevo up to 280 and never offers a fallback', async () => {
+    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fakeSupabase({ rows: [row()] }))
+    await processEmailQueue(10)
+    expect(reserve).toHaveBeenCalledWith('brevo', 280)
+    expect(reserve).not.toHaveBeenCalledWith('resend', expect.anything())
+    expect(sendWithFailover.mock.calls[0][2]).toBe('brevo')
+    expect(sendWithFailover.mock.calls[0][3]).toEqual({ allowFailover: false })
+  })
+
+  it('waits for the next UTC day when the 280 are used up', async () => {
+    reserve.mockResolvedValue(false)
+    const updates: Record<string, unknown>[] = []
+    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fakeSupabase({ rows: [row()], onUpdate: (p) => updates.push(p) }))
+    const before = Date.now()
+    await processEmailQueue(10)
+    expect(sendWithFailover).not.toHaveBeenCalled()
+    expect(updates[0]).toMatchObject({ status: 'retrying', error_message: 'Marketing daily cap reached' })
+    const nextUtcDay = Date.UTC(new Date(before).getUTCFullYear(), new Date(before).getUTCMonth(), new Date(before).getUTCDate() + 1)
+    expect(new Date(String(updates[0].next_retry_at)).getTime()).toBeGreaterThanOrEqual(nextUtcDay)
   })
 })
 
@@ -213,8 +248,9 @@ describe('L3: provider variables are an allowlist', () => {
       },
       { subject: 'S', html: '<p>h</p>', text: 't' }
     )
-    expect(Object.keys(vars).sort()).toEqual(['fromEmail', 'html', 'subject', 'text', 'unsubscribeToken'])
-    expect(vars.fromEmail).not.toBe('ceo@evil.example')
+    // No fromEmail at all now: each provider uses its own verified sender.
+    expect(Object.keys(vars).sort()).toEqual(['html', 'subject', 'text', 'unsubscribeToken'])
+    expect(vars.fromEmail).toBeUndefined()
     expect(vars.unsubscribeToken).toBe('tok')
   })
 

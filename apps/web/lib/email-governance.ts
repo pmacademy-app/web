@@ -42,7 +42,8 @@ import { createServiceRoleClient } from '@/lib/supabase'
 import { evaluatePersistentRateLimit } from '@/lib/rate-limit'
 import { globalFeatureFlagService } from '@/lib/notifications/feature-flags/service'
 import { EmailAutomationsService } from '@/lib/notifications/automations/service'
-import { resolvePrimaryProvider } from '@/lib/notifications/config'
+import type { EmailProviderName } from '@/lib/notifications/config'
+import { usableLaneProviders } from '@/lib/notifications/email-lanes'
 import { reserveProviderQuota, releaseProviderQuota } from '@/lib/notifications/providers/provider-quota'
 
 /**
@@ -436,28 +437,26 @@ export async function sendGovernedEmail(request: GovernedEmailRequest): Promise<
 
   // 6. Reserve provider quota BEFORE dispatch. Reserving after a send is what made
   //    the 2026-09-06 quota purely decorative.
-  const primary = resolvePrimaryProvider()
-  const dailyLimit = automations?.dailyLimit ?? 100
-  let chargedProvider = primary
-  let preferProvider: typeof primary | undefined
-
-  const reserved = await reserveProviderQuota(primary, dailyLimit)
-  if (!reserved) {
-    // The primary is spent. That is not a reason to stop — it is the reason the
-    // secondary exists. Reserve against the secondary and tell the transport to start
-    // there, so this send does not spend a request rediscovering that the primary has
-    // no credit. Only a failure on BOTH is a block.
-    const { getSecondaryProvider, isProviderConfigured } = await import('@/lib/notifications/config')
-    const secondary = getSecondaryProvider(primary)
-    const secondaryUsable = isProviderConfigured(secondary) && (await reserveProviderQuota(secondary, dailyLimit))
-    if (!secondaryUsable) {
-      await finalizeIdempotencyKey(supabase, idempotencyKey, 'failed', { success: false, error: 'All provider quotas exhausted' })
-      await reportDecision({ purpose, maskedEmail, idempotencyKey, outcome: 'blocked', blocked: 'quota_exhausted' })
-      return { sent: false, blocked: 'quota_exhausted' }
+  //    Direct sends (auth emails, contact, one-off triggers) are the transactional lane
+  //    (lib/notifications/email-lanes.ts): Resend first within its 100, then Brevo
+  //    within its 300. The marketing lane stops Brevo at 280, so 20 always stay here.
+  const { isProviderConfigured } = await import('@/lib/notifications/config')
+  let chargedProvider: EmailProviderName | null = null
+  let laneStart = false
+  const steps = usableLaneProviders('transactional', isProviderConfigured)
+  for (const [index, step] of steps.entries()) {
+    if (await reserveProviderQuota(step.provider, step.limit)) {
+      chargedProvider = step.provider
+      laneStart = index === 0
+      break
     }
-    chargedProvider = secondary
-    preferProvider = secondary
   }
+  if (!chargedProvider) {
+    await finalizeIdempotencyKey(supabase, idempotencyKey, 'failed', { success: false, error: 'All provider quotas exhausted' })
+    await reportDecision({ purpose, maskedEmail, idempotencyKey, outcome: 'blocked', blocked: 'quota_exhausted' })
+    return { sent: false, blocked: 'quota_exhausted' }
+  }
+  const preferProvider: EmailProviderName = chargedProvider
 
   const result = await sendEmail({
     to,
@@ -467,6 +466,8 @@ export async function sendGovernedEmail(request: GovernedEmailRequest): Promise<
     fromEmail: request.fromEmail,
     replyTo: request.replyTo,
     preferProvider,
+    // Fall back to Brevo only when this send started on Resend, its first choice.
+    allowFailover: laneStart,
     // Critical auth mail prefers delivery over avoiding a rare duplicate when a
     // provider times out; the idempotency key keeps same-provider retries safe.
     isCritical,

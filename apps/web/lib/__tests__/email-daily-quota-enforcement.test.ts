@@ -252,7 +252,7 @@ describe('Email daily quota enforcement (pre-dispatch, atomic, non-bypassable)',
     expect(updates.find((u) => u.status === 'retrying')?.attempt_count).toBe(0)
   })
 
-  it('passes the configured dailyLimit through to the atomic RPC on every non-critical item (no separate read-then-write in application code)', async () => {
+  it('passes the global ceiling to the atomic RPC on every non-critical item (no separate read-then-write in application code)', async () => {
     const fake = buildFakeSupabase({
       claimedRows: [makeQueueRow()],
       quotaAvailable: true,
@@ -266,7 +266,10 @@ describe('Email daily quota enforcement (pre-dispatch, atomic, non-bypassable)',
     // Postgres via a conditional UPDATE) — application code makes exactly one call per
     // item and trusts its boolean result, so there is no TOCTOU window for concurrent
     // workers to race past the limit.
-    expect(fake.rpc).toHaveBeenCalledWith('increment_daily_email_quota', { p_limit: 42 })
+    // The per-provider lanes (email-lanes.ts) are the real limits, so this global
+    // ceiling never sits below their combined capacity (400): a lower admin setting
+    // must not silently cut the marketing lane's 280.
+    expect(fake.rpc).toHaveBeenCalledWith('increment_daily_email_quota', { p_limit: 400 })
     const quotaCalls = (fake.rpc as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
       (c: unknown[]) => c[0] === 'increment_daily_email_quota'
     )

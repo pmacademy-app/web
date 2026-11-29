@@ -155,6 +155,21 @@ Starting September 2026, Prodily standardized a strict deliverability configurat
 
 ## 9. Capacity and free-tier ceilings (ENG-10)
 
+> **Superseded 2026-11-29 by the owner's email spec (lanes).** Routing and limits now live in `apps/web/lib/notifications/email-lanes.ts`:
+>
+> | Lane | What | Providers and daily ceiling |
+> |---|---|---|
+> | Transactional | Auth (verify, reset, OTP), welcome, achievements, capstone reviews, admin messages | Resend first, up to 100. Then Brevo, up to its full 300 |
+> | Marketing | Broadcasts and campaigns, daily reminders, weekly recaps, lifecycle (comeback) emails, proof nudges | Brevo only, up to 280. No fallback to Resend |
+>
+> - Both lanes share each provider's `email_provider_quota` counter (one row per provider per UTC day). Marketing stops Brevo at 280, so 20 a day always stay free for transactional overflow.
+> - Marketing is spaced: at most `MARKETING_SENDS_PER_RUN` (6) per queue batch, sent one at a time `MARKETING_SEND_GAP_MS` (2 s) apart. Anything over the 280 rolls over to just after 00:00 UTC.
+> - The global `email_daily_send_limit` ceiling never sits below the lanes' combined capacity (400), so the 100 recorded below no longer caps marketing.
+> - `PRIMARY_EMAIL_PROVIDER` no longer decides queued or governed sends.
+> - Each provider sends from its own sender, `RESEND_FROM_EMAIL` / `BREVO_FROM_EMAIL` (target: `@mail.prodily.app` once both providers verify that domain).
+> - Limits are tunable with `RESEND_DAILY_LIMIT`, `BREVO_DAILY_LIMIT` and `BREVO_TRANSACTIONAL_RESERVE`.
+
+
 Owner decisions: zero budget, free tiers only (D7), and the app quota stays at **100 per day** (Q3). This section is the capacity check that has to pass before the pg_cron scheduler (ENG-01, [`DEPLOYMENT.md`](DEPLOYMENT.md) §7) makes every hourly job actually run.
 
 ### 9.1 The three ceilings

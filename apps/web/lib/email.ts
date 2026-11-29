@@ -49,6 +49,19 @@ export function getFromEmail(): string {
   return formatFromEmail()
 }
 
+/**
+ * The sender a provider uses when the caller did not choose one. Each provider has its
+ * own setting (RESEND_FROM_EMAIL, BREVO_FROM_EMAIL), because each verifies its own
+ * sending domain (mail.prodily.app for both). Before this, both providers sent from one
+ * shared address (Brevo's), so Resend could send from an address it had not verified.
+ * Falls back to the other provider's setting, then to the brand default.
+ */
+export function providerFromEmail(provider: 'resend' | 'brevo'): string {
+  const own = provider === 'resend' ? process.env.RESEND_FROM_EMAIL : process.env.BREVO_FROM_EMAIL
+  const other = provider === 'resend' ? process.env.BREVO_FROM_EMAIL : process.env.RESEND_FROM_EMAIL
+  return formatFromEmail(own?.trim() || other?.trim() || undefined)
+}
+
 export interface SendEmailResult {
   success: boolean
   id?: string
@@ -78,6 +91,7 @@ export async function sendEmail({
   fromEmail: customFromEmail,
   replyTo,
   preferProvider,
+  allowFailover,
   isCritical,
   checkSuppression,
   idempotencyKey,
@@ -100,6 +114,8 @@ export async function sendEmail({
    * stays a single provider call with no extra database round-trip.
    */
   preferProvider?: 'brevo' | 'resend'
+  /** See sendEmailWithFailover: whether a failure on preferProvider may fall back. */
+  allowFailover?: boolean
   /**
    * Optional flag to indicate critical operational/system messages that can bypass
    * the EMAIL_ENABLED kill switch if explicitly configured.
@@ -116,7 +132,10 @@ export async function sendEmail({
    */
   idempotencyKey?: string
 }): Promise<SendEmailResult> {
-  const fromEmail = customFromEmail || getFromEmail()
+  // Left unset unless the caller chose one: the provider then uses its own sender
+  // (providerFromEmail). `displayFrom` is only for the simulated-send log line.
+  const fromEmail = customFromEmail || undefined
+  const displayFrom = customFromEmail || getFromEmail()
 
   // 1. Kill switch guard (I-04-B2)
   // Ensures direct sends also respect the platform-wide EMAIL_ENABLED kill switch.
@@ -178,7 +197,7 @@ export async function sendEmail({
 
   if (!isLiveProduction() && (!hasAnyKey || isSimulated || isTest)) {
     console.log(
-      `[email] Email sending simulated (isTest=${isTest}, simulate=${isSimulated}, primary=${primaryProvider}) to ${maskEmail(to)}: "${subject}" from "${fromEmail}"`
+      `[email] Email sending simulated (isTest=${isTest}, simulate=${isSimulated}, primary=${primaryProvider}) to ${maskEmail(to)}: "${subject}" from "${displayFrom}"`
     )
     return { success: true, id: `simulated-${primaryProvider}-${Date.now()}`, provider: 'simulated', statusCode: 200 }
   }
@@ -207,7 +226,8 @@ export async function sendEmail({
       idempotencyKey,
     },
     globalProviderRegistry,
-    preferProvider
+    preferProvider,
+    allowFailover === undefined ? {} : { allowFailover }
   )
 
   if (failoverResult.success) {
