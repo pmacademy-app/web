@@ -166,7 +166,7 @@ Starting September 2026, Prodily standardized a strict deliverability configurat
 > - Marketing is spaced: at most `MARKETING_SENDS_PER_RUN` (6) per queue batch, sent one at a time `MARKETING_SEND_GAP_MS` (2 s) apart. Anything over the 280 rolls over to just after 00:00 UTC.
 > - The global `email_daily_send_limit` ceiling never sits below the lanes' combined capacity (400), so the 100 recorded below no longer caps marketing.
 > - `PRIMARY_EMAIL_PROVIDER` no longer decides queued or governed sends.
-> - Each provider sends from its own sender, `RESEND_FROM_EMAIL` / `BREVO_FROM_EMAIL` (target: `@mail.prodily.app` once both providers verify that domain).
+> - Each provider sends from its own sender, `RESEND_FROM_EMAIL` / `BREVO_FROM_EMAIL` Both are `Team Prodily <hello@mail.prodily.app>` in production since 2026-11-30 (domain verified in Resend and Brevo). Rollback value: `noreply@prodily.app`.
 > - Limits are tunable with `RESEND_DAILY_LIMIT`, `BREVO_DAILY_LIMIT` and `BREVO_TRANSACTIONAL_RESERVE`.
 
 
