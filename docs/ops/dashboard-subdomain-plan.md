@@ -1,6 +1,6 @@
 # dashboard.prodily.app: the learner app on its own address
 
-Written 2026-11-29. One Next.js app serves two addresses:
+Written 2026-11-29. **Live since 2026-11-29**: the switch is on. One Next.js app serves two addresses:
 
 | Address | Serves |
 | --- | --- |
@@ -10,7 +10,7 @@ Written 2026-11-29. One Next.js app serves two addresses:
 
 ## How it works
 
-- `lib/hosts.ts` holds the switch (`HOST_SPLIT_ENABLED`, off), the page ownership table (`pathOwner`) and the URL helpers (`appUrl`, `marketingUrl`, `appHref`, `marketingHref`). While the switch is off every helper returns the single site address and hrefs stay relative, so nothing changes.
+- `lib/hosts.ts` holds the switch (`HOST_SPLIT_ENABLED`, on since 2026-11-29), the page ownership table (`pathOwner`) and the URL helpers (`appUrl`, `marketingUrl`, `appHref`, `marketingHref`). With the switch off every helper returns the single site address and hrefs stay relative, so nothing changes.
 - `lib/proxy/host-routing.ts`, called first in `proxy.ts`, moves each page to its address once the switch is on. On `dashboard.prodily.app`, `/` goes to `/dashboard`.
 - Sessions: login cookies stay host-only. A learner signed in on `prodily.app` who opens an app page is carried over once through `/api/auth/handoff` (`lib/auth/session-handoff.ts`), which uses an AES-GCM sealed refresh token that lives 60 seconds and is retired on use by Supabase's refresh-token rotation. The old cookies on `prodily.app` are cleared on the same response. Nobody is signed out.
 - We do not widen the session cookies to `.prodily.app`. Browsers that already hold the host-only cookie would then carry two cookies with the same name, and either one could be read.

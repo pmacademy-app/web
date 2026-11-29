@@ -16,7 +16,7 @@ import { BRAND } from '@/lib/brand'
  *
  * Plan and owner checklist: docs/ops/dashboard-subdomain-plan.md.
  */
-export const HOST_SPLIT_ENABLED = false
+export const HOST_SPLIT_ENABLED = true
 
 export const APP_HOSTNAME = 'dashboard.prodily.app'
 

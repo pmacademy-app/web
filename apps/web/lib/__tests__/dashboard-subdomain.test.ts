@@ -26,16 +26,18 @@ beforeAll(() => {
 const SPLIT = { split: true }
 
 describe('the switch', () => {
-  it('ships off, so nothing changes until switch-over', () => {
-    expect(HOST_SPLIT_ENABLED).toBe(false)
+  it('is on: the learner app lives on dashboard.prodily.app (switch-over 2026-11-29)', () => {
+    expect(HOST_SPLIT_ENABLED).toBe(true)
+    expect(appOrigin()).toBe('https://dashboard.prodily.app')
   })
 
-  it('keeps every link on the single address while off', () => {
-    expect(appOrigin()).toBe('https://prodily.app')
-    expect(appUrl('/dashboard')).toBe('https://prodily.app/dashboard')
-    expect(appHref('/signup')).toBe('/signup')
-    expect(marketingHref('/')).toBe('/')
-    expect(hintCookieDomain()).toBeUndefined()
+  it('keeps every link on the single address when switched off (the rollback)', () => {
+    const OFF = { split: false }
+    expect(appOrigin(OFF)).toBe('https://prodily.app')
+    expect(appUrl('/dashboard', OFF)).toBe('https://prodily.app/dashboard')
+    expect(appHref('/signup', OFF)).toBe('/signup')
+    expect(marketingHref('/', OFF)).toBe('/')
+    expect(hintCookieDomain(OFF)).toBeUndefined()
   })
 
   it('points app links at the dashboard address once on', () => {
@@ -101,8 +103,8 @@ function req(url: string, cookies: Record<string, string> = {}) {
 }
 
 describe('routing by address (switch forced on)', () => {
-  it('does nothing while the switch is off', async () => {
-    expect(await routeByHost(req('https://prodily.app/dashboard'))).toBeNull()
+  it('does nothing when the switch is off', async () => {
+    expect(await routeByHost(req('https://prodily.app/dashboard'), { split: false })).toBeNull()
   })
 
   it('moves an app page on prodily.app to the dashboard, keeping the query', async () => {

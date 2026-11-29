@@ -22,7 +22,7 @@
 
 import { useEffect, useState } from 'react'
 import { apiGet } from '@/lib/api/client'
-import { APP_HOSTNAME, HOST_SPLIT_ENABLED, hintCookieDomain } from '@/lib/hosts'
+import { HOST_SPLIT_ENABLED, hintCookieDomain, isMarketingHost } from '@/lib/hosts'
 
 /** Mirrors `SIGNED_IN_HINT_COOKIE` in `lib/auth/session-cookies.ts` (a server-only module). */
 export const SIGNED_IN_HINT_COOKIE = 'prodily_signed_in'
@@ -48,7 +48,7 @@ function clearSignedInHint(): void {
  * to sign in.
  */
 function hintIsAuthoritative(): boolean {
-  return HOST_SPLIT_ENABLED && typeof window !== 'undefined' && window.location.hostname !== APP_HOSTNAME
+  return HOST_SPLIT_ENABLED && typeof window !== 'undefined' && isMarketingHost(window.location.host)
 }
 
 let pending: Promise<boolean> | null = null

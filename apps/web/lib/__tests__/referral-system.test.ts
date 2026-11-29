@@ -753,7 +753,8 @@ describe('Phase 7: Referral & Organic Growth System', () => {
       const stats = await getUserReferralStats(mockSupabase, 'me', 'https://prodily.com')
 
       expect(stats.referralCode).toBe('myhandle')
-      expect(stats.referralLink).toBe('https://prodily.com/signup?ref=myhandle')
+      // Sign-up lives on the learner app's address since the dashboard switch-over.
+      expect(stats.referralLink).toBe('https://dashboard.prodily.app/signup?ref=myhandle')
       expect(stats.totalInvited).toBe(3)
       expect(stats.activatedCount).toBe(2) // r1 & r3
       expect(stats.totalXpEarned).toBe(100) // 2 * 50 XP
