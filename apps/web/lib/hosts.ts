@@ -76,7 +76,7 @@ export function marketingUrl(path: string): string {
 
 /**
  * A link from a main-site page into the app (Log in, Sign up, Go to dashboard).
- * Relative while the split is off, so nothing changes until switch-over.
+ * Absolute to the dashboard address while split; relative when switched off (rollback).
  */
 export function appHref(path: string, options?: HostOptions): string {
   return splitOn(options) ? appUrl(path, options) : path
