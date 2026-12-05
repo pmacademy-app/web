@@ -83,4 +83,7 @@ regexes = [
   '''ZmFrZS1vcGFxdWUtdG9rZW4tMTIz''',         # sensitive-data-redaction.test.ts — base64 of "fake-opaque-token-123"
   '''re_TestPlaceholder''',                   # Resend placeholders in the redaction suites and the archived Stage 2 audit
   '''c2lnbmF0dXJlLXZhbHVl''',                 # eng11-observability.test.ts: synthetic JWT fixture for redaction test
+  # Grants no access anywhere: the route it names only answers 401 and raises an alert.
+  # key-tripwire.test.ts checks the value against its stored SHA-256.
+  '''prd_int_live_RV4AFaNMJDnkZzwgZ3yeDInxG4HjB2PkApluX8MR''',
 ]

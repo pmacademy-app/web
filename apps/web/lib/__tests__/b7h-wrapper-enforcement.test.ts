@@ -218,9 +218,10 @@ describe('B7-H — the repository satisfies the rule it just adopted', () => {
   // 78 since the mobile app's read routes added `curriculum/route.ts`, `lessons/[lessonId]/route.ts`
   // and `progress/route.ts`, all on `withRoute`.
   // 79 since the dashboard address added `auth/handoff/route.ts` (session handoff, on `withRoute`).
-  it('accounts for all 79 routes', () => {
-    expect(files).toHaveLength(79)
-    expect(migrated).toHaveLength(76)
+  // 80 since the decoy key tripwire added `internal/learners/export/route.ts` (on `withRoute`).
+  it('accounts for all 80 routes', () => {
+    expect(files).toHaveLength(80)
+    expect(migrated).toHaveLength(77)
   })
 
   it('allows a route.tsx handler only for the listed OG image routes', () => {
@@ -245,7 +246,8 @@ describe('B7-H — the repository satisfies the rule it just adopted', () => {
     expect(inGroup('settings/')).toBe(13)
     // 0 since the admin routes moved to the admin console repository.
     expect(inGroup('admin/')).toBe(0)
-    expect(inGroup('internal/')).toBe(1)
+    // 2 since the decoy key tripwire added internal/learners/export.
+    expect(inGroup('internal/')).toBe(2)
   })
 
   it('leaves no route resolving admin authorization by hand', () => {
