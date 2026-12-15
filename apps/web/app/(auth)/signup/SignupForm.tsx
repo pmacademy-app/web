@@ -21,6 +21,7 @@ import { GoogleButton } from '@/components/auth/GoogleButton'
 import { buildGoogleStartHref, isGoogleAuthEnabled } from '@/lib/auth/google-auth'
 import { MIN_PASSWORD_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE, PASSWORD_PLACEHOLDER } from '@/lib/auth/password-policy'
 import { apiPost } from '@/lib/api/client'
+import { HEARD_FROM_OPTIONS, sanitizeHeardFrom, type SignupAttribution } from '@/lib/attribution/signup-attribution'
 
 // Build-time inlined flag, so this is constant for the life of the bundle.
 const GOOGLE_AUTH_ENABLED = isGoogleAuthEnabled()
@@ -76,17 +77,20 @@ export interface SignupFormProps {
    * server page, so it is a same-origin path or null.
    */
   next?: string | null
+  /** utm_* from the page URL, already sanitized by the server page. */
+  utm?: SignupAttribution | null
 }
 
 /**
  * The interactive half of /signup. The page around it is a server component; this is
  * the only client boundary (form state, Turnstile, the Google consent gate).
  */
-export default function SignupForm({ refCode = null, next = null }: SignupFormProps = {}) {
+export default function SignupForm({ refCode = null, next = null, utm = null }: SignupFormProps = {}) {
   const router = useRouter()
 
   const [authError, setAuthError] = useState<ClassifiedAuthError | null>(null)
   const [turnstileToken, setTurnstileToken] = useState<string>('')
+  const [heardFrom, setHeardFrom] = useState('')
   const [turnstileError, setTurnstileError] = useState<string | null>(null)
   const turnstileRef = useRef<TurnstileWidgetRef>(null)
   const [isPending, startTransition] = useTransition()
@@ -141,7 +145,13 @@ export default function SignupForm({ refCode = null, next = null }: SignupFormPr
           error?: string
           code?: string
           redirect?: string
-        }>('/api/auth/signup', { ...values, refCode, turnstileToken })
+        }>('/api/auth/signup', {
+          ...values,
+          refCode,
+          turnstileToken,
+          // Optional. The server sanitizes again; a bad value never blocks signup.
+          attribution: { ...utm, heardFrom: sanitizeHeardFrom(heardFrom) ?? undefined },
+        })
 
         if (!result.ok) {
           resetTurnstile()
@@ -242,6 +252,7 @@ export default function SignupForm({ refCode = null, next = null }: SignupFormPr
     consent: true,
     ref: refCode,
     next,
+    attribution: { ...utm, heardFrom: sanitizeHeardFrom(heardFrom) ?? undefined },
   })
 
   const consentFields = (
@@ -359,6 +370,27 @@ export default function SignupForm({ refCode = null, next = null }: SignupFormPr
               {errors.password.message}
             </p>
           )}
+        </div>
+
+        <div>
+          <label htmlFor="signup-heard-from" className="block text-xs font-semibold uppercase text-foreground/80 mb-1">
+            How did you hear about Prodily? <span className="font-normal normal-case text-muted-foreground">(optional)</span>
+          </label>
+          <select
+            id="signup-heard-from"
+            name="heardFrom"
+            value={heardFrom}
+            onChange={(e) => setHeardFrom(e.target.value)}
+            disabled={isLoading}
+            className="h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-base md:text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <option value="">Choose one</option>
+            {HEARD_FROM_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         {!GOOGLE_AUTH_ENABLED && consentFields}

@@ -7,6 +7,7 @@ import {
   fetchGlossaryData,
   groupGlossaryByLetter,
   ALPHABET,
+  glossaryTermPath,
 } from '@/lib/glossary'
 import { ArrowUpRight, BookOpen, Layers } from 'lucide-react'
 
@@ -157,12 +158,12 @@ export default async function GlossaryPage() {
                       <div className="space-y-2">
                         <div className="flex items-start justify-between gap-3">
                           <h3 className="text-base font-semibold text-foreground tracking-tight leading-snug">
-                            <a
-                              href={`#${item.slug}`}
+                            <Link
+                              href={glossaryTermPath(item.slug)}
                               className="hover:text-primary transition-colors focus:outline-none focus:ring-1 focus:ring-primary rounded-sm"
                             >
                               {item.name}
-                            </a>
+                            </Link>
                           </h3>
 
                           {item.badge && (

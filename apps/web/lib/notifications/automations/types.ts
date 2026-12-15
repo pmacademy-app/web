@@ -17,6 +17,7 @@ export type EmailAutomationKey =
   | 'inactive.resume_learning'
   // Phase 1.5 lifecycle reactivation sequences
   | 'lifecycle.d1_never_started'
+  | 'lifecycle.d3_never_started'
   | 'lifecycle.d3_started_not_finished'
   | 'lifecycle.streak_broken'
 

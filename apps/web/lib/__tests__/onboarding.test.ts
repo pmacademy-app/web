@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { onboardingPrimaryLabel } from '@/app/onboarding/onboarding-destinations'
 import {
   DEFAULT_GOAL_OPTIONS,
   DEFAULT_EXPERIENCE_OPTIONS,
@@ -150,5 +151,19 @@ describe('Onboarding Architecture & Recommendation Engine', () => {
       expect(isValid('alex-rivera')).toBe(false) // dashes not allowed
       expect(isValid('alex@pm')).toBe(false) // special chars not allowed
     })
+  })
+})
+
+describe('Onboarding primary CTA label (first lesson)', () => {
+  it('says "Start your first lesson" for a learner with no finished lesson and no next target', () => {
+    expect(onboardingPrimaryLabel(false, null)).toBe('Start your first lesson')
+  })
+
+  it('keeps "Start Learning" for learners with progress', () => {
+    expect(onboardingPrimaryLabel(true, null)).toBe('Start Learning')
+  })
+
+  it('keeps "Start Learning" when the learner is returning to a specific lesson', () => {
+    expect(onboardingPrimaryLabel(false, '/academy/foundations/some-lesson')).toBe('Start Learning')
   })
 })

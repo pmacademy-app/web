@@ -4,7 +4,7 @@ import { BRAND } from '@/lib/brand'
 import { getAboutPageSchema } from '@/lib/schema'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
 import { CheckCircle2, ArrowRight } from 'lucide-react'
-import { appHref } from '@/lib/hosts'
+import { SignupLink } from '@/components/marketing/signup-link'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 
@@ -203,13 +203,12 @@ export default function AboutPage() {
               <span>☕ Support on Buy Me a Coffee</span>
             </Link>
 
-            <Link
-              href={appHref('/signup')}
+            <SignupLink
               className="px-5 py-2.5 rounded-xl bg-primary text-white hover:text-white font-bold text-xs hover:bg-primary/90 transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:text-white"
             >
               <span>Start Learning Free</span>
               <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            </SignupLink>
           </div>
         </div>
       </div>

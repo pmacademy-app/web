@@ -263,12 +263,43 @@ export function getGlossaryDefinedTermSetSchema(terms: GlossarySchemaItem[]) {
         '@id': `${siteUrl}/glossary#${t.slug}`,
         name: t.term,
         description: t.definition,
-        url: `${siteUrl}/glossary#${t.slug}`,
+        url: `${siteUrl}/glossary/${t.slug}`,
         inDefinedTermSet: `${siteUrl}/glossary#termset`,
         termCode: t.slug,
         ...(lessonSlug ? { sameAs: `${siteUrl}/lessons/${lessonSlug}` } : {}),
       }
     }),
+  }
+}
+
+/**
+ * 8b. DefinedTerm Schema for /glossary/[slug]
+ */
+export function getGlossaryTermSchema(term: {
+  name: string
+  definition: string
+  slug: string
+  lessonNumber?: number
+}) {
+  const pageUrl = `${siteUrl}/glossary/${term.slug}`
+  const lessonSlug = term.lessonNumber
+    ? `lesson-${String(term.lessonNumber).padStart(3, '0')}`
+    : null
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'DefinedTerm',
+    '@id': `${pageUrl}#term`,
+    name: term.name,
+    description: term.definition,
+    url: pageUrl,
+    termCode: term.slug,
+    inDefinedTermSet: {
+      '@type': 'DefinedTermSet',
+      '@id': `${siteUrl}/glossary#termset`,
+      name: 'Product Management Glossary',
+      url: `${siteUrl}/glossary`,
+    },
+    ...(lessonSlug ? { sameAs: `${siteUrl}/lessons/${lessonSlug}` } : {}),
   }
 }
 

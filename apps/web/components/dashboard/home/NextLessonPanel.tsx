@@ -64,7 +64,7 @@ export function NextLessonPanel({
               </span>
             </p>
           )}
-          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:flex">
+          <div className={cn('mt-4 gap-2.5', firstSession ? 'grid grid-cols-1 sm:flex' : 'grid grid-cols-2 sm:flex')}>
             <StartLessonLink
               href={lessonPath(lesson.module, lesson.id)}
               firstSession={firstSession}
@@ -75,9 +75,11 @@ export function NextLessonPanel({
               {lesson.started ? 'Resume lesson' : firstSession ? 'Start your first lesson' : 'Start lesson'}
               <ArrowRight />
             </StartLessonLink>
-            <Link href="/academy" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 rounded-xl px-5')}>
-              Open module map
-            </Link>
+            {!firstSession && (
+              <Link href="/academy" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 rounded-xl px-5')}>
+                Open module map
+              </Link>
+            )}
           </div>
         </>
       ) : (

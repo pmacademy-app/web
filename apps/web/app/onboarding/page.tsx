@@ -23,8 +23,14 @@ export default async function OnboardingPage({ searchParams }: { searchParams: S
 
   // Fetch current profile to pre-fill and onboarding settings in parallel
   const dbSupabase = createServiceRoleClient()
-  const [{ data: profile }, onboardingSettings] = await Promise.all([
+  const [{ data: profile }, { data: completedRows }, onboardingSettings] = await Promise.all([
     dbSupabase.from('users').select('*').eq('id', user.id).single(),
+    dbSupabase
+      .from('user_lesson_progress')
+      .select('lesson_id')
+      .eq('user_id', user.id)
+      .eq('status', 'completed')
+      .limit(1),
     SettingsService.getOnboardingSettings().catch(() => null),
   ])
 
@@ -42,6 +48,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: S
       }
       onboardingSettings={onboardingSettings || undefined}
       nextPath={nextPath}
+      hasCompletedLesson={(completedRows?.length ?? 0) > 0}
     />
   )
 }

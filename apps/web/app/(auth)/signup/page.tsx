@@ -2,6 +2,7 @@ import { BrandMarkProdily } from '@/components/brand/BrandLogo'
 import { AuthHelpCard } from '@/components/auth/AuthHelpCard'
 import { ReferralBadge } from '@/components/referral/ReferralBadge'
 import { sanitizeNextPath } from '@/lib/auth/oauth-intent'
+import { readUtmFromSearchParams } from '@/lib/attribution/signup-attribution'
 import SignupForm from './SignupForm'
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
@@ -28,6 +29,9 @@ export default async function SignupPage({
   // path (or nothing) and never has to import the node-only intent module.
   const next = sanitizeNextPath(firstParam(params.next), '') || null
 
+  // utm_* from this page's own URL: read from the request, no cookie involved.
+  const utm = readUtmFromSearchParams(params)
+
   return (
     <div className="container mx-auto px-4 py-16 max-w-sm">
       <div className="text-center mb-8 flex flex-col items-center">
@@ -49,7 +53,7 @@ export default async function SignupPage({
       {refCode && <ReferralBadge refCode={refCode} />}
 
       <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
-        <SignupForm refCode={refCode} next={next} />
+        <SignupForm refCode={refCode} next={next} utm={utm} />
       </div>
 
       <AuthHelpCard

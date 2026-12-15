@@ -95,9 +95,11 @@ describe('W1 dashboard uses module-local lesson numbers', () => {
     expect(markup).not.toMatch(/discovery ·/i)
   })
 
-  it('a first session says "Start your first lesson"; a started lesson says Resume', () => {
+  it('a first session says "Start your first lesson" with no competing module map link; a started lesson says Resume', () => {
     const first = html(React.createElement(NextLessonPanel, { lesson: nextLesson, level: calculateLevel(0), totalXp: 0, firstSession: true }))
     expect(first).toContain('Start your first lesson')
+    expect(first).toContain('Customer Interviews')
+    expect(first).not.toContain('Open module map')
     const started = html(React.createElement(NextLessonPanel, { lesson: { ...nextLesson, started: true }, level: calculateLevel(300), totalXp: 300 }))
     expect(started).toContain('Resume lesson')
     const notYet = html(React.createElement(NextLessonPanel, { lesson: nextLesson, level: calculateLevel(300), totalXp: 300 }))

@@ -4,6 +4,7 @@ import { AUTH_SERVICE_UNAVAILABLE_MESSAGE } from '@/lib/errors/api-response'
 import { evaluatePersistentRateLimit } from '@/lib/rate-limit'
 import { getClientIpBucket } from '@/lib/security/client-ip'
 import { log } from '@/lib/monitoring/log'
+import { sanitizeSignupAttribution } from '@/lib/attribution/signup-attribution'
 import { isPlausibleReferralCode } from '@/lib/referral/referral-service'
 import { isGoogleAuthEnabled } from '@/lib/auth/google-auth'
 import { setOAuthCookies } from '@/lib/auth/oauth-cookies'
@@ -98,11 +99,21 @@ export const GET = withRoute(
       const params = request.nextUrl.searchParams
       const rawRef = params.get('ref')
       const consentTrusted = consentCameFromOwnSignupPage(request)
+      // Optional signup source. Sanitized here and again when the callback verifies the
+      // intent; a bad value is dropped and never stops the flow.
+      const attr = sanitizeSignupAttribution({
+        source: params.get('utm_source'),
+        medium: params.get('utm_medium'),
+        campaign: params.get('utm_campaign'),
+        content: params.get('utm_content'),
+        heardFrom: params.get('heard_from'),
+      })
       const intent: OAuthIntent = {
         terms: consentTrusted && params.get('terms') === '1',
         age: consentTrusted && params.get('age') === '1',
         ref: isPlausibleReferralCode(rawRef) ? rawRef.trim() : null,
         next: sanitizeNextPath(params.get('next')),
+        ...(attr ? { attr } : {}),
         iat: Date.now(),
       }
 

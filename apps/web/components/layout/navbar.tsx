@@ -17,7 +17,7 @@ import { BRAND } from '@/lib/brand'
 import { BrandLogo } from '@/components/brand/BrandLogo'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { appHref } from '@/lib/hosts'
+import { useSignupHref } from '@/components/marketing/signup-link'
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background'
@@ -103,12 +103,13 @@ function SessionCTA({
 }) {
   // Both sizes give a 44px target. The desktop pill keeps its compact padding and type
   // so the taller hit area does not make the bar feel heavier.
+  const signupHref = useSignupHref()
   const sizing = size === 'md' ? 'min-h-11 px-4 text-[13px]' : 'min-h-11 px-5 text-sm w-full'
 
   return (
     <span className={cn('grid', size === 'lg' && 'w-full')}>
       <Link
-        href={appHref('/signup')}
+        href={signupHref}
         aria-hidden={authenticated || undefined}
         tabIndex={authenticated ? -1 : undefined}
         onClick={() => {

@@ -23,6 +23,8 @@ import {
 import { buildConsentRecord, MINIMUM_SIGNUP_AGE } from '@/lib/legal/consent'
 import { MIN_PASSWORD_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE } from '@/lib/auth/password-policy'
 import { fullNameSchema } from '@/lib/auth/full-name'
+import { sanitizeSignupAttribution } from '@/lib/attribution/signup-attribution'
+import { persistSignupAttribution, runWithSignupAttribution } from '@/lib/attribution/signup-attribution-server'
 
 export const runtime = 'nodejs'
 
@@ -32,6 +34,10 @@ const signupSchema = z.object({
   email: z.string().min(1, 'Email is required.').email('Please enter a valid email address.').trim().toLowerCase(),
   password: z.string().min(MIN_PASSWORD_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE),
   refCode: z.string().optional().nullable(),
+  // Signup source (utm_* from the signup URL plus the optional "how did you hear"
+  // answer). Deliberately untyped here: it is sanitized field by field below, and a
+  // malformed value must never be a reason to reject a signup.
+  attribution: z.unknown().optional(),
   turnstileToken: z.string().min(1, 'Security verification is required.'),
   // Both are required and must be literally `true`. A missing or false value is a
   // 400 from the wrapper's body validation, so an account cannot be created
@@ -126,6 +132,7 @@ export const POST = withRoute(
       // Timestamps and document versions are minted server-side. A client-supplied
       // version would let a caller claim consent to a document that was never shown.
       const consent = buildConsentRecord()
+      const attribution = sanitizeSignupAttribution(parsedBody.attribution)
       const refCode = parsedBody.refCode || request.cookies.get('prodily_referrer')?.value || null
 
       // Check both platform behavior controls in a single DB call. This is the
@@ -300,6 +307,8 @@ export const POST = withRoute(
           })
         }
 
+        // Owner decision (2026-12-15): email verification is permanently off, so this flow
+        // is legacy and signup source is deliberately not recorded here.
         // No profile creation and no attribution here. Under Flow A the account does
         // not exist as far as the application is concerned until the learner clicks the
         // verification link, and `/api/auth/callback` does both at that point.
@@ -385,7 +394,18 @@ export const POST = withRoute(
         // confirmed account. That IS the required registration milestone under this
         // configuration, so creating the profile (and with it the welcome email) here
         // is correct. Flow A's milestone is the verification click instead.
-        await ensureUserProfile(supabase, user, { name, consent })
+        await runWithSignupAttribution(attribution, () => ensureUserProfile(supabase, user, { name, consent }))
+        // Best effort, after the row exists and after the response: the columns come
+        // from a migration that may not be applied, and this must never fail a signup.
+        // Runs on `supabase`, the service-role client that never signs anyone in.
+        if (attribution) {
+          const writeAttribution = () => persistSignupAttribution(supabase, user.id, attribution)
+          try {
+            after(writeAttribution)
+          } catch {
+            void writeAttribution()
+          }
+        }
         if (safeRefCode) {
           try {
             await createReferralAttribution(supabase, {

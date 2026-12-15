@@ -1,5 +1,7 @@
 import { createServiceRoleClient, type Json } from '@/lib/supabase'
 import { logSystemError } from '@/lib/monitoring/logger'
+import { attributionEventProperties } from '@/lib/attribution/signup-attribution'
+import { currentSignupAttribution } from '@/lib/attribution/signup-attribution-server'
 
 /**
  * Server-side product events (PROD-15).
@@ -108,7 +110,12 @@ export async function trackProductEvent(
       warn('rejected invalid user id', { name })
       return false
     }
-    const properties = serializeProperties(props)
+    // Signup source rides on the 'signup' event only, from the scope the signup route
+    // opened. Caller-supplied keys win. If the merged object is over the cap, the event
+    // is still recorded without the attribution rather than lost.
+    const extra = name === 'signup' ? attributionEventProperties(currentSignupAttribution()) : {}
+    const withAttribution = isPlainObject(props) && Object.keys(extra).length > 0 ? { ...extra, ...props } : props
+    const properties = serializeProperties(withAttribution) ?? serializeProperties(props)
     if (properties === null) {
       warn('rejected properties (not a JSON object or over the size cap)', { name })
       return false

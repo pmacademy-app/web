@@ -107,7 +107,7 @@ describe('SEO-04 Glossary Hub & A-Z Index Test Suite', () => {
     const firstTerm = schema.hasDefinedTerm[0]
     expect(firstTerm['@type']).toBe('DefinedTerm')
     expect(firstTerm['@id']).toBe(`${siteUrl}/glossary#${firstTerm.termCode}`)
-    expect(firstTerm.url).toBe(`${siteUrl}/glossary#${firstTerm.termCode}`)
+    expect(firstTerm.url).toBe(`${siteUrl}/glossary/${firstTerm.termCode}`)
     expect(firstTerm.inDefinedTermSet).toBe(`${siteUrl}/glossary#termset`)
   })
 

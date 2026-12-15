@@ -69,6 +69,7 @@ function emptyResult(dryRun: boolean, paused: boolean): LifecycleRunResult {
     lifecycleQueued: 0,
     queuedBySequence: {
       'lifecycle.d1_never_started': 0,
+      'lifecycle.d3_never_started': 0,
       'lifecycle.d3_started_not_finished': 0,
       'lifecycle.streak_broken': 0,
     },
@@ -104,15 +105,16 @@ export function lifecycleIdempotencyKey(sequenceKey: LifecycleSequenceKey, userI
  * keys for today and yesterday, so the key change cannot resend in the days it deploys.
  */
 function legacyLifecycleKeys(sequenceKey: LifecycleSequenceKey, userId: string, localDate: string): string[] {
-  if (sequenceKey === 'lifecycle.streak_broken') return []
+  // The D+3 never-started sequence is new: it only ever used the per-learner key.
+  if (sequenceKey === 'lifecycle.streak_broken' || sequenceKey === 'lifecycle.d3_never_started') return []
   return [`${sequenceKey}-${userId}-${localDate}`, `${sequenceKey}-${userId}-${shiftLocalDate(localDate, -1)}`]
 }
 
 /**
  * Phase 1.5 — Lifecycle reactivation run (shared by the cron and the admin dry-run preview).
  *
- * Evaluates every user against the three lifecycle sequences (D+1 never-started,
- * D+3 started-not-finished, streak-broken → quiet), assigns each qualifying user to at
+ * Evaluates every user against the four lifecycle sequences (D+1 never-started,
+ * D+3 never-started, D+3 started-not-finished, streak-broken → quiet), assigns each qualifying user to at
  * most one sequence, applies a deterministic 30% holdout, and enqueues the treatment
  * email through the standard notification pipeline (`enqueueNotificationItem`) so that
  * feature flags, per-template automation toggles, the global pause, suppression /

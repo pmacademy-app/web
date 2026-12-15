@@ -6,7 +6,8 @@ import {
   type UserIdentity,
   createClient,
 } from '@supabase/supabase-js'
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
+import { persistSignupAttribution, runWithSignupAttribution } from '@/lib/attribution/signup-attribution-server'
 import { createServiceRoleClient } from '@/lib/supabase'
 import { ensureUserProfile } from '@/lib/auth'
 import {
@@ -385,7 +386,10 @@ async function handleOAuthCode(request: NextRequest, origin: string, code: strin
       const consent = intent.terms && intent.age ? buildConsentRecord() : null
       // Without consent the welcome email waits for the gate's accept, so an account
       // that declines (and is deleted) never received one.
-      const profile = await ensureUserProfile(admin, user, { provider, consent, skipWelcome: consent === null })
+      // The signed intent's attribution rides into the 'signup' product event via scope.
+      const profile = await runWithSignupAttribution(intent.attr ?? null, () =>
+        ensureUserProfile(admin, user, { provider, consent, skipWelcome: consent === null })
+      )
       if (!profile) {
         // No row means the gate cannot work (the proxy treats a missing row as not
         // gated), so do not hand out a session for an account in that state.
@@ -396,6 +400,17 @@ async function handleOAuthCode(request: NextRequest, origin: string, code: strin
       consentState = { auth_provider: profile.auth_provider, terms_accepted_at: profile.terms_accepted_at }
 
       await attributeReferral(admin, request, intent, user.id)
+
+      // Same best-effort column write as the email signup route: after the row exists,
+      // swallowed on any failure (the columns may not be migrated yet), never blocking.
+      if (intent.attr) {
+        const writeAttribution = () => persistSignupAttribution(admin, user.id, intent.attr)
+        try {
+          after(writeAttribution)
+        } catch {
+          void writeAttribution()
+        }
+      }
     }
 
     await redeemPendingReferral(admin, user)

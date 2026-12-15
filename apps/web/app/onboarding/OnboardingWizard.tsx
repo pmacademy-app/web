@@ -19,6 +19,7 @@ import { submitOnboarding, recordOnboardingStep, OnboardingData } from './action
 import {
   ONBOARDING_PRIMARY_DESTINATION,
   ONBOARDING_SECONDARY_DESTINATION,
+  onboardingPrimaryLabel,
   type OnboardingDestination,
 } from './onboarding-destinations'
 import { Button } from '@/components/ui/button'
@@ -53,6 +54,8 @@ interface OnboardingWizardProps {
    * gate, so no unlock check is needed here.
    */
   nextPath?: string | null
+  /** True when the learner has already finished at least one lesson. */
+  hasCompletedLesson?: boolean
 }
 
 // Phase 4 (Collapse the Entrance): the draft key is bumped from _v2 so a learner who had a
@@ -112,7 +115,7 @@ interface PathDraft {
  */
 // Note: `user` is accepted for a stable prop contract (and future use) but the collapsed
 // single-screen flow needs no per-user client state, so it is intentionally not destructured.
-export default function OnboardingWizard({ profile, onboardingSettings, nextPath = null }: OnboardingWizardProps) {
+export default function OnboardingWizard({ profile, onboardingSettings, nextPath = null, hasCompletedLesson = false }: OnboardingWizardProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
@@ -409,7 +412,7 @@ export default function OnboardingWizard({ profile, onboardingSettings, nextPath
             ) : (
               <Rocket className="w-4 h-4 mr-1.5" aria-hidden="true" />
             )}
-            {isPending ? 'Launching…' : 'Start Learning'}
+            {isPending ? 'Launching…' : onboardingPrimaryLabel(hasCompletedLesson, nextPath)}
           </Button>
           <Button
             type="button"

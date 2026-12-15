@@ -24,6 +24,7 @@ import { useSessionCta } from '@/hooks/use-session-cta'
 import { trackDashboardCTAClick, trackHeroCTAClick } from '@/lib/analytics'
 import { ARROW_BUBBLE, BUTTON_PRIMARY } from '@/components/marketing/styles'
 import { appHref } from '@/lib/hosts'
+import { useSignupHref } from '@/components/marketing/signup-link'
 
 type HeroCtaLocation = 'hero' | 'portfolio' | 'why'
 
@@ -35,6 +36,7 @@ interface HeroCtaLinkProps {
 const SIZE = 'sm:min-w-[13.5rem]'
 
 export function HeroCtaLink({ location = 'hero' }: HeroCtaLinkProps) {
+  const signupHref = useSignupHref()
   const { authenticated } = useSessionCta()
 
   if (authenticated) {
@@ -54,7 +56,7 @@ export function HeroCtaLink({ location = 'hero' }: HeroCtaLinkProps) {
 
   return (
     <Link
-      href={appHref('/signup')}
+      href={signupHref}
       onClick={() => {
         if (location === 'hero') trackHeroCTAClick('hero')
         else trackHeroCTAClick(location)
