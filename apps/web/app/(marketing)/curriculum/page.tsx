@@ -7,7 +7,7 @@ import { getCourseSchema } from '@/lib/schema'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
 import { ArrowRight, BookOpen, Clock, Layers } from 'lucide-react'
 import { CurriculumModuleIcon } from '@/components/curriculum/CurriculumModuleIcon'
-import { SignupLink } from '@/components/marketing/signup-link'
+import { SignupLink } from '@/hooks/use-session-cta'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 

@@ -20,11 +20,10 @@
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 
-import { useSessionCta } from '@/hooks/use-session-cta'
+import { useSessionCta, useSignupHref } from '@/hooks/use-session-cta'
 import { trackDashboardCTAClick, trackHeroCTAClick } from '@/lib/analytics'
 import { ARROW_BUBBLE, BUTTON_PRIMARY } from '@/components/marketing/styles'
 import { appHref } from '@/lib/hosts'
-import { useSignupHref } from '@/components/marketing/signup-link'
 
 type HeroCtaLocation = 'hero' | 'portfolio' | 'why'
 

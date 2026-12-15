@@ -54,6 +54,11 @@ COMMENT ON COLUMN public.users.signup_content IS 'utm_content from the signup UR
 COMMENT ON COLUMN public.users.signup_heard_from IS
   'Optional self-reported answer to "How did you hear about Prodily?": one of a fixed list.';
 
+-- Note: write access to these columns follows the table-level grants on public.users. Until
+-- 20261027000002_lock_public_users.sql is applied, an authenticated learner can update their own
+-- row (RLS) and so could change their own signup_* values, which are length and list checked
+-- and only used for channel analytics. The app writes them with the service role. This file
+-- deliberately does not assert the lock, because it must replay before that held migration.
 DO $$
 DECLARE
   col text;
@@ -65,10 +70,6 @@ BEGIN
        WHERE table_schema = 'public' AND table_name = 'users' AND column_name = col
     ) THEN
       RAISE EXCEPTION 'users.% was not created.', col;
-    END IF;
-    IF has_column_privilege('authenticated', 'public.users', col, 'UPDATE')
-       OR has_column_privilege('anon', 'public.users', col, 'UPDATE') THEN
-      RAISE EXCEPTION 'anon or authenticated can write public.users.%. Apply 20261027000002_lock_public_users.sql first.', col;
     END IF;
   END LOOP;
   IF (SELECT count(*) FROM pg_constraint

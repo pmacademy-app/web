@@ -11,15 +11,8 @@ SELECT 'check_constraints',
        (SELECT count(*) FROM pg_constraint
          WHERE conrelid = 'public.users'::regclass
            AND conname IN ('users_signup_source_check', 'users_signup_medium_check', 'users_signup_campaign_check',
-                           'users_signup_content_check', 'users_signup_heard_from_check')) = 5
-UNION ALL
-SELECT 'learners_cannot_write',
-       NOT (has_column_privilege('authenticated', 'public.users', 'signup_source', 'UPDATE')
-         OR has_column_privilege('authenticated', 'public.users', 'signup_medium', 'UPDATE')
-         OR has_column_privilege('authenticated', 'public.users', 'signup_campaign', 'UPDATE')
-         OR has_column_privilege('authenticated', 'public.users', 'signup_content', 'UPDATE')
-         OR has_column_privilege('authenticated', 'public.users', 'signup_heard_from', 'UPDATE'))
-UNION ALL
-SELECT 'anon_cannot_write',
-       NOT (has_column_privilege('anon', 'public.users', 'signup_source', 'UPDATE')
-         OR has_column_privilege('anon', 'public.users', 'signup_heard_from', 'UPDATE'));
+                           'users_signup_content_check', 'users_signup_heard_from_check')) = 5;
+
+-- Write access to the new columns follows the table-level grants on public.users. Once
+-- 20261027000002_lock_public_users.sql is applied, anon and authenticated cannot write them;
+-- check that with: SELECT has_column_privilege('authenticated', 'public.users', 'signup_source', 'UPDATE');

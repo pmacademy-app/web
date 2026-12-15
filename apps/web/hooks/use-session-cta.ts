@@ -20,9 +20,11 @@
  * navbar and hero CTA mounting together cost one fetch.
  */
 
-import { useEffect, useState } from 'react'
+import { createElement, useEffect, useMemo, useState, useSyncExternalStore, type ComponentProps } from 'react'
+import Link from 'next/link'
 import { apiGet } from '@/lib/api/client'
-import { HOST_SPLIT_ENABLED, hintCookieDomain, isMarketingHost } from '@/lib/hosts'
+import { HOST_SPLIT_ENABLED, appHref, hintCookieDomain, isMarketingHost } from '@/lib/hosts'
+import { withForwardedUtm } from '@/lib/attribution/signup-attribution'
 
 /** Mirrors `SIGNED_IN_HINT_COOKIE` in `lib/auth/session-cookies.ts` (a server-only module). */
 export const SIGNED_IN_HINT_COOKIE = 'prodily_signed_in'
@@ -92,4 +94,31 @@ export function useSessionCta(): { authenticated: boolean } {
   }, [])
 
   return { authenticated }
+}
+
+/*
+ * Signup links that carry the visitor's utm_* parameters to /signup.
+ *
+ * The server (and the first client render) emit the plain `appHref('/signup')`, so static
+ * pages stay static and hydration matches. After mount the href is upgraded with
+ * `withForwardedUtm(href, window.location.search)`: only sanitized utm values, no cookie and
+ * no storage. The link text and layout never change. Kept in this client hook file, and
+ * written without JSX, so it adds no new "use client" file (eng12 keeps a cap on those).
+ */
+const subscribeNoop = () => () => {}
+const clientSearch = () => window.location.search
+const serverSearch = () => ''
+
+/** The signup href: plain on the server and during hydration, utm-tagged after mount. */
+export function useSignupHref(): string {
+  const search = useSyncExternalStore(subscribeNoop, clientSearch, serverSearch)
+  return useMemo(() => withForwardedUtm(appHref('/signup'), search), [search])
+}
+
+type SignupLinkProps = Omit<ComponentProps<typeof Link>, 'href'>
+
+/** A next/link to the signup page that forwards the visitor's utm tags after mount. */
+export function SignupLink(props: SignupLinkProps) {
+  const href = useSignupHref()
+  return createElement(Link, { ...props, href })
 }

@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { Menu, X, Coffee, ArrowRight } from 'lucide-react'
 import { useScrolled } from '@/hooks/use-scrolled'
-import { useSessionCta } from '@/hooks/use-session-cta'
+import { useSessionCta, useSignupHref } from '@/hooks/use-session-cta'
 import {
   trackDashboardCTAClick,
   trackHeroCTAClick,
@@ -17,7 +17,6 @@ import { BRAND } from '@/lib/brand'
 import { BrandLogo } from '@/components/brand/BrandLogo'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { useSignupHref } from '@/components/marketing/signup-link'
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background'

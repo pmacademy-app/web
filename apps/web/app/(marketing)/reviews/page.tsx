@@ -7,7 +7,7 @@ import { TestimonialsService } from '@/lib/feedback/published-testimonials'
 import { ArrowRight } from 'lucide-react'
 
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
-import { SignupLink } from '@/components/marketing/signup-link'
+import { SignupLink } from '@/hooks/use-session-cta'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 

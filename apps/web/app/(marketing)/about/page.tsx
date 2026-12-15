@@ -4,7 +4,7 @@ import { BRAND } from '@/lib/brand'
 import { getAboutPageSchema } from '@/lib/schema'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
 import { CheckCircle2, ArrowRight } from 'lucide-react'
-import { SignupLink } from '@/components/marketing/signup-link'
+import { SignupLink } from '@/hooks/use-session-cta'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 

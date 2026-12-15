@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { renderToString } from 'react-dom/server'
-import { SignupLink } from '@/components/marketing/signup-link'
+import { SignupLink } from '@/hooks/use-session-cta'
 import { withForwardedUtm } from '@/lib/attribution/signup-attribution'
 
 describe('SignupLink', () => {
