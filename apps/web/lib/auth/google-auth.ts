@@ -1,3 +1,5 @@
+import type { SignupAttribution } from '@/lib/attribution/signup-attribution'
+
 /**
  * Google sign-in helpers that are safe to import from client and server code.
  *
@@ -16,6 +18,8 @@ export function isGoogleAuthEnabled(): boolean {
 }
 
 export interface GoogleStartHrefOptions {
+  /** utm_* and the optional heard-from answer, forwarded so the callback can record them. */
+  attribution?: SignupAttribution | null
   /** The visitor ticked both the Terms/Privacy and the minimum-age boxes. */
   consent?: boolean
   /** Referral code to carry through the round trip. Omitted when empty. */
@@ -39,6 +43,13 @@ export function buildGoogleStartHref(opts: GoogleStartHrefOptions = {}): string 
   if (ref) params.set('ref', ref)
   const next = opts.next?.trim()
   if (next) params.set('next', next)
+
+  const a = opts.attribution
+  if (a?.source) params.set('utm_source', a.source)
+  if (a?.medium) params.set('utm_medium', a.medium)
+  if (a?.campaign) params.set('utm_campaign', a.campaign)
+  if (a?.content) params.set('utm_content', a.content)
+  if (a?.heardFrom) params.set('heard_from', a.heardFrom)
 
   const query = params.toString()
   return query ? `${GOOGLE_START_PATH}?${query}` : GOOGLE_START_PATH

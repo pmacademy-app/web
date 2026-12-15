@@ -106,6 +106,9 @@ export default function PrivacyPage() {
               <strong className="text-foreground">Capstones & Certificates:</strong> Draft and submitted module capstone projects, earned achievement badges, and issued completion certificates. Each certificate is identified by a unique, randomly generated certificate code (`PMA-2026-XXXXXX`). Verification works by looking that code up against our certificate registry — there is no cryptographic hash or signature embedded in a certificate, and the code itself is the identifier.
             </li>
             <li>
+              <strong className="text-foreground">Signup Source:</strong> When you sign up we record where you came from, using the campaign tags in the link you followed (for example the source and medium), and, only if you choose to answer, how you heard about Prodily. We use this only to see which channels work. No cookie is used for this, it is stored with your account, and it is deleted when your account is deleted.
+            </li>
+            <li>
               <strong className="text-foreground">Support & Feedback:</strong> Messages and ratings submitted through our feedback tools or direct support communications.
             </li>
           </ul>

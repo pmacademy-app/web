@@ -1743,6 +1743,11 @@ export type Database = {
           portfolio_view_count: number
           privacy_version: string | null
           session_minutes: number | null
+          signup_campaign: string | null
+          signup_content: string | null
+          signup_heard_from: string | null
+          signup_medium: string | null
+          signup_source: string | null
           streak_freezes_available: number
           terms_accepted_at: string | null
           terms_version: string | null
@@ -1787,6 +1792,11 @@ export type Database = {
           portfolio_view_count?: number
           privacy_version?: string | null
           session_minutes?: number | null
+          signup_campaign?: string | null
+          signup_content?: string | null
+          signup_heard_from?: string | null
+          signup_medium?: string | null
+          signup_source?: string | null
           streak_freezes_available?: number
           terms_accepted_at?: string | null
           terms_version?: string | null
@@ -1831,6 +1841,11 @@ export type Database = {
           portfolio_view_count?: number
           privacy_version?: string | null
           session_minutes?: number | null
+          signup_campaign?: string | null
+          signup_content?: string | null
+          signup_heard_from?: string | null
+          signup_medium?: string | null
+          signup_source?: string | null
           streak_freezes_available?: number
           terms_accepted_at?: string | null
           terms_version?: string | null

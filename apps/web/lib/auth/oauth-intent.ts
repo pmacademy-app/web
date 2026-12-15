@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { sanitizeSignupAttribution, type SignupAttribution } from '@/lib/attribution/signup-attribution'
 
 /**
  * The signed intent a Google sign-in carries through the provider round trip.
@@ -18,6 +19,8 @@ export interface OAuthIntent {
   age: boolean
   ref: string | null
   next: string
+  /** Signup source (utm_* and the optional heard-from answer). Optional: absent on older cookies. */
+  attr?: SignupAttribution
   iat: number
 }
 
@@ -83,11 +86,14 @@ export function verifyOAuthIntent(token: string, secret: string, now: number = D
 
   // The signer sanitized `next` already; doing it again means a future signer bug
   // cannot turn into an open redirect.
+  // The signature proves we signed it, not that the values are well formed: sanitize again.
+  const attr = sanitizeSignupAttribution((parsed as { attr?: unknown }).attr)
   return {
     terms: parsed.terms,
     age: parsed.age,
     ref: parsed.ref,
     next: sanitizeNextPath(parsed.next),
+    ...(attr ? { attr } : {}),
     iat: parsed.iat,
   }
 }

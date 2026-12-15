@@ -159,6 +159,27 @@ describe('lifecycle emails', () => {
     expect(text).toContain('Start your first lesson')
     expect(text).not.toContain('Where you are:')
   })
+
+  // One job: a tagged button straight to lesson 1, no proof step, no time figure, no second link.
+  it('D+3 never-started has a single tagged button to lesson 1 and nothing else', async () => {
+    const { html, text } = await renderEmailTemplate('lifecycle.d3_never_started', {
+      userName: 'Jordan',
+      sequence: 'lifecycle.d3_never_started',
+      appUrl: 'https://prodily.example',
+      ...step,
+    })
+    expect(html).toContain(
+      'href="https://prodily.example/academy/foundations/what-is-product-management?utm_source=email&amp;utm_medium=lifecycle&amp;utm_campaign=d3_never_started"'
+    )
+    expect(text).toContain('Open lesson 1')
+    expect(text).toContain('Hi Jordan')
+    expect(text).not.toContain('Where you are:')
+    expect(html).not.toContain('https://prodily.example/capstones/discovery')
+    expect(text).not.toMatch(/\d+\s*(min|minute)/i)
+    expect(text).not.toContain('\u2014')
+    // The only links in the body are the lesson button and the footer; the lesson button appears once.
+    expect(html.match(/utm_campaign=d3_never_started/g)).toHaveLength(1)
+  })
 })
 
 // Growth R5 / B12a: the welcome email frames the portfolio from day one.

@@ -110,6 +110,10 @@ export const EMAIL_TEMPLATE_MAP: Record<string, { component: React.ComponentType
     component: LifecycleEmail,
     subjectLine: `Ready to start your first lesson on ${BRAND.shortName}?`,
   },
+  'lifecycle.d3_never_started': {
+    component: LifecycleEmail,
+    subjectLine: `Your first lesson is waiting on ${BRAND.shortName}`,
+  },
   'lifecycle.d3_started_not_finished': {
     component: LifecycleEmail,
     subjectLine: `Pick up where you left off on ${BRAND.shortName}`,

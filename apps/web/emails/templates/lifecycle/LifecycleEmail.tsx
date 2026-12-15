@@ -2,6 +2,7 @@ import React from 'react'
 import { EmailWrapper } from '../../components/EmailWrapper'
 import { Button } from '../../components/Button'
 import { BRAND } from '@/lib/brand'
+import { lessonPath } from '@/lib/curriculum/lesson-url'
 
 /**
  * Lifecycle reactivation emails (Growth R5 / B10), replacing the generic Welcome template the three
@@ -10,8 +11,15 @@ import { BRAND } from '@/lib/brand'
  */
 export type LifecycleSequence =
   | 'lifecycle.d1_never_started'
+  | 'lifecycle.d3_never_started'
   | 'lifecycle.d3_started_not_finished'
   | 'lifecycle.streak_broken'
+
+/** Lesson 1 of the curriculum ("What is Product Management?"), the one place a never-started learner is sent. */
+const LESSON_ONE = { module: 'foundations', id: 'les_zoyq8a' } as const
+
+/** Path of the D+3 never-started button: straight to lesson 1, tagged so the click is attributable. */
+export const D3_NEVER_STARTED_PATH = `${lessonPath(LESSON_ONE.module, LESSON_ONE.id)}?utm_source=email&utm_medium=lifecycle&utm_campaign=d3_never_started`
 
 export interface LifecycleEmailProps {
   userName?: string
@@ -29,6 +37,14 @@ const COPY: Record<LifecycleSequence, { preview: string; heading: string; body: 
     body: 'Your first lesson takes about ten minutes, and every lesson you finish builds toward a public product management portfolio you can share.',
     cta: 'Start your first lesson',
     path: '/academy',
+  },
+  // One job: a single button to lesson 1. No time figure: lesson 1 has no verified duration.
+  'lifecycle.d3_never_started': {
+    preview: 'Lesson 1 is one click away',
+    heading: 'Your first lesson is waiting',
+    body: 'lesson 1 is where every learner starts, and it covers what product management actually is.',
+    cta: 'Open lesson 1',
+    path: D3_NEVER_STARTED_PATH,
   },
   'lifecycle.d3_started_not_finished': {
     preview: 'Pick up where you left off',
@@ -55,7 +71,8 @@ export const LifecycleEmail: React.FC<LifecycleEmailProps> = ({
   unsubscribeToken,
 }) => {
   const copy = COPY[sequence] ?? COPY['lifecycle.d1_never_started']
-  const showProof = sequence !== 'lifecycle.d1_never_started' && proofStepText && proofStepUrl
+  const isNeverStarted = sequence === 'lifecycle.d1_never_started' || sequence === 'lifecycle.d3_never_started'
+  const showProof = !isNeverStarted && proofStepText && proofStepUrl
 
   return (
     <EmailWrapper previewText={copy.preview} unsubscribeToken={unsubscribeToken}>

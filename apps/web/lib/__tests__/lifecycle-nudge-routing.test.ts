@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   progressError: null as { message: string } | null,
   logSystemError: vi.fn(),
   prefs: vi.fn(),
+  ageDays: 1.5,
 }))
 
 vi.mock('@/lib/monitoring/logger', () => ({ logSystemError: mocks.logSystemError }))
@@ -36,17 +37,18 @@ vi.mock('@/lib/supabase', async (importOriginal) => {
   return { ...actual, createServiceRoleClient: () => fakeSupabase() }
 })
 
-/** Two D+1 users (signed up ~1.5 days ago, no progress). */
-const USERS = ['u-1', 'u-2'].map((id) => ({
-  id,
-  email: `${id}@example.com`,
-  name: id,
-  created_at: new Date(Date.now() - 1.5 * 86400000).toISOString(),
-  current_streak: 0,
-  longest_streak: 0,
-  last_streak_date: null,
-  timezone: 'UTC',
-}))
+/** Two never-started users: D+1 by default (signed up ~1.5 days ago), D+3 when `mocks.ageDays` is 3.5. */
+const makeUsers = () =>
+  ['u-1', 'u-2'].map((id) => ({
+    id,
+    email: `${id}@example.com`,
+    name: id,
+    created_at: new Date(Date.now() - mocks.ageDays * 86400000).toISOString(),
+    current_streak: 0,
+    longest_streak: 0,
+    last_streak_date: null,
+    timezone: 'UTC',
+  }))
 
 /**
  * `user_lesson_progress` as PostgREST serves it: a response never holds more than 1000 rows
@@ -82,7 +84,7 @@ function fakeSupabase() {
         b.not = () => b
         b.gt = () => b
         b.order = () => b
-        b.limit = async () => (mocks.usersError ? { data: null, error: mocks.usersError } : { data: USERS, error: null })
+        b.limit = async () => (mocks.usersError ? { data: null, error: mocks.usersError } : { data: makeUsers(), error: null })
         return b
       }
       if (table === 'user_lesson_progress') return progressBuilder()
@@ -115,6 +117,7 @@ beforeEach(() => {
   process.env.CRON_SECRET = 'test-cron-secret'
   mocks.inserts = []
   mocks.usersError = null
+  mocks.ageDays = 1.5
   mocks.progressRows = []
   mocks.progressError = null
   mocks.logSystemError.mockReset()
@@ -171,6 +174,39 @@ describe('lifecycle cron → proof nudge routing', () => {
 
     expect(error).toHaveBeenCalledWith('[cron/lifecycle] Proof nudges failed for a page:', expect.any(Error))
     error.mockRestore()
+  })
+
+  it('queues the D+3 never-started email once per learner for zero-progress learners aged 3 days', async () => {
+    mocks.ageDays = 3.5
+    mocks.enqueue.mockResolvedValue({ success: true })
+
+    const body = await (await run('')).json()
+
+    expect(body.queuedBySequence).toMatchObject({ 'lifecycle.d3_never_started': 2, 'lifecycle.d1_never_started': 0 })
+    expect(mocks.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'u-1',
+        templateKey: 'lifecycle.d3_never_started',
+        eventType: 'lifecycle.d3_never_started',
+        idempotencyKey: 'lifecycle.d3_never_started-u-1',
+        category: 'learning',
+      })
+    )
+  })
+
+  it('does not send D+3 never-started to a learner who already started or who is held out', async () => {
+    mocks.ageDays = 3.5
+    mocks.progressRows = [{ user_id: 'u-1', status: 'in_progress' }]
+    mocks.holdout.mockImplementation((userId: string) => userId === 'u-2')
+    mocks.enqueue.mockResolvedValue({ success: true })
+
+    const body = await (await run('')).json()
+
+    expect(mocks.enqueue).not.toHaveBeenCalledWith(expect.objectContaining({ templateKey: 'lifecycle.d3_never_started' }))
+    // u-1 started, so they get the started-not-finished email instead (one sequence per learner); u-2 is held out.
+    expect(body).toMatchObject({ lifecycleQueued: 1, heldOut: 1, skippedNoSegment: 0 })
+    expect(body.queuedBySequence).toMatchObject({ 'lifecycle.d3_started_not_finished': 1, 'lifecycle.d3_never_started': 0 })
+    expect(mocks.holdout).toHaveBeenCalledWith('u-2', 'lifecycle.d3_never_started')
   })
 
   it('accepts the older nudgeDryRun parameter', async () => {

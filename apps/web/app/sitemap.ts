@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { BRAND } from '@/lib/brand'
 import { STATIC_PAGE_DATES } from '@/config/content'
 import { FRAMEWORK_DETAILS } from '@/config/frameworks'
+import { fetchGlossaryData, glossaryTermPath, isIndexableGlossaryTerm } from '@/lib/glossary'
 import { fetchCurriculumData } from '@/lib/lesson-loader'
 import { createServiceRoleClient } from '@/lib/supabase'
 import { getPublicPortfolioSitemapEntries } from '@/lib/portfolio/portfolio-db'
@@ -14,7 +15,7 @@ const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl).replace(/\/$
  * Includes:
  *  - All public marketing pages with committed lastModified dates
  *  - All 10 detailed framework pages (/frameworks/[slug])
- *  - The comprehensive product management glossary hub (/glossary)
+ *  - The comprehensive product management glossary hub (/glossary) and one page per indexable term (/glossary/[slug])
  *  - All 90 public lesson preview pages (/lessons/lesson-001 ... /lessons/lesson-090) with real updatedAt
  *  - All publicly accessible user portfolios (/p/[username]) and public capstone case studies (/p/[username]/capstones/[moduleSlug])
  *
@@ -101,6 +102,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }))
 
+  let glossaryTerms: Awaited<ReturnType<typeof fetchGlossaryData>> = []
+  try {
+    glossaryTerms = await fetchGlossaryData()
+  } catch (glossaryErr) {
+    console.error('[sitemap] Error loading glossary terms:', glossaryErr)
+  }
+  const glossaryRoutes: MetadataRoute.Sitemap = glossaryTerms
+    .filter(isIndexableGlossaryTerm)
+    .map((term) => ({
+      url: `${siteUrl}${glossaryTermPath(term.slug)}`,
+      lastModified: new Date(STATIC_PAGE_DATES.glossary),
+      changeFrequency: 'monthly',
+      priority: 0.5,
+    }))
+
   const portfolioRoutes: MetadataRoute.Sitemap = []
   try {
     const supabase = createServiceRoleClient()
@@ -132,6 +148,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[sitemap] Error generating public portfolio routes:', portfolioErr)
   }
 
-  return [...marketingRoutes, ...frameworkRoutes, ...lessonRoutes, ...portfolioRoutes]
+  return [...marketingRoutes, ...frameworkRoutes, ...lessonRoutes, ...glossaryRoutes, ...portfolioRoutes]
 }
 

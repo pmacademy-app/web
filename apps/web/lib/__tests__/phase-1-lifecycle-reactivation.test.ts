@@ -55,6 +55,7 @@ import {
   resolveLifecycleSequence,
   qualifiesD1NeverStarted,
   qualifiesD3StartedNotFinished,
+  qualifiesD3NeverStarted,
   qualifiesStreakBroken,
   daysBetweenLocalDates,
   type LifecycleUserSnapshot,
@@ -397,6 +398,23 @@ describe('Phase 1.5 — lifecycle sequence segmentation', () => {
     expect(qualifiesD3StartedNotFinished(neverStarted, now)).toBe(false)
   })
 
+  it('D+3 never-started: ~3 days old with zero progress qualifies, and only inside its window', () => {
+    const idle = { ...baseSnap, createdAt: daysAgo(3.5) }
+    expect(qualifiesD3NeverStarted(idle, now)).toBe(true)
+    expect(resolveLifecycleSequence(idle, now)).toBe('lifecycle.d3_never_started')
+
+    // Any progress moves them to the started-not-finished sequence instead (never both).
+    const started = { ...idle, hasAnyProgress: true }
+    expect(qualifiesD3NeverStarted(started, now)).toBe(false)
+    expect(resolveLifecycleSequence(started, now)).toBe('lifecycle.d3_started_not_finished')
+
+    // Day 2 is still D+1 territory, day 4 and later get nothing.
+    expect(qualifiesD3NeverStarted({ ...idle, createdAt: daysAgo(2.9) }, now)).toBe(false)
+    expect(qualifiesD3NeverStarted({ ...idle, createdAt: daysAgo(3) }, now)).toBe(true)
+    expect(qualifiesD3NeverStarted({ ...idle, createdAt: daysAgo(4) }, now)).toBe(false)
+    expect(resolveLifecycleSequence({ ...idle, createdAt: daysAgo(1.5) }, now)).toBe('lifecycle.d1_never_started')
+  })
+
   it('streak-broken: previously-active learner gone quiet qualifies; active/never-streaked do not', () => {
     const broken = { ...baseSnap, createdAt: daysAgo(20), currentStreak: 0, longestStreak: 5, lastStreakDate: '2026-09-23' }
     expect(qualifiesStreakBroken(broken)).toBe(true)
@@ -457,6 +475,7 @@ describe('Phase 1 Step 8 — deterministic lifecycle holdout', () => {
     const buckets = new Set([
       lifecycleBucket('user-42', 'lifecycle.d1_never_started'),
       lifecycleBucket('user-42', 'lifecycle.d3_started_not_finished'),
+      lifecycleBucket('user-42', 'lifecycle.d3_never_started'),
       lifecycleBucket('user-42', 'lifecycle.streak_broken'),
     ])
     // Extremely unlikely (but not impossible) for all three to collide; assert at least
@@ -547,6 +566,35 @@ describe('Phase 1.5 — lifecycle cron treats ~70% and holds out ~30%, no duplic
     expect(inserts.every((i) => i.template_key === 'lifecycle.d1_never_started')).toBe(true)
     expect(new Set(inserts.map((i) => i.user_id)).size).toBe(inserts.length)
     // Holdout users were recorded for measurement
+    expect(holdoutEvents).toHaveLength(body.heldOut)
+  })
+
+  it('D+3 never-started cohort: one email per learner, ~30% held out, no D+1 or other template', async () => {
+    const inserts: Array<Record<string, unknown>> = []
+    const holdoutEvents: Array<Record<string, unknown>> = []
+    const created = new Date(Date.now() - 3.5 * 86400000).toISOString()
+    const users = Array.from({ length: 200 }, (_, i) => ({
+      id: `u-${String(i).padStart(4, '0')}`,
+      email: `idle${i}@example.com`,
+      name: `Idle ${i}`,
+      created_at: created,
+      current_streak: 0,
+      longest_streak: 0,
+      last_streak_date: null,
+      timezone: 'UTC',
+    }))
+    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(
+      lifecycleSupabase({ users, progressRows: [], inserts, holdoutEvents }) as never
+    )
+
+    const body = await (await handleLifecycle(new Request('http://localhost/api/cron/lifecycle?force=true', { method: 'POST', headers: CRON_HEADERS }))).json()
+
+    expect(body.lifecycleQueued + body.heldOut).toBe(200)
+    expect(body.queuedBySequence['lifecycle.d3_never_started']).toBe(body.lifecycleQueued)
+    expect(body.lifecycleQueued).toBeGreaterThan(120)
+    expect(body.lifecycleQueued).toBeLessThan(160)
+    expect(inserts.every((i) => i.template_key === 'lifecycle.d3_never_started')).toBe(true)
+    expect(new Set(inserts.map((i) => i.user_id)).size).toBe(inserts.length)
     expect(holdoutEvents).toHaveLength(body.heldOut)
   })
 

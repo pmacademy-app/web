@@ -1,12 +1,13 @@
 /**
  * Lifecycle sequence segmentation (Phase 1.5).
  *
- * Three sequences reconnect the return path for users who signed up but never built a
+ * Four sequences reconnect the return path for users who signed up but never built a
  * learning habit. Each is a pure, deterministic classification over a snapshot of data
  * that already exists in the product (users + user_lesson_progress + the streak
  * fields) — no new state is introduced.
  *
  *   A — D+1 Never Started      : signed up ~1 day ago, no learning progress at all.
+ *   D, D+3 Never Started       : signed up ~3 days ago, still no learning progress at all.
  *   B — D+3 Started, Not Done  : signed up ~3 days ago, began a lesson but has not yet
  *                                completed the first milestone (any completed lesson).
  *   C — Streak Broken → Quiet  : previously built a streak, it broke, and they have
@@ -18,6 +19,7 @@
 
 export type LifecycleSequenceKey =
   | 'lifecycle.d1_never_started'
+  | 'lifecycle.d3_never_started'
   | 'lifecycle.d3_started_not_finished'
   | 'lifecycle.streak_broken'
 
@@ -28,6 +30,10 @@ export const D1_MAX_AGE_DAYS = 2
 /** Signup-age window (days) for the D+3 started-but-not-finished sequence. */
 export const D3_MIN_AGE_DAYS = 3
 export const D3_MAX_AGE_DAYS = 4
+
+/** Signup-age window (days) for the D+3 never-started sequence (still zero progress after day 2). */
+export const D3_NEVER_STARTED_MIN_AGE_DAYS = 3
+export const D3_NEVER_STARTED_MAX_AGE_DAYS = 4
 
 /** A previously-active learner counts as "quiet" once this many days pass with no activity. */
 export const STREAK_BROKEN_QUIET_MIN_DAYS = 3
@@ -80,6 +86,12 @@ export function signupAgeDays(createdAt: string, nowUtc: Date): number {
   return (nowUtc.getTime() - created) / (24 * 60 * 60 * 1000)
 }
 
+/** D: signed up ~3 days ago and still has no progress at all (the D+1 email did not land). */
+export function qualifiesD3NeverStarted(snap: LifecycleUserSnapshot, nowUtc: Date): boolean {
+  const age = signupAgeDays(snap.createdAt, nowUtc)
+  return age >= D3_NEVER_STARTED_MIN_AGE_DAYS && age < D3_NEVER_STARTED_MAX_AGE_DAYS && !snap.hasAnyProgress
+}
+
 /** A — signed up ~1 day ago and has never started a lesson. */
 export function qualifiesD1NeverStarted(snap: LifecycleUserSnapshot, nowUtc: Date): boolean {
   const age = signupAgeDays(snap.createdAt, nowUtc)
@@ -118,6 +130,7 @@ export function resolveLifecycleSequence(
   nowUtc: Date
 ): LifecycleSequenceKey | null {
   if (qualifiesD1NeverStarted(snap, nowUtc)) return 'lifecycle.d1_never_started'
+  if (qualifiesD3NeverStarted(snap, nowUtc)) return 'lifecycle.d3_never_started'
   if (qualifiesD3StartedNotFinished(snap, nowUtc)) return 'lifecycle.d3_started_not_finished'
   if (qualifiesStreakBroken(snap)) return 'lifecycle.streak_broken'
   return null
