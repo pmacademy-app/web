@@ -173,7 +173,7 @@ function ChangeEmailCard() {
   }
 
   return (
-    <form onSubmit={handleChangeEmail} className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-6">
+    <form onSubmit={handleChangeEmail} method="post" className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-6">
       <div className="flex items-center justify-between border-b border-border pb-4">
         <div>
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
@@ -376,7 +376,7 @@ export function SecuritySettingsTab() {
       <ChangeEmailCard />
 
       {/* Password Update Card */}
-      <form onSubmit={handlePasswordChange} className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-6">
+      <form onSubmit={handlePasswordChange} method="post" className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-6">
         <div className="flex items-center justify-between border-b border-border pb-4">
           <div>
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">

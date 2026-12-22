@@ -150,7 +150,7 @@ describe('a due notification', () => {
   it('leaves out people who switched these notifications off, and still completes', async () => {
     db.tables.in_app_broadcasts = [broadcast({ category: 'learning' })]
     db.tables.user_notification_preferences = [
-      { user_id: uuid(2), in_app_enabled: false, email_enabled: true, category_preferences: {} },
+      { user_id: uuid(2), all_in_app: false, all_email: true },
     ]
 
     await run()
@@ -200,6 +200,73 @@ describe('a cancel holds', () => {
     expect(inbox()).toHaveLength(0)
     expect(stored().status).toBe('cancelled')
   })
+})
+
+describe('one that an admin takes back while another one is being written', () => {
+  const SECOND = uuid(9_002)
+  const changes: Array<[string, Row]> = [
+    ['moved back to draft', { status: 'draft', scheduled_at: null }],
+    ['moved back to draft with its time kept', { status: 'draft' }],
+    ['moved to tomorrow', { scheduled_at: hoursAgo(-24) }],
+    ['paused', { status: 'paused' }],
+    ['cancelled', { status: 'cancelled', scheduled_at: null }],
+  ]
+  /** Changes the second one at the first query that matches, as an admin would in between. */
+  const changeSecondAt = (change: Row, isMoment: (query: { table: string; op: string; payload: unknown }) => boolean) => {
+    let isChanged = false
+    db.beforeQuery = (query) => {
+      if (isChanged || !isMoment(query)) return
+      isChanged = true
+      Object.assign(stored(SECOND), change)
+    }
+  }
+  const expectUntouched = (change: Row) => {
+    expect(inbox().filter((row) => String(row.idempotency_key).includes(SECOND))).toHaveLength(0)
+    expect(stored(SECOND)).toMatchObject({ status: 'scheduled', total_targeted: 0, ...change })
+    expect(stored().status).toBe('completed')
+    // A decision of an admin is not an incident.
+    expect(h.logSystemError).not.toHaveBeenCalled()
+  }
+
+  beforeEach(() => {
+    db.tables.in_app_broadcasts = [broadcast({ scheduled_at: hoursAgo(2) }), broadcast({ id: SECOND })]
+  })
+
+  it.each(changes)('%s: nobody gets it', async (_label, change) => {
+    changeSecondAt(change, ({ table, op }) => table === 'in_app_notifications' && op === 'insert')
+
+    await run()
+
+    expectUntouched(change)
+  })
+
+  it.each(changes)('%s at the moment the run takes it: nobody gets it', async (_label, change) => {
+    let claims = 0
+    changeSecondAt(change, ({ table, op, payload }) => {
+      const isClaim = table === 'in_app_broadcasts' && op === 'update' && (payload as Row).status === 'sending'
+      return isClaim && ++claims === 2
+    })
+
+    await run()
+
+    expectUntouched(change)
+  })
+
+  it('stays in draft when in-app notifications are switched off', async () => {
+    setFlag(false)
+    changeSecondAt({ status: 'draft' }, ({ table, op }) => table === 'in_app_broadcasts' && op === 'update')
+
+    await run()
+
+    expect(stored(SECOND).status).toBe('draft')
+  })
+})
+
+it('a draft can still be sent by hand', async () => {
+  db.tables.in_app_broadcasts = [broadcast({ status: 'draft', scheduled_at: null })]
+
+  expect(await InAppManagerService.executeBroadcast(ID)).toMatchObject({ success: true, delivered: 3 })
+  expect(stored().status).toBe('completed')
 })
 
 it('is paused, not completed, when in-app notifications are switched off', async () => {

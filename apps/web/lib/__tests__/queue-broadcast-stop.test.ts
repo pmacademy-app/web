@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { processEmailQueue } from '../notifications/queue/processor'
 import { CommsDb, uuid, type Row } from './helpers/comms-db-fake'
@@ -33,6 +33,8 @@ const email = (n: number, overrides: Row = {}): Row => ({
   priority: 10,
   attempt_count: 0,
   max_attempts: 3,
+  scheduled_at: '2026-01-01T00:00:00.000Z',
+  next_retry_at: null,
   broadcast_id: BROADCAST,
   ...overrides,
 })
@@ -42,15 +44,23 @@ const statuses = () => db.tables.email_queue.map((row) => row.status)
 const sentTo = () => h.send.mock.calls.map(([message]) => message.recipient.email)
 const broadcastReads = () => db.log.filter((entry) => entry.table === 'email_broadcasts')
 
-function setUp(broadcastStatus: string, emails: Row[]) {
+const HOUR = 60 * 60 * 1000
+
+function setUp(broadcastStatus: string, emails: Row[], recipientFilters: Row = {}) {
   db = new CommsDb({
     email_queue: emails,
-    email_broadcasts: [{ id: BROADCAST, status: broadcastStatus }],
+    email_broadcasts: [{ id: BROADCAST, status: broadcastStatus, recipient_filters: recipientFilters }],
   })
-  const rpc = async (name: string) => {
+  const rpc = async (name: string, args: { p_batch_size: number }) => {
     if (name === 'increment_daily_email_quota') return { data: true, error: null }
     if (name !== 'claim_email_queue_items') return { data: [], error: null }
-    const claimed = db.tables.email_queue.filter((row) => row.status === 'pending' || row.status === 'retrying')
+    // What the function in the database takes: waiting, due, and past its retry time.
+    const isDue = (when: unknown) => Date.parse(String(when)) <= Date.now()
+    const claimed = db.tables.email_queue
+      .filter((row) => row.status === 'pending' || row.status === 'retrying')
+      .filter((row) => isDue(row.scheduled_at) && (row.next_retry_at == null || isDue(row.next_retry_at)))
+      .sort((a, b) => Number(a.priority) - Number(b.priority))
+      .slice(0, args.p_batch_size)
     for (const row of claimed) {
       Object.assign(row, { status: 'processing', attempt_count: Number(row.attempt_count) + 1 })
     }
@@ -62,6 +72,8 @@ function setUp(broadcastStatus: string, emails: Row[]) {
 beforeEach(() => {
   h.send.mockReset().mockResolvedValue({ success: true, provider: 'brevo', externalId: 'x', attempts: [] })
 })
+
+afterEach(() => vi.useRealTimers())
 
 describe('a cancelled broadcast', () => {
   it('sends none of its waiting emails and leaves none for the next run', async () => {
@@ -99,6 +111,7 @@ it('an email an admin stopped while the run held it stays stopped', async () => 
 })
 
 it('a paused broadcast keeps its emails waiting, without using up an attempt, until it goes on', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
   setUp('paused', [email(1), email(2)])
 
   await processEmailQueue(50)
@@ -106,9 +119,43 @@ it('a paused broadcast keeps its emails waiting, without using up an attempt, un
   expect(statuses()).toEqual(['retrying', 'retrying'])
   expect(db.tables.email_queue[0].attempt_count).toBe(0)
 
+  // Not looked at again on every run while it waits.
   db.tables.email_broadcasts[0].status = 'completed'
+  vi.setSystemTime(Date.now() + HOUR - 60_000)
+  await processEmailQueue(50)
+  expect(h.send).not.toHaveBeenCalled()
+
+  vi.setSystemTime(Date.now() + 2 * 60_000)
   await processEmailQueue(50)
   expect(sentTo()).toEqual(['person1@example.com', 'person2@example.com'])
+})
+
+describe('what the admin console keeps in the filters', () => {
+  it('a broadcast it is sending is stored as paused: its emails go out without waiting', async () => {
+    setUp('paused', [email(1), email(2)], { userIds: [uuid(1), uuid(2)], sourceFilters: {}, sendingFrom: 'admin' })
+
+    await processEmailQueue(50)
+
+    expect(sentTo()).toEqual(['person1@example.com', 'person2@example.com'])
+    expect(statuses()).toEqual(['delivered', 'delivered'])
+  })
+
+  it.each(['scheduled', 'sending', 'paused', 'completed', 'failed'])(
+    'a cancel counts when the status says %s by now',
+    async (status) => {
+      setUp(status, [email(1), welcome(2)], {
+        userIds: ['00000000-0000-0000-0000-000000000000'],
+        sourceFilters: {},
+        audienceIds: [uuid(1)],
+        cancelledAt: '2026-12-23T00:00:00.000Z',
+      })
+
+      await processEmailQueue(50)
+
+      expect(sentTo()).toEqual(['person2@example.com'])
+      expect(db.tables.email_queue[0]).toMatchObject({ status: 'skipped', skipped_reason: 'broadcast_cancelled' })
+    }
+  )
 })
 
 it('a finished broadcast still sends what it queued', async () => {
@@ -121,7 +168,7 @@ it('a finished broadcast still sends what it queued', async () => {
 
 describe('someone who switched these emails off after the broadcast was queued', () => {
   it.each<[string, Row]>([
-    ['all email', { email_enabled: false }],
+    ['all email', { all_email: false }],
     ['learning email', { learning_email: false }],
   ])('%s: gets nothing, the others do', async (_label, preferences) => {
     setUp('sending', [email(1), email(2)])
@@ -135,7 +182,7 @@ describe('someone who switched these emails off after the broadcast was queued',
 
   it('still gets a welcome email', async () => {
     setUp('sending', [welcome(1)])
-    db.tables.user_notification_preferences = [{ user_id: uuid(1), email_enabled: false }]
+    db.tables.user_notification_preferences = [{ user_id: uuid(1), all_email: false }]
 
     await processEmailQueue(50)
 

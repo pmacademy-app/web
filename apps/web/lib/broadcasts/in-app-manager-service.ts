@@ -210,13 +210,16 @@ async function loadBroadcast(id: string): Promise<InAppBroadcastItem | null> {
 async function updateWhile(
   id: string,
   statuses: readonly InAppBroadcastStatus[],
-  patch: Record<string, unknown>
+  patch: Record<string, unknown>,
+  { onlyIfDue = false } = {}
 ): Promise<boolean> {
-  const { count, error } = await createServiceRoleClient()
+  const now = new Date().toISOString()
+  const update = createServiceRoleClient()
     .from('in_app_broadcasts')
-    .update({ ...patch, updated_at: new Date().toISOString() } as never, { count: 'exact' })
+    .update({ ...patch, updated_at: now } as never, { count: 'exact' })
     .eq('id', id)
     .in('status', [...statuses])
+  const { count, error } = await (onlyIfDue ? update.lte('scheduled_at', now) : update)
   if (error) throw new Error(`The notification could not be saved: ${error.message}`)
   return Boolean(count)
 }
@@ -756,11 +759,14 @@ export class InAppManagerService {
    * are left alone. When time runs out or some writes fail it stays 'sending', and the scheduled
    * job continues it. Every status change holds only while nobody else changed it, so a cancel
    * is never written over.
+   *
+   * The scheduled job passes `onlyIfDue`: it made its list earlier, and an admin may have moved
+   * the broadcast back to draft or to a later time since. `isTakenBack` tells it that one did.
    */
   static async executeBroadcast(
     id: string,
-    deadline = Date.now() + RUN_BUDGET_MS
-  ): Promise<{ success: boolean; targeted: number; delivered: number; error?: string }> {
+    { deadline = Date.now() + RUN_BUDGET_MS, onlyIfDue = false } = {}
+  ): Promise<{ success: boolean; targeted: number; delivered: number; error?: string; isTakenBack?: boolean }> {
     try {
       const broadcast = await loadBroadcast(id)
       if (!broadcast) return { success: false, targeted: 0, delivered: 0, error: 'Broadcast not found.' }
@@ -771,13 +777,18 @@ export class InAppManagerService {
         delivered: broadcast.totalDelivered,
         error,
       })
+      const takenBack = () => ({ ...refuse(CHANGED_MEANWHILE.error), isTakenBack: true })
+      const isDue =
+        ['scheduled', 'sending'].includes(broadcast.status) && Date.parse(broadcast.scheduledAt ?? '') <= Date.now()
+      if (onlyIfDue && !isDue) return takenBack()
       if (broadcast.status === 'completed') return refuse('Broadcast is already completed.')
       if (broadcast.status === 'cancelled') return refuse('Cannot execute cancelled broadcast.')
       if (broadcast.status === 'paused') return refuse('Cannot execute paused broadcast.')
 
       if (!(await globalFeatureFlagService.isEnabledAsync('IN_APP_NOTIFICATIONS_ENABLED'))) {
         // Paused, so that switching them on again later does not send this by itself.
-        await updateWhile(id, [broadcast.status], { status: 'paused' })
+        const isPaused = await updateWhile(id, [broadcast.status], { status: 'paused' }, { onlyIfDue })
+        if (!isPaused) return takenBack()
         return refuse('In-app notifications are switched off, so this one was paused.')
       }
 
@@ -785,8 +796,8 @@ export class InAppManagerService {
       const recipientIds = await this.resolveRecipients(broadcast)
       const targeted = recipientIds.length
 
-      const isMine = await updateWhile(id, [broadcast.status], { status: 'sending', total_targeted: targeted })
-      if (!isMine) return refuse(CHANGED_MEANWHILE.error)
+      const claim = { status: 'sending', total_targeted: targeted }
+      if (!(await updateWhile(id, [broadcast.status], claim, { onlyIfDue }))) return takenBack()
 
       const alreadyDelivered = await loadPeopleWithCopy(id)
       const tally = await writeAudience(
@@ -825,9 +836,9 @@ export class InAppManagerService {
     try {
       for (const row of await loadDueBroadcasts()) {
         if (Date.now() > deadline) break
-        const result = await this.executeBroadcast(row.id, deadline)
+        const result = await this.executeBroadcast(row.id, { deadline, onlyIfDue: true })
         if (result.success) processed++
-        else errors.push(`[${row.title}] ${result.error}`)
+        else if (!result.isTakenBack) errors.push(`[${row.title}] ${result.error}`)
       }
     } catch (err) {
       errors.push(messageOf(err, 'Cron query error'))

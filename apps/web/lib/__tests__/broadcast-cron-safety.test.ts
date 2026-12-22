@@ -78,6 +78,8 @@ describe('old broadcasts are never sent', () => {
     ['scheduled more than 48 hours ago', { scheduled_at: hoursAgo(49) }],
     ['started more than 48 hours ago', { status: 'sending', started_at: hoursAgo(49), last_batch_index: 2 }],
     ['sending with no start time', { status: 'sending', started_at: null }],
+    // The admin console finishes what it started by hand.
+    ['sending with no scheduled time', { status: 'sending', started_at: hoursAgo(1), scheduled_at: null }],
   ]
 
   it.each(tooOld)('%s: nobody is emailed and the row is left as it is', async (_label, overrides) => {
@@ -206,6 +208,112 @@ describe('a cancel holds', () => {
     expect(stored().status).toBe('cancelled')
     expect(queue()).toHaveLength(0)
   })
+})
+
+describe('one that an admin takes back while another one is being queued', () => {
+  const SECOND = uuid(9_002)
+  const cancelledAt = '2026-12-23T00:00:00.000Z'
+  const changes: Array<[string, Row]> = [
+    ['moved back to draft', { status: 'draft', scheduled_at: null }],
+    ['moved back to draft with its time kept', { status: 'draft' }],
+    ['moved to tomorrow', { scheduled_at: hoursAgo(-24) }],
+    ['taken over by the admin console', { status: 'paused', recipient_filters: { userIds: [uuid(1)], sourceFilters: {}, sendingFrom: 'admin' } }],
+    ['cancelled', { status: 'cancelled', scheduled_at: null, recipient_filters: { userIds: [uuid(1)], sourceFilters: {}, cancelledAt } }],
+  ]
+  const changeSecondAt = (change: Row, isMoment: (query: { table: string; op: string; payload: unknown }) => boolean) => {
+    let isChanged = false
+    db.beforeQuery = (query) => {
+      if (isChanged || !isMoment(query)) return
+      isChanged = true
+      Object.assign(stored(SECOND), change)
+    }
+  }
+  const expectUntouched = (change: Row) => {
+    expect(queue().filter((row) => row.broadcast_id === SECOND)).toHaveLength(0)
+    expect(stored(SECOND)).toMatchObject({ status: 'scheduled', last_batch_index: 0, ...change })
+    expect(stored().status).toBe('completed')
+    expect(h.logSystemError).not.toHaveBeenCalled()
+  }
+
+  beforeEach(() => {
+    db.tables.email_broadcasts = [broadcast({ scheduled_at: hoursAgo(2) }), broadcast({ id: SECOND })]
+  })
+
+  it.each(changes)('%s: nobody is emailed', async (_label, change) => {
+    changeSecondAt(change, ({ table, op }) => table === 'email_queue' && op === 'insert')
+
+    await run()
+
+    expectUntouched(change)
+  })
+
+  it.each(changes)('%s at the moment the run takes it: nobody is emailed', async (_label, change) => {
+    let claims = 0
+    changeSecondAt(change, ({ table, op, payload }) => {
+      const isClaim = table === 'email_broadcasts' && op === 'update' && (payload as Row).status === 'sending' && 'started_at' in (payload as Row)
+      return isClaim && ++claims === 2
+    })
+
+    await run()
+
+    expectUntouched(change)
+  })
+})
+
+describe('a broadcast the admin console cancelled', () => {
+  /** The console stores the cancel in the filters too, because an old run can write over the status. */
+  const cancelled = { userIds: [uuid(1)], sourceFilters: {}, cancelledAt: '2026-12-23T00:00:00.000Z' }
+
+  it.each(['scheduled', 'sending'])('is not sent when its status says %s, and is left as it is', async (status) => {
+    db.tables.email_broadcasts = [broadcast({ status, started_at: hoursAgo(1), recipient_filters: cancelled })]
+    const before = structuredClone(stored())
+
+    expect(await run()).toEqual({ processed: 0, errors: 0 })
+    expect((await BroadcastService.executeBroadcastBatch(uuid(9_001))).status).toBe('cancelled')
+
+    expect(queue()).toHaveLength(0)
+    expect(stored()).toEqual(before)
+  })
+
+  it('is not reported as forgotten when it is old', async () => {
+    db.tables.email_broadcasts = [broadcast({ scheduled_at: hoursAgo(100), recipient_filters: cancelled })]
+
+    await run()
+
+    expect(h.logSystemError).not.toHaveBeenCalled()
+  })
+
+  it('stops while people are being added, even when only the filters say so', async () => {
+    db.tables.users = people(450)
+    db.tables.email_broadcasts = [broadcast({ batch_size: 450 })]
+    db.beforeQuery = ({ table, op }) => {
+      if (table === 'email_queue' && op === 'insert') stored().recipient_filters = cancelled
+    }
+
+    await run()
+
+    expect(queue().length).toBeGreaterThan(0)
+    expect(queue().length).toBeLessThan(450)
+    // The ones already added are dropped by the queue: see queue-broadcast-stop.test.ts.
+    const added = queue().length
+    await run()
+    expect(queue()).toHaveLength(added)
+  })
+
+  it('cannot be edited, so what the console stored is not written over', async () => {
+    db.tables.email_broadcasts = [broadcast({ status: 'draft', recipient_filters: cancelled })]
+
+    expect(await BroadcastService.updateBroadcast(uuid(9_001), { recipient_filters: {} })).toMatchObject({ success: false })
+    expect(stored().recipient_filters).toEqual(cancelled)
+  })
+})
+
+it('a run never writes the audience of a broadcast', async () => {
+  await run()
+
+  const writes = db.log.filter((entry) => entry.table === 'email_broadcasts' && entry.op === 'update')
+  expect(writes.length).toBeGreaterThan(0)
+  for (const { payload } of writes) expect(payload).not.toHaveProperty('recipient_filters')
 })
 
 describe('when something cannot be read, the run stops and the next one carries on', () => {

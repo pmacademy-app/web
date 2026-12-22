@@ -2,7 +2,14 @@
  * In-memory database for the communications tests. It keeps the PostgREST behaviour the old
  * code got wrong: a read stops at 1,000 rows without an error, a long `.in()` list does not fit
  * in a URL, a query that is never awaited never runs, and unique indexes refuse a second row.
+ *
+ * It knows the columns of every table from the generated types. A query on a table or column that
+ * does not exist answers with an error, as the real one does. A test row with such a column, and
+ * code that reads a column it did not select, throw.
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 export type Row = Record<string, unknown>
 export type DbError = { message: string; code?: string }
 type Op = 'select' | 'insert' | 'update' | 'upsert' | 'delete'
@@ -13,6 +20,28 @@ const MAX_IN_LIST = 200
 let nextId = 0
 /** A valid, predictable UUID, in insertion order. */
 export const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+
+const COLUMNS = new Map(
+  [
+    ...readFileSync(join(process.cwd(), 'types/database.ts'), 'utf8').matchAll(
+      /^ {6}(\w+): \{\r?\n {8}Row: \{\r?\n([\s\S]*?)^ {8}\}/gm
+    ),
+  ].map(([, table, body]) => [table, new Set([...body.matchAll(/^ {10}(\w+)\??:/gm)].map(([, column]) => column))])
+)
+
+/** What a returned row is built on: reading a column that was not selected throws. */
+function unselectedColumns(table: string, selected: Set<string>): object {
+  const hidden = [...(COLUMNS.get(table) ?? [])].filter((column) => !selected.has(column))
+  return Object.defineProperties(
+    {},
+    Object.fromEntries(
+      hidden.map((column) => [
+        column,
+        { get: () => { throw new Error(`${table}.${column} was read but not selected`) } },
+      ])
+    )
+  )
+}
 
 const like = (pattern: string, flags = '') =>
   new RegExp(`^${pattern.split('%').map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`, flags)
@@ -33,10 +62,14 @@ class Query implements PromiseLike<{ data: unknown; error: DbError | null; count
   private one: 'single' | 'maybeSingle' | null = null
   private onConflict = 'id'
   private longList = false
+  private selected = ['*']
+  private readonly named = new Set<string>()
 
   constructor(private readonly db: CommsDb, private readonly table: string) {}
 
-  select(...[, options]: [columns?: string, options?: { count?: string; head?: boolean }]) {
+  select(columns = '*', options?: { count?: string; head?: boolean }) {
+    this.selected = columns.split(',').map((column) => column.trim())
+    for (const column of this.selected) if (column !== '*') this.named.add(column)
     if (this.op !== 'select') this.returning = true
     this.wantsCount ||= Boolean(options?.count)
     this.head = Boolean(options?.head)
@@ -56,23 +89,27 @@ class Query implements PromiseLike<{ data: unknown; error: DbError | null; count
   }
   delete(options?: { count?: string }) { return this.write('delete', null, options) }
 
-  private where(test: (row: Row) => boolean) { this.tests.push(test); return this }
-  eq(c: string, v: unknown) { return this.where((r) => r[c] === v) }
-  neq(c: string, v: unknown) { return this.where((r) => r[c] !== v) }
-  gt(c: string, v: unknown) { return this.where((r) => r[c] != null && compare(r[c], v) > 0) }
-  gte(c: string, v: unknown) { return this.where((r) => r[c] != null && compare(r[c], v) >= 0) }
-  lt(c: string, v: unknown) { return this.where((r) => r[c] != null && compare(r[c], v) < 0) }
-  lte(c: string, v: unknown) { return this.where((r) => r[c] != null && compare(r[c], v) <= 0) }
-  is(c: string, v: unknown) { return this.where((r) => (r[c] ?? null) === v) }
-  not(c: string, _is: 'is', v: null) { return this.where((r) => (r[c] ?? null) !== v) }
+  private where(columns: string | string[], test: (row: Row) => boolean) {
+    for (const column of [columns].flat()) this.named.add(column)
+    this.tests.push(test)
+    return this
+  }
+  eq(c: string, v: unknown) { return this.where(c, (r) => r[c] === v) }
+  neq(c: string, v: unknown) { return this.where(c, (r) => r[c] !== v) }
+  gt(c: string, v: unknown) { return this.where(c, (r) => r[c] != null && compare(r[c], v) > 0) }
+  gte(c: string, v: unknown) { return this.where(c, (r) => r[c] != null && compare(r[c], v) >= 0) }
+  lt(c: string, v: unknown) { return this.where(c, (r) => r[c] != null && compare(r[c], v) < 0) }
+  lte(c: string, v: unknown) { return this.where(c, (r) => r[c] != null && compare(r[c], v) <= 0) }
+  is(c: string, v: unknown) { return this.where(c, (r) => (r[c] ?? null) === v) }
+  not(c: string, _is: 'is', v: null) { return this.where(c, (r) => (r[c] ?? null) !== v) }
   in(c: string, values: readonly unknown[]) {
     if (values.length > MAX_IN_LIST) this.longList = true
-    return this.where((r) => values.includes(r[c]))
+    return this.where(c, (r) => values.includes(r[c]))
   }
-  like(c: string, pattern: string) { return this.where((r) => like(pattern).test(String(r[c] ?? ''))) }
-  ilike(c: string, pattern: string) { return this.where((r) => like(pattern, 'i').test(String(r[c] ?? ''))) }
+  like(c: string, pattern: string) { return this.where(c, (r) => like(pattern).test(String(r[c] ?? ''))) }
+  ilike(c: string, pattern: string) { return this.where(c, (r) => like(pattern, 'i').test(String(r[c] ?? ''))) }
   overlaps(c: string, values: readonly unknown[]) {
-    return this.where((r) => Array.isArray(r[c]) && (r[c] as unknown[]).some((v) => values.includes(v)))
+    return this.where(c, (r) => Array.isArray(r[c]) && (r[c] as unknown[]).some((v) => values.includes(v)))
   }
   /** Supports `eq`, `lte`, `gt` and `is.null` after a column name, joined by commas. */
   or(expression: string) {
@@ -80,7 +117,7 @@ class Query implements PromiseLike<{ data: unknown; error: DbError | null; count
       const [column, op, ...rest] = part.split('.')
       return { column, op, value: rest.join('.') }
     })
-    return this.where((r) =>
+    return this.where(parts.map((part) => part.column), (r) =>
       parts.some(({ column, op, value }) => {
         if (op === 'is') return (r[column] ?? null) === null
         if (op === 'lte') return r[column] != null && String(r[column]) <= value
@@ -90,6 +127,7 @@ class Query implements PromiseLike<{ data: unknown; error: DbError | null; count
     )
   }
   order(column: string, options?: { ascending?: boolean }) {
+    this.named.add(column)
     this.sorts.push({ column, ascending: options?.ascending !== false })
     return this
   }
@@ -113,7 +151,13 @@ class Query implements PromiseLike<{ data: unknown; error: DbError | null; count
     const forced = db.failures.get(`${table}:${this.op}`) ?? db.failures.get(table)
     if (forced) return fail(forced)
     if (this.longList) return fail({ message: 'URI too long' })
+    const known = COLUMNS.get(table)
+    if (!known) return fail({ code: 'PGRST205', message: `Could not find the table '${table}'` })
+    const written = [this.payload ?? []].flat().flatMap((row) => Object.keys(row as Row))
+    const unknown = [...this.named, ...written].find((column) => !known.has(column))
+    if (unknown) return fail({ code: '42703', message: `column ${table}.${unknown} does not exist` })
     const rows = (db.tables[table] ??= [])
+    db.checkRows(table, rows, known)
 
     if (this.op === 'insert' || this.op === 'upsert') {
       const saved: Row[] = []
@@ -157,7 +201,11 @@ class Query implements PromiseLike<{ data: unknown; error: DbError | null; count
   private answer(rows: Row[], total: number) {
     const count = this.wantsCount ? total : null
     if (!this.returning) return { data: null, error: null, count }
-    const data = rows.slice(0, ROW_CAP).map((r) => ({ ...r }))
+    const isAll = this.selected.includes('*')
+    const base = isAll ? {} : unselectedColumns(this.table, new Set(this.selected))
+    const data = rows.slice(0, ROW_CAP).map((r) =>
+      isAll ? { ...r } : Object.assign(Object.create(base), Object.fromEntries(this.selected.map((c) => [c, r[c]])))
+    )
     if (this.one === 'single' && data.length !== 1) {
       return { data: null, error: { code: 'PGRST116', message: 'expected one row' }, count }
     }
@@ -181,7 +229,19 @@ export class CommsDb {
     notification_template_versions: [['template_id', 'version']],
   }
 
+  private readonly checked = new WeakSet<Row>()
+
   constructor(readonly tables: Record<string, Row[]> = {}) {}
+
+  /** A test row with a column that does not exist would prove something about another database. */
+  checkRows(table: string, rows: Row[], known: Set<string>) {
+    for (const row of rows) {
+      if (this.checked.has(row)) continue
+      const unknown = Object.keys(row).find((column) => !known.has(column))
+      if (unknown) throw new Error(`The test row of ${table} has a column that does not exist: ${unknown}`)
+      this.checked.add(row)
+    }
+  }
 
   from(table: string) { return new Query(this, table) }
 

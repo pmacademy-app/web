@@ -18,6 +18,7 @@ import { BROADCAST_EMAIL_CATEGORY } from '@/lib/notifications/constants'
 import { getBatchUserNotificationPreferences } from '@/lib/notifications/preferences/defaults'
 import type { UserNotificationPreferences } from '@/lib/notifications/preferences/types'
 import type { Json } from '@/types/database'
+import { isCancelled } from './broadcast-state'
 import { isRecentEnough, reportTooOldOnce } from './stale-broadcasts'
 import { applyUserFilters, chunkIds, countMatchingUsers, sampleMatchingUsers } from './user-filter-query'
 import type { AudienceFilters } from './types'
@@ -185,7 +186,14 @@ async function logPaused(broadcast: BroadcastRecord, reason: string): Promise<vo
   })
 }
 
-/** Moves a broadcast on only while nobody else has: a cancel is never written over. */
+/** True while the scheduled job may work on it. */
+const isDue = (broadcast: BroadcastRecord) =>
+  ['scheduled', 'sending'].includes(broadcast.status) && Date.parse(broadcast.scheduled_at ?? '') <= Date.now()
+
+/**
+ * Moves a broadcast on only while it is still due and nobody else has changed it: a cancel, a
+ * step back to draft or a later time is never written over.
+ */
 async function moveOn(broadcast: BroadcastRecord, values: Record<string, unknown>): Promise<boolean> {
   const { count, error } = await createServiceRoleClient()
     .from('email_broadcasts')
@@ -193,6 +201,7 @@ async function moveOn(broadcast: BroadcastRecord, values: Record<string, unknown
     .eq('id', broadcast.id)
     .eq('last_batch_index', broadcast.last_batch_index)
     .eq('status', broadcast.status)
+    .lte('scheduled_at', now())
   if (error) throw new Error(`Failed to update broadcast: ${error.message}`)
   return Boolean(count)
 }
@@ -314,6 +323,10 @@ async function stopWaitingEmails(broadcastId: string): Promise<void> {
   if (error) throw new Error(`Broadcast ${broadcastId} is cancelled, but its waiting emails were not stopped: ${error.message}`)
 }
 
+/** A cancel the admin console stored in the filters counts, whatever the status says. */
+const toRecord = (row: { status: string; recipient_filters: unknown }): BroadcastRecord =>
+  ({ ...row, status: isCancelled(row) ? 'cancelled' : row.status }) as BroadcastRecord
+
 export class BroadcastService {
   /**
    * Returns a paginated list of all broadcasts, newest first.
@@ -333,7 +346,7 @@ export class BroadcastService {
     if (error) throw new Error(`Failed to list broadcasts: ${error.message}`)
     const total = count ?? 0
     return {
-      broadcasts: (data || []) as unknown as BroadcastRecord[],
+      broadcasts: (data || []).map(toRecord),
       total,
       page,
       pageSize,
@@ -352,7 +365,7 @@ export class BroadcastService {
       .eq('id', id)
       .maybeSingle()
     if (error) throw new Error(`Failed to get broadcast: ${error.message}`)
-    return data as unknown as BroadcastRecord | null
+    return data && toRecord(data)
   }
 
   /**
@@ -380,17 +393,16 @@ export class BroadcastService {
 
   /**
    * Updates a broadcast. Only allowed when status is 'draft'.
-   * Once sending begins, filters are immutable.
+   * Once sending begins, filters are immutable: the admin console keeps its own marks in them.
    */
   static async updateBroadcast(
     id: string,
-    input: UpdateBroadcastInput,
-    allowStatuses: BroadcastStatus[] = ['draft']
+    input: UpdateBroadcastInput
   ): Promise<{ success: boolean; error?: string }> {
     const supabase = createServiceRoleClient()
     const existing = await this.getBroadcast(id)
     if (!existing) return { success: false, error: 'Broadcast not found.' }
-    if (!allowStatuses.includes(existing.status)) {
+    if (existing.status !== 'draft') {
       return {
         success: false,
         error: `Cannot update broadcast in '${existing.status}' state.`,
@@ -500,8 +512,8 @@ export class BroadcastService {
   }
 
   /**
-   * Puts the next batch of a broadcast in the email queue. Safe to run again at any point: the
-   * database allows one email per person and broadcast.
+   * Puts the next batch of a broadcast that is due in the email queue. Safe to run again at any
+   * point: the database allows one email per person and broadcast.
    *
    * 1. Refuses what cannot be sent, and pauses the broadcast while email is off.
    * 2. Picks the next people who have no row for this broadcast yet. A failed read throws here,
@@ -517,15 +529,14 @@ export class BroadcastService {
     if (!broadcast) {
       throw new Error(`Broadcast ${broadcastId} not found`)
     }
-    // Moved to a later time after the job made its list.
-    const isEarly = broadcast.status === 'scheduled' && Date.parse(broadcast.scheduled_at ?? '') > Date.now()
-    if (isEarly || !['draft', 'scheduled', 'sending'].includes(broadcast.status)) return nothingDone(broadcast)
     if (isPortfolioActivationBroadcast(broadcast)) {
       throw new BroadcastRefusedError(
         broadcastId,
         `Portfolio activation campaign ${broadcastId} cannot be sent: ${PORTFOLIO_ACTIVATION_DISABLED_REASON}`
       )
     }
+    // An admin can change it after the job made its list.
+    if (!isDue(broadcast)) return nothingDone(broadcast)
     assertSendableTemplate(broadcast)
 
     const offReason = await whyEmailIsOff(broadcast.template_key)
@@ -671,27 +682,31 @@ type DueBroadcast = {
 
 const DUE_COLUMNS = 'id, name, template_key, recipient_filters, scheduled_at, started_at'
 
-/** What is due now or half finished, without the ones that are too old. */
+/**
+ * What is due now or half finished, without the ones that are too old. A row in 'sending' without
+ * a scheduled time was started by hand in the console and is finished there.
+ */
 async function loadDueBroadcasts(): Promise<DueBroadcast[]> {
-  const supabase = createServiceRoleClient()
-  const scheduled = await supabase
-    .from('email_broadcasts')
-    .select(DUE_COLUMNS)
-    .eq('status', 'scheduled')
-    .lte('scheduled_at', now())
-  if (scheduled.error) throw new Error(scheduled.error.message)
-
+  const load = async (status: BroadcastStatus) => {
+    const { data, error } = await createServiceRoleClient()
+      .from('email_broadcasts')
+      .select(DUE_COLUMNS)
+      .eq('status', status)
+      .lte('scheduled_at', now())
+    if (error) throw new Error(error.message)
+    return (data ?? []).filter((row) => !isCancelled({ ...row, status }))
+  }
+  const scheduled = await load('scheduled')
   // A broadcast larger than one batch is left in 'sending' after its first batch.
-  const started = await supabase.from('email_broadcasts').select(DUE_COLUMNS).eq('status', 'sending')
-  if (started.error) throw new Error(started.error.message)
+  const started = await load('sending')
 
   const due = new Map<string, DueBroadcast>()
   const tooOld: string[] = []
-  for (const row of scheduled.data ?? []) {
+  for (const row of scheduled) {
     if (isRecentEnough(row.scheduled_at)) due.set(row.id, row)
     else tooOld.push(row.id)
   }
-  for (const row of started.data ?? []) {
+  for (const row of started) {
     if (due.has(row.id)) continue
     if (isRecentEnough(row.started_at)) due.set(row.id, row)
     else tooOld.push(row.id)
@@ -700,13 +715,13 @@ async function loadDueBroadcasts(): Promise<DueBroadcast[]> {
   return [...due.values()]
 }
 
-/** Returns the error message, if any. A broadcast cancelled in the meantime stays cancelled. */
+/** Returns the error message, if any. One that was cancelled or moved back to draft stays so. */
 async function markFailed(id: string): Promise<string | null> {
   const { error } = await createServiceRoleClient()
     .from('email_broadcasts')
     .update({ status: 'failed', updated_at: now() })
     .eq('id', id)
-    .in('status', ['draft', 'scheduled', 'sending'])
+    .in('status', ['scheduled', 'sending'])
   return error?.message ?? null
 }
 

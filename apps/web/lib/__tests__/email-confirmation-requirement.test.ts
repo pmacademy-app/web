@@ -16,6 +16,7 @@ vi.mock('@/lib/rate-limit', () => ({
 
 const mockStore: {
   settings: Record<string, unknown>
+  settingsFail: boolean
   authUsers: Array<{
     id: string
     email: string
@@ -30,6 +31,7 @@ const mockStore: {
   }>
 } = {
   settings: {},
+  settingsFail: false,
   authUsers: [],
   publicUsers: [],
 }
@@ -43,6 +45,9 @@ vi.mock('@/lib/supabase', () => {
             select: () => ({
               eq: (_col: string, val: string) => ({
                 maybeSingle: () => {
+                  if (mockStore.settingsFail) {
+                    return Promise.resolve({ data: null, error: { message: 'connection lost' } })
+                  }
                   const valData = mockStore.settings[val]
                   return Promise.resolve({
                     data: valData ? { value: valData } : null,
@@ -219,6 +224,7 @@ describe('Phase 1 — Email Confirmation Requirement Control', () => {
   beforeEach(() => {
     SettingsService.invalidateCache()
     mockStore.settings = {}
+    mockStore.settingsFail = false
     mockStore.authUsers = []
     mockStore.publicUsers = []
   })
@@ -484,6 +490,47 @@ describe('Phase 1 — Email Confirmation Requirement Control', () => {
       // Ensure user was NOT auto-confirmed because password was wrong
       const target = mockStore.authUsers.find((u) => u.email === 'target@example.com')
       expect(target?.email_confirmed_at).toBeNull()
+    })
+  })
+
+  describe('Login when the verification setting cannot be read', () => {
+    const login = (email: string) =>
+      handleLogin(
+        new NextRequest('http://localhost:3000/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password: 'SecretPassword123!' }),
+        })
+      )
+    const addUser = (email: string, confirmedAt: string | null) =>
+      mockStore.authUsers.push({ id: `usr-${email}`, email, passwordHash: 'SecretPassword123!', email_confirmed_at: confirmedAt })
+
+    beforeEach(() => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      mockStore.settings['product_settings'] = { requireEmailVerification: true }
+      mockStore.settingsFail = true
+    })
+
+    it('does not confirm the address, and asks to try again', async () => {
+      addUser('waiting@example.com', null)
+
+      const res = await login('waiting@example.com')
+      const json = await res.json()
+
+      expect(res.status).toBe(503)
+      expect(json.success).toBeFalsy()
+      expect(json.error).toContain('try again')
+      expect(json.code).not.toBe('AUTH_INVALID_CREDENTIALS')
+      expect(mockStore.authUsers[0].email_confirmed_at).toBeNull()
+    })
+
+    it('still signs in someone whose address is confirmed', async () => {
+      addUser('confirmed@example.com', '2026-08-01T00:00:00Z')
+
+      const res = (await login('confirmed@example.com')) as NextResponse
+
+      expect(res.status).toBe(200)
+      expect(res.cookies.get('sb-access-token')?.value).toBeDefined()
     })
   })
 

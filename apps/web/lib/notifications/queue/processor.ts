@@ -12,6 +12,7 @@ import { globalProviderRegistry, sendEmailWithFailover } from '../providers'
 import type { ProviderSendResult } from '../providers/types'
 import { sanitizeStructuredPayload, maskEmailAddress } from '@/lib/monitoring/redaction'
 import { renderEmailTemplate } from '../../../emails'
+import { isCancelled, isOnHold, type BroadcastState } from '@/lib/broadcasts/broadcast-state'
 import { createServiceRoleClient } from '@/lib/supabase'
 import { EmailAutomationsService } from '../automations/service'
 import type { EmailAutomationKey } from '../automations/types'
@@ -101,12 +102,12 @@ async function deferQueueItem(
 const PAUSED_BROADCAST_RETRY_MS = 60 * 60 * 1000
 
 interface BroadcastCheck {
-  statuses: Map<string, string>
+  broadcasts: Map<string, BroadcastState>
   preferences: Map<string, UserNotificationPreferences>
 }
 
 /**
- * What may have changed since the broadcast emails of a claimed batch were queued: the status of
+ * What may have changed since the broadcast emails of a claimed batch were queued: the state of
  * their broadcasts and the choices of their recipients, one query each. Null when either cannot
  * be read. Never rejects: only the broadcast emails wait for the answer, so sign-in and welcome
  * emails in the same batch are not held up by it.
@@ -116,17 +117,17 @@ async function loadBroadcastCheck(
   rows: Array<Record<string, unknown>>
 ): Promise<BroadcastCheck | null> {
   const broadcastRows = rows.filter((row) => row.broadcast_id)
-  if (broadcastRows.length === 0) return { statuses: new Map(), preferences: new Map() }
+  if (broadcastRows.length === 0) return { broadcasts: new Map(), preferences: new Map() }
   try {
     const [broadcasts, preferences] = await Promise.all([
       supabase
         .from('email_broadcasts')
-        .select('id, status')
+        .select('id, status, recipient_filters')
         .in('id', [...new Set(broadcastRows.map((row) => String(row.broadcast_id)))]),
       getBatchUserNotificationPreferences(supabase, broadcastRows.map((row) => String(row.user_id)), { strict: true }),
     ])
     if (broadcasts.error) return null
-    return { statuses: new Map((broadcasts.data ?? []).map((row) => [row.id, row.status])), preferences }
+    return { broadcasts: new Map((broadcasts.data ?? []).map((row) => [row.id, row])), preferences }
   } catch {
     return null
   }
@@ -885,12 +886,12 @@ async function processSingleBatch(
           await deferQueueItem(supabase, queueId, attemptCount, 'Broadcast check unavailable', CONTROL_UNAVAILABLE_RETRY_MS)
           return 'skipped'
         }
-        const broadcastStatus = check.statuses.get(broadcastId)
-        if (broadcastStatus === 'cancelled') {
+        const broadcast = check.broadcasts.get(broadcastId)
+        if (broadcast && isCancelled(broadcast)) {
           await updateItemSkipped(supabase, queueId, 'broadcast_cancelled')
           return 'skipped'
         }
-        if (broadcastStatus === 'paused') {
+        if (broadcast && isOnHold(broadcast)) {
           await deferQueueItem(supabase, queueId, attemptCount, 'Broadcast is paused', PAUSED_BROADCAST_RETRY_MS)
           return 'skipped'
         }
