@@ -23,6 +23,10 @@ describe('sanitizeHtml', () => {
     expect(out).not.toMatch(/alert|<script|<svg|<math|<iframe|<form|<input|<button|<style|style=|javascript:|data:/i)
   })
 
+  it('drops target and rel from links, so a capstone cannot open a window with an opener', () => {
+    expect(sanitizeHtml('<a href="https://x.example" target="_blank" rel="opener">x</a>')).toBe('<a href="https://x.example">x</a>')
+  })
+
   it('keeps everything the markdown renderer produces', () => {
     const html = marked.parse(
       '# T\n\n**b** _i_ ~~d~~ `c` [l](https://prodily.app "t") [r](/lessons) ![a](/x.png)\n\n3. three\n\n- [x] done\n\n> q\n\n| a |\n|:-:|\n| 1 |\n'

@@ -23,7 +23,7 @@ const OPTIONS: sanitize.IOptions = {
   ],
   allowedAttributes: {
     '*': ['class', 'title', 'lang', 'dir', 'role', 'aria-*'],
-    a: ['href', 'target', 'rel'],
+    a: ['href'],
     img: ['src', 'alt', 'width', 'height', 'loading'],
     ol: ['start', 'reversed', 'type'],
     li: ['value'],
