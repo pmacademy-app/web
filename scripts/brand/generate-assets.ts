@@ -155,14 +155,8 @@ async function generateBrandingAssets() {
 </svg>`;
   fs.writeFileSync(path.join(publicBrandDir, 'safari-pinned-tab.svg'), safariSvg);
 
-  // og-image.svg — 1200x630 social card composition.
-  const ogSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="${MARK_COLORS.gem}"/>
-  ${markGroup(`translate(120, 228) scale(${round5(0.34)}) translate(${-MARK_ORIGIN.x}, ${-MARK_ORIGIN.y})`, '#FFFFFF', '#FFFFFF')}
-  <text x="350" y="318" font-family="${FONT_SERIF}" font-size="88" font-weight="600" fill="#FFFFFF">Prodily</text>
-  <text x="352" y="382" font-family="${FONT_SANS}" font-size="34" font-weight="600" letter-spacing="16" fill="${MARK_COLORS.ring}">PM ACADEMY</text>
-  <text x="352" y="432" font-family="${FONT_SANS}" font-size="24" fill="#FFD9A0">90 lessons. 9 modules. Free forever.</text>
-</svg>`;
+  // og-image.png is no longer generated here. It is a hand-authored 1200x630 card rendered from
+  // scripts/brand/og-image.source.html (see the comment at the top of that file).
 
   // ─── 2. Raster assets (via sharp) ──────────────────────────────────────────
 
@@ -172,9 +166,6 @@ async function generateBrandingAssets() {
 
   const fullPng = await sharp(Buffer.from(logoFullSvg)).resize(480, 120).flatten({ background: '#FBFAF6' }).png().toBuffer();
   fs.writeFileSync(path.join(publicBrandDir, 'logo-full.png'), fullPng);
-
-  const ogPng = await sharp(Buffer.from(ogSvg)).resize(1200, 630).png().toBuffer();
-  fs.writeFileSync(path.join(publicBrandDir, 'og-image.png'), ogPng);
 
   // PWA / favicon rasters (mark centered on a square transparent canvas)
   const icon192 = await sharp(Buffer.from(faviconSvg)).resize(192, 192).png().toBuffer();
