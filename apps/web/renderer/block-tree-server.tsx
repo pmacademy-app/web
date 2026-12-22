@@ -11,7 +11,7 @@ import { BlockErrorBoundary } from './block-error-boundary';
 
 /**
  * Server Component block tree. Renders lesson blocks to HTML on the server: markdown is
- * parsed and sanitized here (MarkdownRenderer: marked + DOMPurify), so neither library is
+ * parsed and sanitized here (MarkdownRenderer: marked + sanitize-html), so neither library is
  * shipped to the browser. Interactive pieces (InlineConceptCheck, quiz, flashcards) stay
  * client components inside this tree. Each block is wrapped in a client error boundary that
  * receives only primitives, so a failing block degrades alone without serializing block data.

@@ -312,7 +312,7 @@ export default async function AcademyLessonPage({ params }: PageProps) {
 
   // Performance plan item 12: the Theory tab (and the treatment Deep-dive) is rendered here on
   // the server. Markdown is parsed and sanitized server-side (MarkdownRenderer), so marked and
-  // DOMPurify never reach the browser, and the prose blocks are not serialized as props. The
+  // the sanitizer never reach the browser, and the prose blocks are not serialized as props. The
   // client shell receives the rendered nodes as slots and keeps tabs, progress and tracking.
   const theoryBlocks = getBlocksForTab(lesson.blocks, 'theory', recutVariant)
   const deepDiveBlocks = recutVariant === 'treatment' ? getDeepDiveBlocks(lesson.blocks) : []

@@ -12,7 +12,7 @@ import type { CompiledBlock, CompiledLesson } from '@/types'
 
 // Performance plan item 12: the lesson page renders the Theory tab on the server and passes
 // it into the client shell as a ReactNode, so prose blocks are not serialized as props and
-// marked + DOMPurify are not shipped to the browser on the lesson page.
+// marked + the sanitizer are not shipped to the browser on the lesson page.
 
 const root = path.resolve(__dirname, '../../')
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf-8')
@@ -80,7 +80,7 @@ describe('lesson page client modules do not import the markdown pipeline', () =>
     expect(src).not.toMatch(/['"]@\/blocks\/index['"]/)
     expect(src).not.toMatch(/import [^;]*MarkdownRenderer/)
     expect(src).not.toMatch(/from ['"]marked['"]/)
-    expect(src).not.toMatch(/from ['"][^'"]*dompurify['"]/i)
+    expect(src).not.toMatch(/from ['"][^'"]*(dompurify|sanitize-html)['"]/i)
   })
 
   it('lesson-content renders the theory slot instead of a block tree', () => {

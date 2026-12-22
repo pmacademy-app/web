@@ -109,7 +109,7 @@ interface LessonPageContentProps {
 
 // The quiz and flashcard blocks are the only blocks this shell renders itself. Importing them
 // directly (not through the block registry) keeps the markdown blocks, and with them marked
-// and DOMPurify, out of the lesson page's browser bundle. Both stay lazily loaded.
+// and the HTML sanitizer, out of the lesson page's browser bundle. Both stay lazily loaded.
 const QuizBlock = dynamic<BlockProps>(() => import('@/blocks/quiz/QuizBlock'))
 const FlashcardDeckBlock = dynamic<BlockProps>(() => import('@/blocks/flashcards/FlashcardDeckBlock'))
 
