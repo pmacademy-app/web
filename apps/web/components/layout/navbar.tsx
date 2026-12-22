@@ -15,6 +15,7 @@ import {
 import { DASHBOARD_HREF, LOGIN_HREF, NAV_LINKS } from '@/config/navigation'
 import { BRAND } from '@/lib/brand'
 import { BrandLogo } from '@/components/brand/BrandLogo'
+import { LaunchBanner } from '@/components/marketing/launch-banner'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
@@ -271,10 +272,12 @@ export function Navbar() {
 
   return (
     <>
+      <LaunchBanner />
       <header
         role="banner"
         className={cn(
-          'fixed top-0 left-0 right-0 z-[50]',
+          // top follows the Product Hunt launch bar (0 when it is not showing).
+          'fixed top-[var(--launch-banner-h,0px)] left-0 right-0 z-[50]',
           'animate-in fade-in slide-in-from-top-2 duration-200 fill-mode-both motion-reduce:animate-none',
           'h-16 lg:h-[72px]',
           'border-b transition-[background-color,border-color] duration-300',
