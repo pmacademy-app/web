@@ -43,6 +43,9 @@ interface UpdateCall {
   values: Record<string, unknown>
 }
 
+/** The cron only takes rows that were due in the last 48 hours, so the fixtures carry a date. */
+const DUE_AT = new Date(Date.now() - 60_000).toISOString()
+
 function makeSupabase(due: DueRow[], options: { updateError?: { message: string }; record?: Record<string, unknown> } = {}) {
   const updates: UpdateCall[] = []
   const client = {
@@ -51,15 +54,19 @@ function makeSupabase(due: DueRow[], options: { updateError?: { message: string 
       return {
         select: vi.fn(() => ({
           eq: vi.fn(() => ({
-            lte: vi.fn(async () => ({ data: due, error: null })),
+            lte: vi.fn(async () => ({ data: due.map((row) => ({ scheduled_at: DUE_AT, ...row })), error: null })),
             maybeSingle: vi.fn(async () => ({ data: options.record ?? null, error: null })),
           })),
         })),
         update: vi.fn((values: Record<string, unknown>) => ({
-          eq: vi.fn(async (_col: string, id: string) => {
-            updates.push({ id, values })
-            return { data: null, error: options.updateError ?? null }
-          }),
+          eq: vi.fn((_col: string, id: string) => ({
+            // Only rows that are still waiting: a cancel must not be written over.
+            in: vi.fn(async (_statusCol: string, statuses: string[]) => {
+              expect(statuses).not.toContain('cancelled')
+              updates.push({ id, values })
+              return { data: null, error: options.updateError ?? null }
+            }),
+          })),
         })),
       }
     }),
@@ -121,7 +128,7 @@ describe('CQ-02 portfolio activation hook in processScheduledBroadcasts', () => 
     const result = await BroadcastService.processScheduledBroadcasts()
 
     expect(batchSpy).toHaveBeenCalledTimes(1)
-    expect(batchSpy).toHaveBeenCalledWith('b-normal')
+    expect(batchSpy).toHaveBeenCalledWith('b-normal', expect.any(Number))
     expect(executeCampaignMock).not.toHaveBeenCalled()
     expect(logSystemErrorMock).not.toHaveBeenCalled()
     expect(updates).toHaveLength(0)
@@ -138,7 +145,7 @@ describe('CQ-02 portfolio activation hook in processScheduledBroadcasts', () => 
     const result = await BroadcastService.processScheduledBroadcasts()
 
     expect(batchSpy).toHaveBeenCalledTimes(1)
-    expect(batchSpy).toHaveBeenCalledWith('b-normal')
+    expect(batchSpy).toHaveBeenCalledWith('b-normal', expect.any(Number))
     expect(executeCampaignMock).not.toHaveBeenCalled()
     expect(updates.map((u) => u.id)).toEqual(['b-campaign'])
     expect(result).toEqual({ processed: 1, errors: 0 })

@@ -1,4 +1,5 @@
 import { CURRICULUM_LESSON_COUNT, countCompletedModules } from '@/lib/curriculum-registry'
+import { getCapstoneSlugForModule } from '@/config/capstones'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../supabase'
 import { getTotalXp } from '../xp/xp-service'
@@ -27,6 +28,8 @@ export async function resetProgress(
 ): Promise<void> {
   if (moduleSlug && moduleSlug !== 'all') {
     const lessonIds = getLessonIdsForModule(moduleSlug)
+    // Growth's capstone is stored under another slug (`metrics`).
+    const capstoneSlug = getCapstoneSlugForModule(moduleSlug)
 
     // 1. Delete lesson progress for canonical lesson IDs in this module
     if (lessonIds.length > 0) {
@@ -54,7 +57,7 @@ export async function resetProgress(
 
       throwIfResetFailed(fErr, 'module flashcards')
 
-      const reflectionKeys = [...lessonIds, `capstone-${moduleSlug}`]
+      const reflectionKeys = [...lessonIds, `capstone-${capstoneSlug}`]
       const { error: rErr } = await supabase
         .from('reflections')
         .delete()
@@ -78,7 +81,7 @@ export async function resetProgress(
       .from('capstone_submissions')
       .delete()
       .eq('user_id', userId)
-      .eq('module_slug', moduleSlug)
+      .eq('module_slug', capstoneSlug)
       
     throwIfResetFailed(cErr, 'module capstones')
   } else {

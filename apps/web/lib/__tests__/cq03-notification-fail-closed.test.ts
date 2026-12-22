@@ -128,7 +128,11 @@ describe('CQ-03 enqueueNotificationItem fails closed', () => {
       enqueueSupabase({ suppressionRead: { data: null, error: { message: 'timeout' } }, inserts, skipped }) as never
     )
     const res = await enqueueNotificationItem({ ...base, idempotencyKey: 'cq03-sup-err' })
-    expect(res).toEqual({ success: false, reason: 'Suppression check failed; send blocked' })
+    expect(res).toEqual({
+      success: false,
+      refusal: 'check_failed',
+      reason: 'Suppression check failed; send blocked',
+    })
     expect(inserts).toHaveLength(0)
     expect(skipped).toContain('suppression_check_failed')
   })

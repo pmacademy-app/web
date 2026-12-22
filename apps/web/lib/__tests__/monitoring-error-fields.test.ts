@@ -32,6 +32,7 @@ const db = {
   rows: [] as Row[],
   inserted: [] as Array<Record<string, unknown>>,
   updates: [] as Array<Record<string, unknown>>,
+  lookups: [] as string[],
   settings: new Map<string, unknown>(),
   settingsReads: 0,
   settingsFail: false,
@@ -42,6 +43,7 @@ function resetDb() {
   db.rows = []
   db.inserted = []
   db.updates = []
+  db.lookups = []
   db.settings = new Map()
   db.settingsReads = 0
   db.settingsFail = false
@@ -52,7 +54,10 @@ function fakeClient() {
   const from = (table: string) => {
     const filters: Record<string, unknown> = {}
     const builder: Record<string, unknown> = {}
-    builder.select = () => builder
+    builder.select = (columns?: string) => {
+      if (table === 'system_errors' && columns) db.lookups.push(columns)
+      return builder
+    }
     builder.eq = (col: string, val: unknown) => {
       filters[col] = val
       return builder
@@ -61,13 +66,17 @@ function fakeClient() {
       filters[`neq_${col}`] = val
       return builder
     }
-    builder.gte = () => builder
+    builder.gte = (col: string, val: unknown) => {
+      filters[`gte_${col}`] = val
+      return builder
+    }
     builder.order = () => builder
     builder.limit = async (n: number) => {
       if (table === 'users') return { data: [], error: null }
       if (table !== 'system_errors') return { data: [], error: null }
       let matched = db.rows.filter((r) => !filters.fingerprint || r.fingerprint === filters.fingerprint)
       if (filters.neq_id) matched = matched.filter((r) => r.id !== filters.neq_id)
+      if (filters.gte_timestamp) matched = matched.filter((r) => r.timestamp >= String(filters.gte_timestamp))
       matched = [...matched].sort((a, b) => b.timestamp.localeCompare(a.timestamp))
       return { data: matched.slice(0, n), error: null }
     }
@@ -381,6 +390,59 @@ describe('logger: regression after resolve', () => {
     await logger.logErrorReport(report)
     expect(db.inserted).toHaveLength(1)
     expect(db.rows[0].occurrence_count).toBe(2)
+  })
+})
+
+/** The admin console notes the time of an acknowledgement in `details.acknowledgedAt`. */
+describe('logger: an acknowledged incident stays quiet from the acknowledgement, then opens again', () => {
+  const HOUR = 60 * 60 * 1000
+  const DAY = 24 * HOUR
+  const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
+
+  async function repeatAfter(
+    severity: 'error' | 'critical',
+    times: { inserted: number; acknowledged?: number; seen: number }
+  ) {
+    const incident = { severity, category: 'api' as const, operation: 'known.op', message: 'Known problem' }
+    await logger.logSystemError(incident)
+    Object.assign(db.rows[0], {
+      status: 'acknowledged',
+      timestamp: ago(times.inserted),
+      updated_at: ago(times.seen),
+      acknowledged_at: times.acknowledged === undefined ? null : ago(times.acknowledged),
+    })
+    deliverOutOfBandAlert.mockClear()
+    await logger.logSystemError(incident)
+  }
+
+  it('counts a repeat on the same row for 7 days', async () => {
+    await repeatAfter('error', { inserted: 40 * DAY, acknowledged: 6 * DAY, seen: 2 * DAY })
+    expect(db.inserted).toHaveLength(1)
+    expect(db.rows[0]).toMatchObject({ status: 'acknowledged', occurrence_count: 2 })
+    expect(db.lookups[0]).toContain('acknowledged_at:details->>acknowledgedAt')
+  })
+
+  it('opens a new row when it still happens after 7 days, however often it repeated', async () => {
+    await repeatAfter('error', { inserted: 40 * DAY, acknowledged: 7 * DAY + HOUR, seen: 60 * 1000 })
+    expect(db.inserted).toHaveLength(2)
+    expect(db.inserted[1].status).toBe('new')
+    expect(details(1).regression).toBeUndefined()
+  })
+
+  it('counts from the first occurrence when the time of the acknowledgement is not known', async () => {
+    await repeatAfter('error', { inserted: 8 * DAY, seen: 60 * 1000 })
+    expect(db.inserted).toHaveLength(2)
+  })
+
+  it('a critical incident stays quiet for a day, then alerts again', async () => {
+    await repeatAfter('critical', { inserted: 5 * DAY, acknowledged: 23 * HOUR, seen: 2 * HOUR })
+    expect(db.inserted).toHaveLength(1)
+    expect(deliverOutOfBandAlert).not.toHaveBeenCalled()
+
+    db.rows[0].acknowledged_at = ago(25 * HOUR)
+    await logger.logSystemError({ severity: 'critical', category: 'api', operation: 'known.op', message: 'Known problem' })
+    expect(db.inserted).toHaveLength(2)
+    expect(deliverOutOfBandAlert).toHaveBeenCalledTimes(1)
   })
 })
 

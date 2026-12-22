@@ -121,6 +121,39 @@ describe('FeatureFlagService — resilience', () => {
     expect(svc.getAll().map((f) => f.key)).not.toContain('ACHIEVEMENT_EMAIL_ENABLED')
   })
 
+  it('writes nothing when the saved flags cannot be read, so no saved switch is lost', async () => {
+    maybeSingleImpl = async () => ({ data: null, error: { message: 'down' } })
+    const svc = new FeatureFlagService()
+
+    await svc.setFlag('MARKETING_EMAILS_ENABLED', true)
+    svc.disable('EMAIL_ENABLED')
+    await vi.waitFor(() =>
+      expect(logErrorReport.mock.calls.filter(([r]) => r.operation === 'config.flag_persist').length).toBeGreaterThan(0)
+    )
+
+    expect(upsert).not.toHaveBeenCalled()
+  })
+
+  it('changes one flag and leaves every other saved switch as it is', async () => {
+    const saved = { EMAIL_ENABLED: false, PRODUCT_HUNT_BANNER_ENABLED: true }
+    maybeSingleImpl = async () => ({ data: { value: saved }, error: null })
+    // An instance that never read the saved flags: its own cache says EMAIL_ENABLED is on.
+    const svc = new FeatureFlagService()
+
+    svc.enable('WEEKLY_RECAP_ENABLED')
+    await vi.waitFor(() => expect(upsert).toHaveBeenCalledTimes(1))
+
+    expect(upsert.mock.calls[0][0]).toMatchObject({ key: 'feature_flags' })
+    expect((upsert.mock.calls[0][0] as { value: unknown }).value).toEqual({ ...saved, WEEKLY_RECAP_ENABLED: true })
+  })
+
+  it('reports a write the database refused', async () => {
+    upsert.mockResolvedValueOnce({ error: { message: 'permission denied' } })
+    await new FeatureFlagService().setFlag('MARKETING_EMAILS_ENABLED', true)
+
+    expect(logErrorReport.mock.calls.map(([r]) => r.operation)).toEqual(['config.flag_persist'])
+  })
+
   it('reverts a removed override to the compiled default on rehydration', async () => {
     maybeSingleImpl = async () => ({ data: { value: { EMAIL_ENABLED: false } }, error: null })
     const svc = new FeatureFlagService()

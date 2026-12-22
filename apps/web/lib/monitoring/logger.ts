@@ -78,6 +78,16 @@ const IGNORED_FINGERPRINTS_TTL_MS = 60 * 1000
 /** Dedup window: repeats inside this window increment a counter instead of inserting. */
 const DEDUP_WINDOW_MS = 15 * 60 * 1000
 
+/**
+ * An acknowledged incident means "known, not fixed": for this long after the
+ * acknowledgement, repeats count on the same row and stay out of the alert list. A repeat
+ * after that opens again as new, so an acknowledgement never silences a problem for good.
+ */
+export const ACKNOWLEDGED_QUIET_MS = 7 * 24 * 60 * 60 * 1000
+
+/** The same for a critical repeat, which also alerts again. */
+export const CRITICAL_QUIET_MS = 24 * 60 * 60 * 1000
+
 /** At most one admin alert per fingerprint per hour, however often it recurs. */
 const ALERT_COOLDOWN_MS = 60 * 60 * 1000
 
@@ -278,6 +288,32 @@ export function isTestEnvironment(): boolean {
   )
 }
 
+interface LatestIncident {
+  id: string
+  occurrence_count?: number | null
+  status?: string | null
+  updated_at?: string | null
+  timestamp?: string | null
+  /** Written into `details` by the admin console when someone acknowledges the incident. */
+  acknowledged_at?: string | null
+}
+
+/** Whether a repeat is counted on the newest row instead of opening a new one. */
+function countsOnLatest(latest: LatestIncident, severity: ErrorSeverity, now: number): boolean {
+  // Resolved means someone said it was fixed. Counting the comeback onto that row would
+  // hide it; a new row puts it back in the "new" queue.
+  if (latest.status === 'resolved') return false
+  if (latest.status !== 'acknowledged') {
+    // The window runs from when the incident was LAST SEEN, so a continuous outage stays
+    // one row however long it lasts.
+    return now - Date.parse(latest.updated_at || latest.timestamp || '') <= DEDUP_WINDOW_MS
+  }
+  // Never measured from the last repeat: a problem that repeats all the time would stay quiet
+  // for good. Without a noted time the insertion is used, which cannot be later than it.
+  const acknowledgedMs = Date.parse(latest.acknowledged_at || latest.timestamp || '')
+  return now - acknowledgedMs <= (severity === 'critical' ? CRITICAL_QUIET_MS : ACKNOWLEDGED_QUIET_MS)
+}
+
 /**
  * Writes one incident, deduplicating repeats inside the window.
  *
@@ -315,40 +351,24 @@ async function persistIncident(args: PersistArgs): Promise<string | null> {
     // back is flagged as a regression rather than filed as a fresh incident.
     const { data: recentRows, error: lookupErr } = await supabase
       .from('system_errors')
-      .select('id, occurrence_count, status, updated_at, timestamp')
+      .select('id, occurrence_count, status, updated_at, timestamp, acknowledged_at:details->>acknowledgedAt')
       .eq('fingerprint', args.fingerprint)
       .order('timestamp', { ascending: false })
       .limit(1)
 
-    let regression = false
-    if (!lookupErr && recentRows && recentRows.length > 0) {
-      const existing = recentRows[0] as {
-        id: string
-        occurrence_count?: number | null
-        status?: string | null
-        updated_at?: string | null
-        timestamp?: string | null
-      }
+    const latest = !lookupErr && recentRows && recentRows.length > 0 ? (recentRows[0] as LatestIncident) : null
+    const regression = latest?.status === 'resolved'
 
-      if (existing.status === 'resolved') {
-        // Resolved means someone said it was fixed. Counting the comeback onto that
-        // row would hide it; a new row puts it back in the "new" queue.
-        regression = true
-      } else {
-        // The window runs from when the incident was LAST SEEN, so a continuous
-        // outage stays one row however long it lasts.
-        const lastSeen = Date.parse(existing.updated_at ?? existing.timestamp ?? '')
-        if (Number.isFinite(lastSeen) && nowMs - lastSeen <= DEDUP_WINDOW_MS) {
-          await supabase
-            .from('system_errors')
-            .update({
-              occurrence_count: (existing.occurrence_count ?? 1) + 1,
-              updated_at: nowIso,
-            })
-            .eq('id', existing.id)
-          return existing.id
-        }
-      }
+    if (latest && countsOnLatest(latest, args.severity, nowMs)) {
+      const { error: updateErr } = await supabase
+        .from('system_errors')
+        .update({
+          occurrence_count: (latest.occurrence_count ?? 1) + 1,
+          updated_at: nowIso,
+        })
+        .eq('id', latest.id)
+      if (updateErr) console.warn('[logSystemError] Repeat could not be counted:', updateErr.message)
+      return latest.id
     }
 
     const details = regression ? { ...(args.details || {}), regression: true } : args.details

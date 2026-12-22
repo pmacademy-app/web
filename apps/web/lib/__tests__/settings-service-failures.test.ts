@@ -190,6 +190,28 @@ describe('#13 resetProgress and resetXp throw on the first failed write', () => 
     await expect(resetProgress(client, 'usr_del', 'not-a-real-module')).rejects.toThrow(/lesson progress/)
   })
 
+  // Growth's capstone is stored under the slug `metrics`.
+  it.each([
+    ['growth', 'metrics'],
+    ['strategy', 'strategy'],
+  ])('resetting the module %s removes its own capstone (%s) and no other', async (moduleSlug, capstoneSlug) => {
+    const slugs = ['metrics', 'strategy']
+    fake.seed(
+      'capstone_submissions',
+      slugs.map((slug) => ({ id: `cap-${slug}`, user_id: 'usr_del', module_slug: slug, status: 'submitted' }))
+    )
+    fake.seed(
+      'reflections',
+      slugs.map((slug) => ({ id: `ref-${slug}`, user_id: 'usr_del', lesson_id: `capstone-${slug}` }))
+    )
+
+    await resetProgress(client, 'usr_del', moduleSlug)
+
+    const kept = slugs.filter((slug) => slug !== capstoneSlug)
+    expect(fake.getTableRows('capstone_submissions').map((row) => row.module_slug)).toEqual(kept)
+    expect(fake.getTableRows('reflections').map((row) => row.lesson_id)).toEqual(kept.map((slug) => `capstone-${slug}`))
+  })
+
   it('full reset succeeds when every write succeeds', async () => {
     await expect(resetProgress(client, 'usr_del', 'all')).resolves.toBeUndefined()
     expect(fake.getTableRows('user_lesson_progress')).toHaveLength(0)

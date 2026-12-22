@@ -1,7 +1,8 @@
 import type { NotificationPriorityLevel, NotificationChannel, NotificationCategory } from '../types'
-import { PRIORITY_MATRIX } from '../constants'
+import { BROADCAST_EMAIL_CATEGORY, PRIORITY_MATRIX } from '../constants'
 import { globalFeatureFlagService } from '../feature-flags/service'
 import {
+  getBatchUserNotificationPreferences,
   isChannelEnabledByPreferences,
   getResolvedUserNotificationPreferences,
 } from '../preferences/defaults'
@@ -96,6 +97,41 @@ async function deferQueueItem(
   )
 }
 
+/** How long the emails of a paused broadcast wait before they are looked at again. */
+const PAUSED_BROADCAST_RETRY_MS = 60 * 60 * 1000
+
+interface BroadcastCheck {
+  statuses: Map<string, string>
+  preferences: Map<string, UserNotificationPreferences>
+}
+
+/**
+ * What may have changed since the broadcast emails of a claimed batch were queued: the status of
+ * their broadcasts and the choices of their recipients, one query each. Null when either cannot
+ * be read. Never rejects: only the broadcast emails wait for the answer, so sign-in and welcome
+ * emails in the same batch are not held up by it.
+ */
+async function loadBroadcastCheck(
+  supabase: ReturnType<typeof createServiceRoleClient>,
+  rows: Array<Record<string, unknown>>
+): Promise<BroadcastCheck | null> {
+  const broadcastRows = rows.filter((row) => row.broadcast_id)
+  if (broadcastRows.length === 0) return { statuses: new Map(), preferences: new Map() }
+  try {
+    const [broadcasts, preferences] = await Promise.all([
+      supabase
+        .from('email_broadcasts')
+        .select('id, status')
+        .in('id', [...new Set(broadcastRows.map((row) => String(row.broadcast_id)))]),
+      getBatchUserNotificationPreferences(supabase, broadcastRows.map((row) => String(row.user_id)), { strict: true }),
+    ])
+    if (broadcasts.error) return null
+    return { statuses: new Map((broadcasts.data ?? []).map((row) => [row.id, row.status])), preferences }
+  } catch {
+    return null
+  }
+}
+
 /**
  * The provider options a queued send may carry, picked from its template variables.
  *
@@ -176,12 +212,25 @@ export interface EnqueueNotificationParams {
 }
 
 /**
+ * Why an email was not put in the queue, for callers that must tell "never write to this person"
+ * (`suppressed`, `opted_out`) from "try again later" (`check_failed`, `insert_failed`).
+ */
+export type EnqueueRefusal =
+  | 'switched_off'
+  | 'paused'
+  | 'suppressed'
+  | 'opted_out'
+  | 'duplicate'
+  | 'check_failed'
+  | 'insert_failed'
+
+/**
  * Enqueues a notification item into the persistent Supabase database table `email_queue`.
  * Validates Feature Flags, Admin Automations, Global Pause, User Preferences, and Duplicate Prevention.
  */
 export async function enqueueNotificationItem(
   params: EnqueueNotificationParams
-): Promise<{ success: boolean; queueId?: string; reason?: string; duplicate?: true }> {
+): Promise<{ success: boolean; queueId?: string; reason?: string; refusal?: EnqueueRefusal; duplicate?: true }> {
   const priorityLevel = params.priorityLevel || 'medium'
   const priorityDef = PRIORITY_MATRIX[priorityLevel]
   const supabase = createServiceRoleClient()
@@ -191,7 +240,7 @@ export async function enqueueNotificationItem(
   const emailEnabled = await globalFeatureFlagService.isEnabledAsync('EMAIL_ENABLED')
   if (params.channel === 'email' && !emailEnabled) {
     await recordSkippedEvent(supabase, params, 'email_system_disabled_via_flags')
-    return { success: false, reason: 'Email system is disabled via Feature Flags' }
+    return { success: false, refusal: 'switched_off', reason: 'Email system is disabled via Feature Flags' }
   }
 
   // 2. Admin Automation Toggle Check (Non-critical emails only)
@@ -200,13 +249,13 @@ export async function enqueueNotificationItem(
     const isAutomationEnabled = await EmailAutomationsService.isAutomationEnabled(params.templateKey as EmailAutomationKey)
     if (!isAutomationEnabled) {
       await recordSkippedEvent(supabase, params, `automation_disabled:${params.templateKey}`)
-      return { success: false, reason: `Admin email automation for '${params.templateKey}' is disabled` }
+      return { success: false, refusal: 'switched_off', reason: `Admin email automation for '${params.templateKey}' is disabled` }
     }
 
     const isGlobalPause = await EmailAutomationsService.isGlobalPauseActive()
     if (isGlobalPause) {
       await recordSkippedEvent(supabase, params, 'global_pause_active')
-      return { success: false, reason: 'Global non-critical email pause is active' }
+      return { success: false, refusal: 'paused', reason: 'Global non-critical email pause is active' }
     }
   }
 
@@ -235,11 +284,11 @@ export async function enqueueNotificationItem(
 
     if (readFailed) {
       await recordSkippedEvent(supabase, params, 'suppression_check_failed')
-      return { success: false, reason: 'Suppression check failed; send blocked' }
+      return { success: false, refusal: 'check_failed', reason: 'Suppression check failed; send blocked' }
     }
     if (suppressed) {
       await recordSkippedEvent(supabase, params, 'email_suppressed')
-      return { success: false, reason: 'Recipient email address is suppressed' }
+      return { success: false, refusal: 'suppressed', reason: 'Recipient email address is suppressed' }
     }
   }
 
@@ -256,14 +305,14 @@ export async function enqueueNotificationItem(
         userPrefs = await getResolvedUserNotificationPreferences(supabase, params.userId, { strict: true })
       } catch {
         await recordSkippedEvent(supabase, params, 'preferences_read_failed')
-        return { success: false, reason: 'Notification preferences read failed; send blocked' }
+        return { success: false, refusal: 'check_failed', reason: 'Notification preferences read failed; send blocked' }
       }
     }
     resolvedPrefs = userPrefs
     const isAllowed = isChannelEnabledByPreferences(userPrefs, params.category, params.channel)
     if (!isAllowed) {
       await recordSkippedEvent(supabase, params, `user_preference_disabled:${params.category}`)
-      return { success: false, reason: `User disabled '${params.category}' notifications for channel '${params.channel}'` }
+      return { success: false, refusal: 'opted_out', reason: `User disabled '${params.category}' notifications for channel '${params.channel}'` }
     }
   }
 
@@ -309,7 +358,7 @@ export async function enqueueNotificationItem(
         log.warn('queue.dedupe_read_failed', { branch: 'broadcast', reason: broadcastReadError.message })
       } else if (existingBroadcast?.id) {
         await recordSkippedEvent(supabase, params, 'duplicate_broadcast_user')
-        return { success: false, duplicate: true, reason: 'Duplicate notification for broadcast already queued or delivered', queueId: existingBroadcast.id }
+        return { success: false, refusal: 'duplicate', duplicate: true, reason: 'Duplicate notification for broadcast already queued or delivered', queueId: existingBroadcast.id }
       }
     } catch (err) {
       // Fall through to insert
@@ -341,7 +390,7 @@ export async function enqueueNotificationItem(
         log.warn('queue.dedupe_read_failed', { branch: 'event', reason: eventReadError.message })
       } else if (existing?.id) {
         await recordSkippedEvent(supabase, params, 'duplicate_event_id')
-        return { success: false, duplicate: true, reason: 'Duplicate notification event already queued or delivered', queueId: existing.id }
+        return { success: false, refusal: 'duplicate', duplicate: true, reason: 'Duplicate notification event already queued or delivered', queueId: existing.id }
       }
     } catch (err) {
       // Fall through to insert if table query has temporary glitch
@@ -379,9 +428,9 @@ export async function enqueueNotificationItem(
     if (error || !rawInserted) {
       if (error?.code === '23505' || error?.message?.includes('duplicate') || error?.message?.includes('unique')) {
         await recordSkippedEvent(supabase, params, 'duplicate_db_constraint')
-        return { success: false, duplicate: true, reason: 'Duplicate notification prevented by database unique constraint' }
+        return { success: false, refusal: 'duplicate', duplicate: true, reason: 'Duplicate notification prevented by database unique constraint' }
       }
-      return { success: false, reason: `Failed to insert queue record: ${error?.message || 'Unknown error'}` }
+      return { success: false, refusal: 'insert_failed', reason: `Failed to insert queue record: ${error?.message || 'Unknown error'}` }
     }
 
     // Near-real-time queue flush for high/critical priority transactional items (e.g. Welcome email)
@@ -400,7 +449,7 @@ export async function enqueueNotificationItem(
       queueId: rawInserted.id,
     }
   } catch (err) {
-    return { success: false, reason: `Database insert exception: ${err instanceof Error ? err.message : 'Unknown'}` }
+    return { success: false, refusal: 'insert_failed', reason: `Database insert exception: ${err instanceof Error ? err.message : 'Unknown'}` }
   }
 }
 
@@ -802,6 +851,8 @@ async function processSingleBatch(
     return slot
   }
 
+  const broadcastCheck = loadBroadcastCheck(supabase, claimedRows)
+
   const { results: outcomes, unstarted } = await mapConcurrent(
     claimedRows,
     concurrency,
@@ -816,12 +867,39 @@ async function processSingleBatch(
       const attemptCount = Number(rawItem.attempt_count || 1)
       const maxAttempts = Number(rawItem.max_attempts || 3)
 
+      const broadcastId = rawItem.broadcast_id ? String(rawItem.broadcast_id) : null
+
       const isCritical = templateKey === 'auth.verify_email' || templateKey === 'auth.password_reset'
       const lane = laneFor({
         templateKey,
         priority: typeof rawItem.priority === 'number' ? rawItem.priority : Number(rawItem.priority ?? NaN),
-        broadcastId: rawItem.broadcast_id ? String(rawItem.broadcast_id) : null,
+        broadcastId,
       })
+
+      // A00. What changed after a broadcast email was queued. A cancelled broadcast ends it, a
+      //      paused one keeps it waiting, and a learner who opted out does not get it. Before
+      //      the marketing cap, so none of these use up the sends of a run.
+      if (broadcastId) {
+        const check = await broadcastCheck
+        if (!check) {
+          await deferQueueItem(supabase, queueId, attemptCount, 'Broadcast check unavailable', CONTROL_UNAVAILABLE_RETRY_MS)
+          return 'skipped'
+        }
+        const broadcastStatus = check.statuses.get(broadcastId)
+        if (broadcastStatus === 'cancelled') {
+          await updateItemSkipped(supabase, queueId, 'broadcast_cancelled')
+          return 'skipped'
+        }
+        if (broadcastStatus === 'paused') {
+          await deferQueueItem(supabase, queueId, attemptCount, 'Broadcast is paused', PAUSED_BROADCAST_RETRY_MS)
+          return 'skipped'
+        }
+        const preferences = check.preferences.get(userId)
+        if (preferences && !isChannelEnabledByPreferences(preferences, BROADCAST_EMAIL_CATEGORY, 'email')) {
+          await updateItemSkipped(supabase, queueId, 'opted_out')
+          return 'skipped'
+        }
+      }
 
       // A0. Marketing is spaced out: at most MARKETING_SENDS_PER_RUN per batch. The rest
       //     go back to the queue untouched (attempt returned) for the next run.

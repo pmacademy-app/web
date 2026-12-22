@@ -224,9 +224,10 @@ describe('Phase 1 — Email Confirmation Requirement Control', () => {
   })
 
   describe('SettingsService.isEmailVerificationRequired()', () => {
-    it('defaults to true when no record exists in database', async () => {
+    // Owner decision: verification stays off unless the saved setting says otherwise.
+    it('defaults to false when no record exists in database', async () => {
       const isRequired = await SettingsService.isEmailVerificationRequired()
-      expect(isRequired).toBe(true)
+      expect(isRequired).toBe(false)
     })
 
     it('returns false when requireEmailVerification is set to false in product_settings', async () => {
