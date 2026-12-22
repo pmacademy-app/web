@@ -19,6 +19,7 @@ import type { EmailAutomationKey } from '../automations/types'
 import {
   calculateRetryDelayMinutes,
   isAuthTemplateKey,
+  isCriticalTemplateKey,
   scrubbedTemplateVariables,
   scrubTemplateVariablesForDeadLetter,
 } from './helpers'
@@ -245,7 +246,7 @@ export async function enqueueNotificationItem(
   }
 
   // 2. Admin Automation Toggle Check (Non-critical emails only)
-  const isCritical = params.templateKey === 'auth.verify_email' || params.templateKey === 'auth.password_reset'
+  const isCritical = isCriticalTemplateKey(params.templateKey)
   if (!isCritical) {
     const isAutomationEnabled = await EmailAutomationsService.isAutomationEnabled(params.templateKey as EmailAutomationKey)
     if (!isAutomationEnabled) {
@@ -870,7 +871,7 @@ async function processSingleBatch(
 
       const broadcastId = rawItem.broadcast_id ? String(rawItem.broadcast_id) : null
 
-      const isCritical = templateKey === 'auth.verify_email' || templateKey === 'auth.password_reset'
+      const isCritical = isCriticalTemplateKey(templateKey)
       const lane = laneFor({
         templateKey,
         priority: typeof rawItem.priority === 'number' ? rawItem.priority : Number(rawItem.priority ?? NaN),
@@ -1026,13 +1027,11 @@ async function processSingleBatch(
 
       // E. Dispatch through failover helper
       //
-      // Criticality drives the ambiguous-timeout failover policy: auth verification and
-      // password-reset block the learner without the mail, so they prefer delivery and
-      // fail over even on a timeout. Every other queued template (welcome, achievement,
+      // Criticality drives the ambiguous-timeout failover policy: a critical mail blocks
+      // the learner without it, so it prefers delivery and fails over even on a timeout. Every other queued template (welcome, achievement,
       // recap, broadcast) prefers avoiding a duplicate — the queue retries the same
       // item later instead. The idempotency key is stable across those retries so a
       // Resend attempt cannot duplicate on retry.
-      const isCriticalTemplate = templateKey === 'auth.verify_email' || templateKey === 'auth.password_reset'
 
       // E0. Per-provider quota, reserved BEFORE dispatch and given back when no provider
       //     accepted the message, exactly as the governed gateway does. The queue used
@@ -1065,7 +1064,7 @@ async function processSingleBatch(
             html: renderedHtml,
             text: renderedText,
           }),
-          criticality: isCriticalTemplate ? 'critical' : 'standard',
+          criticality: isCritical ? 'critical' : 'standard',
           idempotencyKey: `queue:${queueId}`,
         },
         globalProviderRegistry,

@@ -230,3 +230,16 @@ describe('urgent mail is not held up', () => {
     expect(statuses()).toEqual(['delivered'])
   })
 })
+
+it.each(['auth.verify_email', 'auth.password_reset', 'auth.email_change_verify'])(
+  'a pause of all optional email does not hold back %s',
+  async (templateKey) => {
+    setUp('completed', [email(1, { template_key: templateKey, priority: 1, broadcast_id: null }), welcome(2)])
+    db.tables.system_settings = [{ key: 'email_global_pause', value: { enabled: true } }]
+
+    await processEmailQueue(50)
+
+    expect(sentTo()).toEqual(['person1@example.com'])
+    expect(statuses()[0]).toBe('delivered')
+  }
+)
