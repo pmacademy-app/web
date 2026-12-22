@@ -15,7 +15,7 @@ export const PRODUCT_HUNT_LAUNCH_START_UTC = Date.UTC(2026, 11, 23, 8, 1, 0)
 export const PRODUCT_HUNT_BANNER_FLAG = 'PRODUCT_HUNT_BANNER_ENABLED'
 
 /** Public page for the launch. Check it opens once the launch is live. */
-export const PRODUCT_HUNT_LAUNCH_URL = 'https://www.producthunt.com/products/prodily-2'
+export const PRODUCT_HUNT_LAUNCH_URL = 'https://www.producthunt.com/products/prodily'
 
 /** localStorage key that remembers a visitor closed this banner. */
 export const PRODUCT_HUNT_BANNER_DISMISS_KEY = 'prodily_ph_launch_banner_dismissed'
