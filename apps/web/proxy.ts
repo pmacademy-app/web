@@ -218,6 +218,8 @@ async function routeRequest(request: NextRequest, requestId: string): Promise<Ne
     path.startsWith('/api/internal/') ||
     path.startsWith('/api/email/') ||
     path === '/api/contact' ||
+    // Public yes or no for the launch bar on marketing pages. It reads no session.
+    path === '/api/launch-banner' ||
     // ENG-11: the error-boundary beacon. It reads no session, so verifying one here
     // would cost an auth call per crash report, and the maintenance and consent gates
     // would drop the very reports that explain an outage.

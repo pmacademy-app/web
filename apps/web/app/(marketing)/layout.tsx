@@ -12,7 +12,7 @@ export default function MarketingLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="relative min-h-[100dvh] bg-background text-foreground">
+    <div className="relative min-h-[100dvh] bg-background pt-[var(--launch-banner-h,0px)] text-foreground">
       {/* Skip link — must be the first focusable element */}
       <a
         href="#main-content"
