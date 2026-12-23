@@ -226,6 +226,9 @@ Undo:
 
 Adds nullable `review_scores jsonb`, `review_feedback text`, `revision_count int not null default 0`, and `review_history jsonb` to `public.capstone_submissions`. Adds check constraints on feedback length (maximum 4000 characters) and revision count (non-negative).
 
+**Found applied on production on 2026-12-23** (read-only check: the four columns, both constraints and
+the privileges are as described here). Do not run it again.
+
 Privileges: Writes remain restricted to service role only. Learners read their own rows through existing SELECT RLS policies.
 
 Prerequisites:
@@ -402,10 +405,10 @@ Run:
 
 Undo: `rollback/20261124000001_revoke_unused_table_privileges.down.sql` (re-grants all three; outage use only).
 
-### `20261223000001_backfill_first_lesson_badge.sql` (ISSUE-23, First Step badge backfill, not executed)
+### `20261223000001_backfill_first_lesson_badge.sql` (ISSUE-23, First Step badge backfill, applied by hand 2026-12-23, never moved)
 
 Gives the "First Step" badge (`first_lesson`) to every learner who has a completed lesson and does not
-hold it yet: about 108 rows on 2026-12-23. One `INSERT ... ON CONFLICT DO NOTHING` into
+hold it yet. It added 108 rows on 2026-12-23 and queued no email. One `INSERT ... ON CONFLICT DO NOTHING` into
 `public.user_badges`, dated to the learner's first completed lesson. No other badge or table changes,
 and a second run inserts nothing.
 
@@ -427,6 +430,29 @@ Run:
 3. Run queries 1 and 3 of the validation file. Expect `missing` = 0 and no badge emails queued.
 
 Undo: `rollback/20261223000001_backfill_first_lesson_badge.down.sql`.
+
+### `20261223000002_backfill_other_badges.sql` (ISSUE-23, the other badges, applied by hand 2026-12-23, never moved)
+
+The same repair for the badges earned by studying and by submitting capstones: modules, lessons,
+quizzes, levels, XP, streaks and capstones. One `INSERT ... ON CONFLICT DO NOTHING` into
+`public.user_badges`, dated to the lesson, quiz, XP or capstone that reached the goal. "Public
+Craftsman" and "Comeback Kid" are left out because their rules do not match their names.
+`lib/__tests__/issue23-other-badges-backfill.test.ts` keeps the rules equal to the app's. The run on
+2026-12-23 gave 180 badges, as counted before it, and queued no email.
+
+**It sends no email and no notification**, for the reasons given above for `20261223000001`.
+
+Order: run it **before** the code that awards these badges on lesson completion is deployed, and once
+more right after. Otherwise a learner gets a "Badge earned" email for something earned months ago.
+
+Run:
+1. Run query 1 of `validation/20261223000002_backfill_other_badges_validation.sql`. `missing` is the
+   number of rows to expect for each badge.
+2. Paste the file into the Supabase SQL editor and run it. It lists how many it gave of each badge.
+3. Run queries 1 and 2 of the validation file. Expect `missing` = 0 and no badge emails queued.
+
+Undo: `rollback/20261223000002_backfill_other_badges.down.sql`. It removes exactly the rows this file
+wrote: their `earned_at` ends one microsecond past a whole millisecond, which the app never writes.
 
 ### `validation/20261119_past_exposure_audit.sql` (read-only, run once)
 

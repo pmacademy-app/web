@@ -53,7 +53,8 @@ describe('PROD-03 (AG-27): Capstone Review UI & Notifications', () => {
     expect(container?.textContent).toContain('Capstone Approved!')
     expect(container?.textContent).toContain('Alex')
     expect(container?.textContent).toContain('Excellent customer problem articulation.')
-    expect(container?.textContent).toContain('published to your public portfolio')
+    // A public one gets the "published" email instead.
+    expect(container?.textContent).toContain('It is private, so only you can see it.')
     expect(container?.textContent).not.toMatch(/\u2014/)
   })
 

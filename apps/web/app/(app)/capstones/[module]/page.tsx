@@ -55,6 +55,7 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
   const [reviewScores, setReviewScores] = useState<Record<string, number> | null>(null)
   const [reviewFeedback, setReviewFeedback] = useState<string | null>(null)
   const [isPublicSubmission, setIsPublicSubmission] = useState<boolean>(false)
+  const [isApproved, setIsApproved] = useState<boolean>(false)
   const [isEditingResubmission, setIsEditingResubmission] = useState<boolean>(false)
   // XP the server actually awarded for this submission (from the submit response). Null when
   // the page was loaded after an earlier submission, so no figure is invented.
@@ -94,6 +95,7 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
             review_feedback?: string | null
             is_public?: boolean | null
           }
+          reviewAction?: 'approve' | 'reject' | 'request_changes' | null
           reflection?: { content?: string; is_public?: boolean }
           userProfile?: { username: string; isPortfolioPublic: boolean } | null
           lessonsCompleted?: number
@@ -118,6 +120,7 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
             if (typeof data.submission.is_public === 'boolean') {
               setIsPublicSubmission(data.submission.is_public)
             }
+            setIsApproved(data.reviewAction === 'approve')
           } else {
             setServerInitialContent(capstoneDef?.starterTemplate || '')
             setSubmissionStatus(data.status || 'locked')
@@ -171,7 +174,7 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
       await saveNow()
 
       const res = await apiPost<{
-        submission?: { submitted_at?: string }
+        submission?: { submitted_at?: string; is_public?: boolean | null }
         xpEarned?: number
         message?: string
         error?: string
@@ -192,6 +195,10 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
       clearLocalDraft()
       setSubmissionStatus('submitted')
       setSubmittedAt(data.submission?.submitted_at || new Date().toISOString())
+      setIsPublicSubmission(data.submission?.is_public === true)
+      // The last review was about the version before this one.
+      setReviewScores(null)
+      setReviewFeedback(null)
       const xpEarned =
         typeof data.xpEarned === 'number' && Number.isFinite(data.xpEarned) && data.xpEarned > 0
           ? data.xpEarned
@@ -443,12 +450,14 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
                 <CheckCircle2 className="w-5 h-5 text-primary" /> Review & Rubric Evaluation
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {isPublicSubmission
-                  ? 'Your capstone was approved and is published on your public portfolio.'
-                  : 'Review feedback and detailed rubric scores from the reviewer.'}
+                {!isApproved
+                  ? 'Review feedback and detailed rubric scores from the reviewer.'
+                  : isPublicSubmission
+                    ? 'Your capstone was approved and is published on your public portfolio.'
+                    : 'Your capstone was approved. It is private, so only you can see it.'}
               </p>
             </div>
-            {!isPublicSubmission && !isEditingResubmission && (
+            {!isApproved && !isEditingResubmission && (
               <button
                 type="button"
                 onClick={() => setIsEditingResubmission(true)}
@@ -511,7 +520,9 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
               <div className="space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-base md:text-lg font-bold font-serif text-foreground">
-                    Your capstone is now part of your portfolio!
+                    {isPublicSubmission && userProfile?.isPortfolioPublic !== false
+                      ? 'Your capstone is now part of your portfolio!'
+                      : 'Your capstone is saved'}
                   </h2>
                   {awardedXp !== null && (
                     <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-success border border-emerald-500/30">
@@ -520,16 +531,18 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {userProfile?.isPortfolioPublic !== false ? (
+                  {userProfile?.isPortfolioPublic === false ? (
+                    <>
+                      Saved securely to your personal portfolio. Your profile is currently set to Private in Settings.
+                    </>
+                  ) : !isPublicSubmission ? (
+                    <>Saved to your learning record. It is not shown on your public portfolio.</>
+                  ) : (
                     <>
                       Live and showcased on your public portfolio at{' '}
                       <span className="font-mono text-foreground font-semibold">
                         /p/{userProfile?.username || 'you'}#capstones
                       </span>
-                    </>
-                  ) : (
-                    <>
-                      Saved securely to your personal portfolio. Your profile is currently set to Private in Settings.
                     </>
                   )}
                 </p>

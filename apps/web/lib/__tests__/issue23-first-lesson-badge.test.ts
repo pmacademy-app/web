@@ -1,5 +1,6 @@
 /**
- * ISSUE-23, second half: completing a lesson awards the "First Step" badge (`first_lesson`).
+ * ISSUE-23, second half: completing a lesson awards the badges earned by studying, "First Step"
+ * (`first_lesson`) first of all.
  *
  * Until this fix the only live caller of the badge evaluator was the capstone submit route, so a
  * learner who finished lessons but never submitted a capstone never got a `user_badges` row
@@ -41,6 +42,7 @@ vi.mock('@/lib/monitoring/logger', () => ({ logSystemError: mocks.logSystemError
 
 import { BADGE_DEFINITIONS } from '@/config/badges'
 import { recordQuizAttemptAction } from '@/lib/academy/lessons-db'
+import { MODULE_LESSON_MAP } from '@/lib/curriculum-registry'
 import { resetProgress } from '@/lib/settings/settings-service'
 
 const USER = 'user-1'
@@ -57,7 +59,9 @@ interface ProgressRow extends Record<string, unknown> {
 }
 
 /** A learner with the column defaults a new account has, and the full badge catalog. */
-function seedDb(opts: { progress?: ProgressRow[]; passes?: boolean } = {}): SupabaseFake {
+function seedDb(
+  opts: { progress?: ProgressRow[]; passes?: boolean; retake?: boolean; user?: Record<string, unknown> } = {}
+): SupabaseFake {
   const db = new SupabaseFake()
   db.seed('users', [
     {
@@ -72,6 +76,7 @@ function seedDb(opts: { progress?: ProgressRow[]; passes?: boolean } = {}): Supa
       streak_freezes_available: 0,
       // The column default: every new account's portfolio is public.
       is_portfolio_public: true,
+      ...opts.user,
     },
   ])
   db.seed('badges', BADGE_DEFINITIONS.map((b) => ({ id: badgeId(b.key), key: b.key })))
@@ -79,11 +84,17 @@ function seedDb(opts: { progress?: ProgressRow[]; passes?: boolean } = {}): Supa
   // Writes the progress row the way the database function does.
   db.setRpcHandler('record_lesson_quiz_completion', (args) => {
     const completed = opts.passes !== false
+    if (opts.retake) {
+      const row = db.getTableRows('user_lesson_progress').find((r) => r.lesson_id === args?.p_lesson_id)!
+      Object.assign(row, { quiz_score: args?.p_score_percentage, quiz_attempts: 2 })
+      return { success: true, status: 'completed', is_passed: true, is_newly_completed: false, total_xp_awarded: 0 }
+    }
     db.getTableRows('user_lesson_progress').push({
       user_id: args?.p_user_id,
       lesson_id: args?.p_lesson_id,
       status: completed ? 'completed' : 'in_progress',
-      quiz_score: args?.p_score_percentage,
+      // Not perfect, so a first lesson earns "First Step" alone.
+      quiz_score: 80,
       quiz_attempts: 1,
     })
     return {
@@ -106,7 +117,7 @@ const heldBadgeIds = (db: SupabaseFake) => db.getTableRows('user_badges').map((r
 
 const badgeEvents = () =>
   mocks.dispatch.mock.calls
-    .map((call) => call[0] as { id: string; event: string })
+    .map((call) => call[0] as { id: string; event: string; payload: Record<string, unknown> })
     .filter((event) => event.event === 'badge.earned')
 
 beforeEach(() => {
@@ -187,6 +198,62 @@ describe('First Step badge on lesson completion (ISSUE-23)', () => {
     await expect(completeLesson(db)).resolves.toMatchObject({ success: true })
 
     expect(heldBadgeIds(db)).toEqual([badgeId('first_lesson')])
+  })
+})
+
+describe('the other badges earned by studying (ISSUE-23)', () => {
+  const completed = (lessonId: string, score = 80): ProgressRow => ({
+    user_id: USER,
+    lesson_id: lessonId,
+    status: 'completed',
+    quiz_score: score,
+    quiz_attempts: 1,
+  })
+  const restOfModule = MODULE_LESSON_MAP.foundations.filter((id) => id !== LESSON)
+
+  it('awards every badge a completed lesson earns, and sends one email that names them all', async () => {
+    const db = seedDb({
+      progress: restOfModule.map((id) => completed(id)),
+      user: { level: 4, total_xp: 1200, current_streak: 7, longest_streak: 7 },
+    })
+
+    await completeLesson(db)
+
+    const keys = ['first_lesson', 'module_complete', 'first_level_up', 'xp_1000', 'streak_7']
+    expect(heldBadgeIds(db)).toEqual(expect.arrayContaining(keys.map(badgeId)))
+    const events = badgeEvents()
+    expect(events).toHaveLength(heldBadgeIds(db).length)
+    expect(events.filter((event) => event.payload.sendEmail !== false)).toEqual([events[0]])
+    expect(events[0].payload.otherBadges).toEqual(
+      events.slice(1).map(({ payload }) => ({
+        key: payload.badgeKey,
+        name: payload.badgeName,
+        description: payload.badgeDescription,
+      }))
+    )
+  })
+
+  it('never awards the two badges whose rules are met without earning them', async () => {
+    const db = seedDb({ user: { streak_freezes_available: 2, is_portfolio_public: true } })
+
+    await completeLesson(db)
+
+    expect(heldBadgeIds(db)).not.toContain(badgeId('streak_comeback'))
+    expect(heldBadgeIds(db)).not.toContain(badgeId('portfolio_published'))
+  })
+
+  it('awards "Quiz Master" when a retake makes the tenth perfect quiz, and not before', async () => {
+    const perfect = Object.values(MODULE_LESSON_MAP).flat().filter((id) => id !== LESSON).slice(0, 9)
+    const db = seedDb({ progress: [...perfect.map((id) => completed(id, 100)), completed(LESSON, 80)], retake: true })
+    const answer = (option: number) =>
+      recordQuizAttemptAction(db as unknown as SupabaseClient<Database>, USER, LESSON, [
+        { question_id: `q-${LESSON}-1`, selected_option: option },
+      ])
+
+    expect(await answer(1)).toMatchObject({ isPerfect: false })
+    expect(heldBadgeIds(db)).toEqual([])
+    expect(await answer(0)).toMatchObject({ isPerfect: true })
+    expect(heldBadgeIds(db)).toContain(badgeId('quiz_master'))
   })
 })
 

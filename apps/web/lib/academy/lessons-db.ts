@@ -650,7 +650,8 @@ async function recordScoredQuizAttempt(
       console.warn('[lessons-db] Streak update warning:', streakErr)
     }
     // ISSUE-23: its own step, before the hooks, so a failed notification cannot cost the badge.
-    if (isNewlyCompleted) {
+    // A perfect retake completes nothing new but can earn "Quiz Master".
+    if (isNewlyCompleted || scorePercentage === 100) {
       try {
         const { evaluateBadgesAfterLesson } = await import('../badges/evaluate-after-xp')
         await evaluateBadgesAfterLesson(userId)

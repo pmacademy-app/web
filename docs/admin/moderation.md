@@ -38,8 +38,9 @@ Inspect qualitative student feedback, bug reports, and suggestions:
 Review student case study deliverables produced at the end of curriculum modules:
 1. Open the **Capstones** tab.
 2. Inspect the submitted deliverable text, module context, word count, and candidate retrospective.
-3. **Review & Approve:** Click **[ Mark Reviewed ]**.
-4. **Toggle Public Portfolio Visibility:** Toggle the **Public / Private** switch to control whether this deliverable can be showcased on the learner's public portfolio.
+3. Score each requirement, write the feedback, then choose **Approve**, **Ask for changes** or **Reject**.
+4. **Visibility is the learner's choice.** Approving keeps a public capstone public and a private one private; it never publishes one. Asking for changes or rejecting takes a public capstone down. The learner then sends a new version and chooses again whether it is public.
+5. **Email the learner** is on for every review. Switch it off to save the review without an email; the learner still gets the in-app note. One review sends at most one email.
 
 ### D. Portfolio Verification Queue (`?tab=portfolios`)
 Despite its name, this tab grants/revokes **PM Fellow** designation (`is_fellow`), not the separate "Portfolio Verification" feature documented at [`docs/admin/portfolio-verification.md`](portfolio-verification.md). See [`docs/admin/fellow-designation.md`](fellow-designation.md) for full procedures on this queue.
@@ -52,6 +53,6 @@ A second, newer path to the same `is_fellow` designation: learners who reach ful
 ## 4. System Effects
 
 - **Marketing Page Sync:** Published testimonials feed the homepage `PublishedTestimonialsSection` (`components/marketing/sections/published-testimonials.tsx`) and `/reviews`. The homepage section renders only once at least three approved rows exist, and it refreshes on the page cache window (hourly at most), not instantly. The older `testimonials.tsx` carousel section was deleted.
-- **Portfolio Showcase:** Marking a capstone as public permits the learner to pin it as a featured case study on their public portfolio.
+- **Portfolio Showcase:** A capstone the learner made public can be pinned as a featured case study on their public portfolio.
 - **Fellow Requests:** Approving/rejecting a request also sends the learner an in-app notification (the legacy Portfolio Verification queue does not).
 - **Audit Logging:** All moderation decisions (approve, publish, reject, toggle) are permanently recorded in `public.admin_audit_logs`.

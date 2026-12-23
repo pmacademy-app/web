@@ -175,6 +175,26 @@ describe('badge.earned email connector', () => {
     expect(db.skipped.map((r) => r.skipped_reason)).not.toContain('duplicate_event_id')
   })
 
+  it('queues no email for a badge that another badge email already names', async () => {
+    const event = badgeEarned('user-1', 'xp_1000') as unknown as { payload: Record<string, unknown> }
+    event.payload.sendEmail = false
+    await globalNotificationDispatcher.dispatch(event as never)
+    expect(emailsFor('achievement.badge_earned')).toHaveLength(0)
+  })
+
+  // Resetting progress takes the badges away, so "First Step" can be earned a second time.
+  it('still announces a new badge that is earned together with one announced before', async () => {
+    await globalNotificationDispatcher.dispatch(badgeEarned('user-1', 'first_lesson'))
+    const again = badgeEarned('user-1', 'first_lesson') as unknown as { payload: Record<string, unknown> }
+    again.payload.otherBadges = [{ key: 'first_perfect_quiz', name: 'Sharpshooter', description: 'A badge' }]
+    await globalNotificationDispatcher.dispatch(again as never)
+    await globalNotificationDispatcher.dispatch(again as never)
+    expect(db.emailQueue.map((email) => email.idempotency_key)).toEqual([
+      'badge-earned:badge-user-1-first_lesson',
+      'badge-earned:badge-user-1-first_lesson+first_perfect_quiz',
+    ])
+  })
+
   it('queues no second email when the same badge event is replayed', async () => {
     await globalNotificationDispatcher.dispatch(badgeEarned('user-1', 'first_lesson'))
     await globalNotificationDispatcher.dispatch(badgeEarned('user-1', 'first_lesson'))

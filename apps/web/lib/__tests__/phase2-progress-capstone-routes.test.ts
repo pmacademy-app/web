@@ -403,6 +403,28 @@ describe('POST /api/capstones/[module]/submit', () => {
 // ─── W1: the capstone GET carries the userId the workspace keys its draft on ──
 
 describe('GET /api/capstones/[module]', () => {
+  // The page offers "Edit and resubmit" from this. Private is not the same as rejected.
+  it.each([
+    ['an approved capstone the learner kept private', 'reviewed', 'approve', 'approve'],
+    ['a capstone sent back for changes', 'reviewed', 'request_changes', 'request_changes'],
+    ['a new version nobody has reviewed yet', 'submitted', 'request_changes', null],
+  ])('says what the review decided for %s', async (_label, status, lastAction, expected) => {
+    loadCapstoneSubmission.mockResolvedValue({
+      submission: { id: 'c1', status, is_public: false, review_history: [{ action: lastAction }] },
+      reflection: null,
+      status,
+      lessonsCompleted: 10,
+      totalLessons: 10,
+      requiredLessons: 8,
+    })
+    respond = () => ({ data: null, error: null })
+
+    const request = new Request(`https://prodily.app/api/capstones/${MODULE}`)
+    const res = await capstoneGet(request, { params: Promise.resolve({ module: MODULE }) })
+
+    expect((await res.json()).reviewAction).toBe(expected)
+  })
+
   it('includes the caller userId', async () => {
     loadCapstoneSubmission.mockResolvedValue({
       submission: null,

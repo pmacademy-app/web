@@ -2,7 +2,7 @@
 --
 -- HELD IN pending-approval/. The Supabase CLI does not read this folder, so nothing
 -- here runs on merge. The owner applies it by hand in the Supabase SQL editor.
--- NOT EXECUTED as of 2026-12-23.
+-- Applied on production on 2026-12-23: 108 rows. Kept here, never moved.
 --
 -- Why: until the ISSUE-23 fix, only a capstone submission evaluated badges, so learners who
 -- completed lessons without submitting a capstone never got a user_badges row for

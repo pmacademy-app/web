@@ -95,7 +95,40 @@ describe('capstone.reviewed email connector', () => {
   })
 })
 
+describe('one email per review', () => {
+  const emails = () => enqueueSpy.mock.calls.map((call) => call[0] as Record<string, unknown>)
+
+  it.each([
+    ['an approved public capstone', { ...published, action: 'approve', feedback: 'Clear metrics.' }, 'achievement.capstone_published'],
+    ['an approved private capstone', { ...published, isPublished: false, action: 'approve', feedback: 'Clear metrics.' }, 'learning.capstone_reviewed'],
+    ['requested changes', { ...published, isPublished: false, action: 'request_changes', feedback: 'Clear metrics.' }, 'learning.capstone_reviewed'],
+  ])('sends %s one email, with the feedback', async (_label, payload, templateKey) => {
+    await globalNotificationDispatcher.dispatch(envelope(payload))
+    expect(emails()).toEqual([
+      expect.objectContaining({ templateKey, templateVariables: expect.objectContaining({ feedback: 'Clear metrics.' }) }),
+    ])
+  })
+
+  it.each([
+    ['approved public', { ...published, sendEmail: false }],
+    ['approved private', { ...published, isPublished: false, action: 'approve', sendEmail: false }],
+    ['changes requested', { ...published, isPublished: false, action: 'request_changes', sendEmail: false }],
+  ])('sends no email when the reviewer turned it off (%s), but still the in-app note', async (_label, payload) => {
+    await globalNotificationDispatcher.dispatch(envelope(payload))
+    expect(emails()).toEqual([])
+    expect(createInAppSpy).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('CapstonePublished template', () => {
+  it('quotes the feedback when there is some', async () => {
+    const vars = { userName: 'Jordan PM', moduleTitle: 'Discovery', portfolioUrl: null }
+    const withFeedback = await renderEmailTemplate('achievement.capstone_published', { ...vars, feedback: 'Clear metrics.' })
+    expect(withFeedback.text).toContain('Clear metrics.')
+    const without = await renderEmailTemplate('achievement.capstone_published', { ...vars, feedback: '' })
+    expect(without.text).not.toContain('""')
+  })
+
   it('is registered, with an enabled non-critical automation', () => {
     expect(EMAIL_TEMPLATE_MAP['achievement.capstone_published']).toBeDefined()
     expect(AUTOMATION_METADATA.find((a) => a.key === 'achievement.capstone_published')).toMatchObject({ isCritical: false })

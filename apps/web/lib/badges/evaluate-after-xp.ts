@@ -3,15 +3,25 @@ import { logSystemError } from '@/lib/monitoring/logger'
 import { createServiceRoleClient } from '@/lib/supabase'
 
 /**
- * The badges a completed lesson awards.
+ * The badges a finished lesson or a perfect quiz can award. Those earned together share one email.
  *
- * Only "First Step" for now. The other lesson and quiz badges have the same gap (nothing evaluates
- * them when a lesson completes), but each award sends an email, so adding their keys here would
- * send returning learners several at once: that is a product decision. Do not evaluate every badge
- * here: portfolios are public by default, so each new learner would also be told they earned
- * "Public Craftsman" for publishing one.
+ * Capstone badges are awarded on submission. Two badges are left out because their rules are not
+ * what they promise: "Public Craftsman" (`portfolio_published`) is met by the public-by-default
+ * portfolio, and "Comeback Kid" (`streak_comeback`) by holding a streak freeze, not using one.
  */
-export const LESSON_COMPLETION_BADGE_KEYS = ['first_lesson'] as const
+export const LESSON_COMPLETION_BADGE_KEYS = [
+  'first_lesson',
+  'module_complete',
+  'curriculum_explorer',
+  'pm_academy_graduate',
+  'first_perfect_quiz',
+  'quiz_master',
+  'first_level_up',
+  'xp_1000',
+  'xp_5000',
+  'streak_7',
+  'streak_30',
+] as const
 
 /**
  * ISSUE-23: re-evaluates a learner's badges after an XP award, so XP-driven badges are granted
@@ -28,7 +38,7 @@ export async function evaluateBadgesAfterXp(userId: string): Promise<void> {
 }
 
 /**
- * ISSUE-23: awards the badges earned by completing a lesson (LESSON_COMPLETION_BADGE_KEYS).
+ * ISSUE-23: awards the badges earned by studying (LESSON_COMPLETION_BADGE_KEYS).
  * Same contract as evaluateBadgesAfterXp: run it after the response, it never throws.
  */
 export async function evaluateBadgesAfterLesson(userId: string): Promise<void> {
