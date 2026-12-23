@@ -29,6 +29,18 @@ describe('capstone.reviewed in-app deep link', () => {
     )
   })
 
+  it('tells the learner their approved capstone is still private, not that it was taken off', () => {
+    const { body, actionUrl } = build({ moduleTitle: 'Foundations', moduleSlug: 'foundations', isPublished: false, action: 'approve', username: 'riyapm', isPortfolioPublic: true })
+    expect(body).toBe('The Prodily team approved your Foundations capstone. It is private, so only you can see it.')
+    expect(actionUrl).toBe('/capstones/foundations')
+  })
+
+  it('tells the learner when changes were asked for', () => {
+    expect(build({ moduleTitle: 'Foundations', moduleSlug: 'foundations', isPublished: false, action: 'request_changes' }).body).toBe(
+      'The Prodily team asked for changes to your Foundations capstone. Read the feedback, then send a new version.'
+    )
+  })
+
   it('keeps the capstone link for a rejected (not published) review', () => {
     expect(
       build({ moduleSlug: 'foundations', isPublished: false, username: 'riyapm', isPortfolioPublic: true }).actionUrl

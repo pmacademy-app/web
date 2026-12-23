@@ -19,3 +19,4 @@
 20261121000002_users_avatar_frame.sql
 20261124000001_revoke_unused_table_privileges.sql
 20261223000001_backfill_first_lesson_badge.sql
+20261223000002_backfill_other_badges.sql

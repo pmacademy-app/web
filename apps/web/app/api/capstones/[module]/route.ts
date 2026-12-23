@@ -4,6 +4,7 @@ import { getCapstoneDefinition } from '@/config/capstones'
 import { requireUserId } from '@/lib/api/actor'
 import { RouteError, withRoute } from '@/lib/api/with-route'
 import { getLearnerDbForRequest } from '@/lib/auth'
+import { getLatestReviewAction } from '@/lib/capstones/capstones'
 import { loadCapstoneSubmission } from '@/lib/capstones/capstones-db'
 
 export const GET = withRoute(
@@ -45,6 +46,9 @@ export const GET = withRoute(
       userId,
       definition: capstoneDef,
       submission: result.submission,
+      // Whether it was approved. `is_public` does not say: a learner can keep an approved one private.
+      reviewAction:
+        result.submission?.status === 'reviewed' ? getLatestReviewAction(result.submission) : null,
       reflection: result.reflection,
       status: result.status,
       // Phase 7 (7.1): progress toward eligibility so the workspace can render an honest, locked

@@ -298,31 +298,41 @@ export async function evaluateAndAwardBadges(
       if (!isUniqueViolation(insertErr)) failures.push(`${badgeDef.key} (${insertErr.message})`)
     } else {
       newlyAwarded.push(badgeDef)
-      try {
-        initializeNotificationConnectors()
-        await globalNotificationDispatcher.dispatch({
-          id: `badge-${userId}-${badgeDef.key}`,
-          event: 'badge.earned',
+    }
+  }
+
+  // Every badge gets its in-app note. The first one's email names the others, so one lesson
+  // never sends several badge emails.
+  for (const [index, badgeDef] of newlyAwarded.entries()) {
+    try {
+      initializeNotificationConnectors()
+      await globalNotificationDispatcher.dispatch({
+        id: `badge-${userId}-${badgeDef.key}`,
+        event: 'badge.earned',
+        userId,
+        userEmail: stats.email || '',
+        userName: stats.name || 'Learner',
+        userTimezone: 'UTC',
+        priority: 'high',
+        category: 'achievements',
+        occurredAt: new Date().toISOString(),
+        payload: {
           userId,
-          userEmail: stats.email || '',
-          userName: stats.name || 'Learner',
-          userTimezone: 'UTC',
-          priority: 'high',
-          category: 'achievements',
-          occurredAt: new Date().toISOString(),
-          payload: {
-            userId,
-            badgeKey: badgeDef.key,
-            badgeName: badgeDef.name,
-            badgeDescription: badgeDef.description,
-            // For the share action (Growth R5 B4): only a public portfolio can be shared.
-            username: stats.username ?? null,
-            isPortfolioPublic: stats.isPortfolioPublic === true,
-          },
-        })
-      } catch (dispatchErr) {
-        console.warn('[badges-db] Non-fatal notification dispatch warning:', dispatchErr)
-      }
+          badgeKey: badgeDef.key,
+          badgeName: badgeDef.name,
+          badgeDescription: badgeDef.description,
+          // For the share action (Growth R5 B4): only a public portfolio can be shared.
+          username: stats.username ?? null,
+          isPortfolioPublic: stats.isPortfolioPublic === true,
+          sendEmail: index === 0,
+          otherBadges:
+            index === 0
+              ? newlyAwarded.slice(1).map(({ key, name, description }) => ({ key, name, description }))
+              : [],
+        },
+      })
+    } catch (dispatchErr) {
+      console.warn('[badges-db] Non-fatal notification dispatch warning:', dispatchErr)
     }
   }
 
