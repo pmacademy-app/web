@@ -15,8 +15,8 @@ export interface GoogleButtonProps {
 
 /**
  * "Continue with Google" control, following Google's sign-in branding guidelines:
- * the unmodified multicolour G on a neutral white surface, a #747775 outline and
- * #1F1F1F label (well above 4.5:1 contrast), 40px tall, logo on the left.
+ * the unmodified multicolour G on a white surface with a hairline outline and an ink
+ * label (well above 4.5:1 contrast), 52px tall, logo on the left.
  *
  * It is an anchor, not a button: the OAuth start is a full-page navigation to a
  * server route, so a plain <a href> (not next/link, which would try a client-side
@@ -48,13 +48,13 @@ export function GoogleButton({
       tabIndex={disabled ? 0 : undefined}
       onClick={handleClick}
       className={cn(
-        'inline-flex h-10 w-full select-none items-center justify-center gap-2.5 rounded-lg border px-3',
-        'border-[#747775] bg-white text-sm font-medium text-[#1F1F1F] shadow-xs',
+        'inline-flex min-h-[3.25rem] w-full select-none items-center justify-center gap-3 rounded-[0.875rem] border px-4',
+        'border-border-strong bg-surface text-[1rem] font-semibold text-foreground',
         'transition-colors outline-none',
-        'focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
+        'focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         disabled
-          ? 'cursor-not-allowed border-[#1F1F1F]/15 text-[#1F1F1F]/40'
-          : 'cursor-pointer hover:bg-[#F2F2F2] active:bg-[#E8E8E8]',
+          ? 'cursor-not-allowed border-border text-foreground/45'
+          : 'cursor-pointer hover:border-foreground/60 hover:bg-surface-muted active:bg-surface-muted',
         className
       )}
     >

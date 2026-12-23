@@ -4,15 +4,20 @@ import { redirect } from 'next/navigation'
 import { getDedupedPublicPortfolioData, DEFAULT_PORTFOLIO_LAYOUT } from '@/lib/portfolio/portfolio-db'
 import { generateProfilePageJsonLd, formatPortfolioShareUrl } from '@/lib/portfolio/portfolio'
 import { portfolioOgCardPath } from '@/lib/og/card-paths'
-import { PortfolioHero } from '@/components/portfolio/PortfolioHero'
+import { PortfolioHero, PortfolioTopBar } from '@/components/portfolio/PortfolioHero'
 import { PortfolioSkillRadar } from '@/components/portfolio/PortfolioSkillRadar'
 import { PortfolioProgress } from '@/components/portfolio/PortfolioProgress'
 import { PortfolioCapstones } from '@/components/portfolio/PortfolioCapstones'
 import { PortfolioAchievements } from '@/components/portfolio/PortfolioAchievements'
 import { FeaturedCapstoneCard } from '@/components/portfolio/FeaturedCapstoneCard'
 import { PortfolioViewBeacon } from '@/components/portfolio/PortfolioViewBeacon'
-import { Lock, ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Lock } from 'lucide-react'
 import { BRAND } from '@/lib/brand'
+import { SITE_FONTS } from '@/app/site-fonts'
+import { CtaCard } from '@/components/marketing/site/page-parts'
+import { ARROW_NUDGE, BUTTON_ACCENT, BUTTON_PRIMARY, BUTTON_SECONDARY } from '@/components/marketing/styles'
+import { Footer } from '@/components/layout/footer'
+import { cn } from '@/lib/utils'
 
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
 
@@ -117,24 +122,24 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
   // Private or non-existent profile state
   if (!portfolio) {
     return (
-      <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4">
-        <div className="max-w-md w-full rounded-2xl border border-border bg-card p-8 text-center space-y-4 shadow-sm">
-          <div className="p-3 rounded-2xl bg-amber-500/10 text-warning w-fit mx-auto">
-            <Lock className="w-8 h-8" />
+      <div className={cn(SITE_FONTS, 'bg-site relative min-h-[100dvh] text-foreground')}>
+        <main className="relative z-10 flex min-h-[100dvh] items-center justify-center px-4 pb-10 pt-28">
+          <PortfolioTopBar />
+          <div className="w-full max-w-md rounded-[1.375rem] border border-border bg-surface p-8 text-center sm:rounded-3xl sm:p-10">
+            <span className="mx-auto grid size-14 place-items-center rounded-full bg-accent/20 text-foreground">
+              <Lock aria-hidden="true" className="size-7" />
+            </span>
+            <h1 className="mt-5 font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.035em] text-foreground">
+              Portfolio Unavailable or Private
+            </h1>
+            <p className="mt-3 text-[1rem] leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
+              The profile <strong className="font-mono text-foreground">@{username}</strong> is either private, does not exist, or has been restricted by the author.
+            </p>
+            <Link href="/" className={cn(BUTTON_PRIMARY, 'mt-7')}>
+              <ArrowLeft aria-hidden="true" className="size-4" /> Back to {BRAND.product} Home
+            </Link>
           </div>
-          <h1 className="text-xl font-bold font-serif text-foreground">
-            Portfolio Unavailable or Private
-          </h1>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            The profile <strong className="font-mono text-foreground">@{username}</strong> is either private, does not exist, or has been restricted by the author.
-          </p>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition-colors pt-2"
-          >
-            <ArrowLeft className="w-4 h-4" /> Back to {BRAND.product} Home
-          </Link>
-        </div>
+        </main>
       </div>
     )
   }
@@ -155,23 +160,35 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
     isFellow: user.isFellow,
   })
 
+  // Radar and progress share a row when the learner's order puts them side by side;
+  // otherwise each takes the full width.
+  const radarAt = layout.indexOf('radar')
+  const progressAt = layout.indexOf('progress')
+  const pairHalf = radarAt >= 0 && progressAt >= 0 && Math.abs(radarAt - progressAt) === 1
+  const half = pairHalf ? '' : 'lg:col-span-2'
+
   // Dynamic section renderer for user-customized order
   const renderSection = (sectionId: string) => {
     switch (sectionId) {
       case 'radar':
-        return <PortfolioSkillRadar key="radar" skillRadar={skillRadar} />
+        return <PortfolioSkillRadar key="radar" skillRadar={skillRadar} className={half} />
       case 'progress':
-        return <PortfolioProgress key="progress" progress={progress} />
-      case 'capstones':
-        return <PortfolioCapstones key="capstones" capstones={capstones} username={username} />
+        return <PortfolioProgress key="progress" progress={progress} className={half} />
+      case 'capstones': {
+        const node = (
+          <PortfolioCapstones key="capstones" capstones={capstones} username={username} featuredId={featuredCapstone?.id ?? null} />
+        )
+        return (
+          <div key="capstones" className="pt-6 sm:pt-10 lg:col-span-2">
+            {node}
+          </div>
+        )
+      }
       case 'achievements':
         return (
-          <PortfolioAchievements
-            key="achievements"
-            user={user}
-            progress={progress}
-            capstonesCount={capstones.length}
-          />
+          <div key="achievements" className="lg:col-span-2">
+            <PortfolioAchievements user={user} progress={progress} capstonesCount={capstones.length} />
+          </div>
         )
       default:
         return null
@@ -182,7 +199,7 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
   const dynamicSections = layout.filter((s) => s !== 'hero')
 
   return (
-    <div className="min-h-screen bg-background text-foreground py-8 md:py-12 px-4">
+    <div className={cn(SITE_FONTS, 'bg-site relative min-h-[100dvh] text-foreground')}>
       {/* Schema.org ProfilePage & Person Structured Data */}
       <script
         type="application/ld+json"
@@ -191,35 +208,39 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
 
       <PortfolioViewBeacon username={user.username} />
 
-      <div className="max-w-5xl mx-auto space-y-8">
-        {/* Portfolio Hero */}
-        <PortfolioHero
-          user={user}
-          avatarFrame={user.avatarFrame}
-          hasFullCertificate={progress.totalLessonsCount > 0 && progress.completedLessonsCount >= progress.totalLessonsCount}
-        />
-
-        {/* Featured Deliverable Spotlight Card (if set and public) */}
-        {featuredCapstone && (
-          <FeaturedCapstoneCard capstone={featuredCapstone} />
-        )}
-
-        {/* User-Configured Section Layout */}
-        {dynamicSections.map(renderSection)}
-
-        {/* Footer Branding */}
-        <div className="text-center pt-8 border-t border-border/60 text-xs text-muted-foreground space-y-1">
-          <p>
-            Product Management Learning Record powered by{' '}
-            <Link href="/" className="font-bold text-primary hover:underline">
-              {BRAND.product}
-            </Link>
-            .
-          </p>
-          <p className="text-[11px] text-muted-foreground/60">
-            90 lessons · 9 modules · 0 dark patterns · Static-first verified architecture.
-          </p>
+      <main id="main-content" className="relative z-10">
+        <div className="relative">
+          <PortfolioTopBar address={formatPortfolioShareUrl(SITE_ORIGIN, user.username).replace(/^https?:\/\//, '')} />
+          <PortfolioHero
+            user={user}
+            avatarFrame={user.avatarFrame}
+            capstonesCount={capstones.length}
+            hasFullCertificate={progress.totalLessonsCount > 0 && progress.completedLessonsCount >= progress.totalLessonsCount}
+          />
         </div>
+
+        <div className="mx-auto max-w-[1424px] space-y-3 px-2 pt-3 sm:px-3">
+          {/* Featured Deliverable Spotlight Card (if set and public) */}
+          {featuredCapstone && <FeaturedCapstoneCard capstone={featuredCapstone} username={username} />}
+
+          {/* User-Configured Section Layout */}
+          <div className="grid gap-3 lg:grid-cols-2 lg:gap-3">{dynamicSections.map(renderSection)}</div>
+        </div>
+
+        <CtaCard title="Build a portfolio like this" text="90 lessons, 9 capstones. Free, permanently." headingId="portfolio-cta-heading">
+          <Link href="/signup" className={BUTTON_SECONDARY}>
+            Start learning free
+            <ArrowRight aria-hidden="true" className={cn('size-4', ARROW_NUDGE)} />
+          </Link>
+          <Link href="/curriculum" className={BUTTON_ACCENT}>
+            See the curriculum
+            <ArrowRight aria-hidden="true" className={cn('size-4', ARROW_NUDGE)} />
+          </Link>
+        </CtaCard>
+      </main>
+
+      <div className="relative z-10">
+        <Footer />
       </div>
     </div>
   )

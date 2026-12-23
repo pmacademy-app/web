@@ -28,8 +28,8 @@ export function AuthErrorNotice({ error, children, className }: AuthErrorNoticeP
       role="alert"
       aria-live="assertive"
       className={cn(
-        'flex items-start gap-2.5 rounded-lg border border-destructive/20 bg-destructive/10 p-3',
-        'text-xs font-medium text-destructive',
+        'flex items-start gap-2.5 rounded-[0.875rem] border border-destructive/25 bg-destructive/10 p-4',
+        'text-[0.875rem] font-medium leading-snug text-destructive',
         className
       )}
     >

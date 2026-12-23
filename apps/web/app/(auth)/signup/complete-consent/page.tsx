@@ -3,7 +3,9 @@
 import { Suspense, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { BrandMarkProdily } from '@/components/brand/BrandLogo'
+import { AuthShell } from '@/components/marketing/site/auth-shell'
+import { ArrowRight } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { AuthErrorNotice } from '@/components/auth/AuthErrorNotice'
 import { AuthHelpCard } from '@/components/auth/AuthHelpCard'
 import { LegalConsentFields } from '@/components/auth/LegalConsentFields'
@@ -106,19 +108,16 @@ function CompleteConsentContent() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-16 max-w-sm">
-      <div className="text-center mb-8 flex flex-col items-center">
-        <span className="mb-4 inline-flex items-center justify-center">
-          <BrandMarkProdily size="md" />
-        </span>
-        <h1 className="text-2xl font-bold font-serif text-foreground mb-2">One Last Step</h1>
-        <p className="text-xs text-muted-foreground leading-relaxed">
-          You signed in with Google. Before you start learning, please confirm the two points
-          below.
-        </p>
-      </div>
+    <>
+      <h1 className="font-display text-[clamp(2rem,3.2vw,2.5rem)] font-extrabold leading-[1.05] tracking-[-0.038em] text-foreground text-balance">
+        One Last Step
+      </h1>
+      <p className="mt-3 text-[1.0625rem] leading-relaxed text-ink-muted text-pretty">
+        You signed in with Google. Before you start learning, please confirm the two points
+        below.
+      </p>
 
-      <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
+      <div className="mt-8 space-y-5">
         {error && <AuthErrorNotice error={error} />}
 
         <LegalConsentFields
@@ -133,28 +132,29 @@ function CompleteConsentContent() {
           disabled={busy}
         />
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <Button
             type="button"
-            className="w-full"
+            size="lg"
+            className="h-14 w-full rounded-[0.875rem] bg-primary text-[1.0625rem] font-bold text-primary-foreground hover:bg-primary/90"
             onClick={() => submit('accept')}
             disabled={!bothTicked || busy}
             loading={pendingDecision === 'accept'}
             aria-describedby={bothTicked ? undefined : 'consent-gate-hint'}
           >
-            {pendingDecision === 'accept' ? 'Saving...' : 'Agree and Continue'}
+            {pendingDecision === 'accept' ? 'Saving...' : (<>Agree and Continue <ArrowRight aria-hidden="true" className="size-5" /></>)}
           </Button>
           {!bothTicked && (
-            <p id="consent-gate-hint" className="text-center text-[11px] leading-relaxed text-muted-foreground">
+            <p id="consent-gate-hint" className="text-center text-[0.8125rem] leading-relaxed text-ink-muted">
               Tick both boxes above to continue.
             </p>
           )}
         </div>
 
-        <div className="border-t border-border pt-4 space-y-3">
+        <div className="space-y-3 border-t border-border pt-5">
           {confirmingDecline ? (
             <div className="space-y-3" role="group" aria-labelledby="consent-decline-title">
-              <p id="consent-decline-title" className="text-xs leading-relaxed text-foreground">
+              <p id="consent-decline-title" className="text-[0.9375rem] leading-relaxed text-foreground">
                 <strong className="font-semibold">Delete your new account?</strong> We will delete the
                 account we just created for you and log you out. If it already has learning
                 activity, we only log you out. You can sign up again at any time.
@@ -163,8 +163,8 @@ function CompleteConsentContent() {
                 <Button
                   type="button"
                   variant="destructive-subtle"
-                  size="sm"
-                  className="flex-1"
+                  size="lg"
+                  className="flex-1 rounded-[0.875rem]"
                   onClick={() => submit('decline')}
                   disabled={busy}
                   loading={pendingDecision === 'decline'}
@@ -174,8 +174,8 @@ function CompleteConsentContent() {
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
-                  className="flex-1"
+                  size="lg"
+                  className="flex-1 rounded-[0.875rem]"
                   onClick={() => setConfirmingDecline(false)}
                   disabled={busy}
                 >
@@ -191,7 +191,7 @@ function CompleteConsentContent() {
                 size="sm"
                 onClick={() => setConfirmingDecline(true)}
                 disabled={busy}
-                className="text-xs text-muted-foreground hover:text-destructive"
+                className="min-h-11 text-[0.875rem] text-ink-muted hover:text-destructive"
               >
                 Cancel and delete my new account
               </Button>
@@ -199,7 +199,7 @@ function CompleteConsentContent() {
           )}
         </div>
 
-        <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-center text-[0.9375rem] leading-relaxed text-ink-muted">
           Not ready to decide?{' '}
           <Button
             type="button"
@@ -207,7 +207,7 @@ function CompleteConsentContent() {
             size="sm"
             onClick={handleLogout}
             disabled={busy}
-            className="h-auto p-0 text-[11px]"
+            className="min-h-11 p-0 text-[0.9375rem]"
           >
             {loggingOut ? 'Logging out...' : 'Log out'}
           </Button>
@@ -218,22 +218,22 @@ function CompleteConsentContent() {
         title="Questions before you agree?"
         description="Email us and we'll help with anything about our Terms or how we handle your data."
       />
-    </div>
+    </>
   )
 }
 
 export default function CompleteConsentPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="container mx-auto px-4 py-16 max-w-sm">
-          <div className="rounded-xl border border-border bg-card p-6 shadow-sm text-center text-sm text-muted-foreground">
+    <AuthShell eyebrow="Free, permanently" heading="A clear path into product management.">
+      <Suspense
+        fallback={
+          <p className={cn('text-[1.0625rem] text-ink-muted')} role="status">
             Loading...
-          </div>
-        </div>
-      }
-    >
-      <CompleteConsentContent />
-    </Suspense>
+          </p>
+        }
+      >
+        <CompleteConsentContent />
+      </Suspense>
+    </AuthShell>
   )
 }

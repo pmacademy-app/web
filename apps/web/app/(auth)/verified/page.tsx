@@ -1,6 +1,9 @@
 import Link from 'next/link'
 import { CheckCircle2, ArrowRight } from 'lucide-react'
 import { sanitizeNextPath } from '@/lib/auth/oauth-intent'
+import { AuthShell } from '@/components/marketing/site/auth-shell'
+import { BUTTON_PRIMARY } from '@/components/marketing/styles'
+import { cn } from '@/lib/utils'
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
@@ -23,31 +26,20 @@ export default async function VerifiedPage({
   const onboardingHref = verifiedOnboardingHref(params.next)
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[80vh] px-4 animate-fade-in">
-      <div className="w-full max-w-md bg-card border border-border rounded-2xl p-8 md:p-10 shadow-lg text-center space-y-6">
-        <div className="flex justify-center">
-          <div className="flex items-center justify-center w-20 h-20 rounded-full bg-emerald-500/10 text-success border border-emerald-500/20 animate-scale-in">
-            <CheckCircle2 className="h-10 w-10" />
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold font-serif text-foreground">Email Verified!</h1>
-          <p className="text-muted-foreground text-sm leading-relaxed max-w-xs mx-auto">
-            Your email address has been successfully verified. You are ready to start learning.
-          </p>
-        </div>
-
-        <div className="pt-4">
-          <Link
-            href={onboardingHref}
-            className="inline-flex items-center justify-center w-full rounded-xl bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow hover:bg-primary/95 transition-all group"
-          >
-            Set up your path
-            <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-        </div>
-      </div>
-    </div>
+    <AuthShell eyebrow="Free, permanently" heading="A clear path into product management.">
+      <span className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <CheckCircle2 className="size-7" aria-hidden="true" />
+      </span>
+      <h1 className="mt-6 font-display text-[clamp(2rem,3.2vw,2.5rem)] font-extrabold leading-[1.05] tracking-[-0.038em] text-foreground text-balance">
+        Email Verified!
+      </h1>
+      <p className="mt-3 text-[1.0625rem] leading-relaxed text-ink-muted text-pretty">
+        Your email address has been successfully verified. You are ready to start learning.
+      </p>
+      <Link href={onboardingHref} className={cn(BUTTON_PRIMARY, 'mt-8 h-14 w-full bg-primary text-primary-foreground hover:bg-primary/90')}>
+        Set up your path
+        <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
+      </Link>
+    </AuthShell>
   )
 }

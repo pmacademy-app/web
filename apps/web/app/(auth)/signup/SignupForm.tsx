@@ -22,7 +22,15 @@ import { buildGoogleStartHref, isGoogleAuthEnabled } from '@/lib/auth/google-aut
 import { MIN_PASSWORD_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE, PASSWORD_PLACEHOLDER } from '@/lib/auth/password-policy'
 import { apiPost } from '@/lib/api/client'
 import { useIsMounted } from '@/hooks/use-is-mounted'
+import { cn } from '@/lib/utils'
+import { FIELD, LINK_TEXT } from '@/components/marketing/styles'
+import { ArrowRight } from 'lucide-react'
 import { HEARD_FROM_OPTIONS, sanitizeHeardFrom, type SignupAttribution } from '@/lib/attribution/signup-attribution'
+
+/** Field and label looks for the sign-in pages: 52px tall, radius 14. */
+const INPUT = cn(FIELD, 'h-[3.25rem] md:text-base')
+const LABEL = 'mb-2 block text-[0.9375rem] font-semibold text-foreground'
+const ERROR_TEXT = 'mt-1.5 text-[0.8125rem] font-medium text-destructive'
 
 // Build-time inlined flag, so this is constant for the life of the bundle.
 const GOOGLE_AUTH_ENABLED = isGoogleAuthEnabled()
@@ -274,7 +282,7 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
           {(authError.code === 'AUTH_USER_ALREADY_EXISTS' || authError.requiresAction === 'login') && (
             <Link
               href={loginHref}
-              className="inline-flex w-fit items-center gap-1 font-bold text-primary underline underline-offset-2 hover:opacity-80"
+              className={cn(LINK_TEXT, 'inline-flex min-h-11 w-fit items-center font-bold')}
             >
               Go to Login
             </Link>
@@ -286,20 +294,20 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
         <>
           {consentFields}
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <GoogleButton
               href={googleHref}
               disabled={!googleConsentGiven || isLoading}
               aria-describedby={googleConsentGiven ? undefined : 'google-consent-hint'}
             />
             {!googleConsentGiven && (
-              <p id="google-consent-hint" className="text-center text-[11px] leading-relaxed text-muted-foreground">
+              <p id="google-consent-hint" className="text-center text-[0.8125rem] leading-relaxed text-ink-muted">
                 Tick both boxes above to continue with Google.
               </p>
             )}
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="flex items-center gap-3 text-[0.8125rem] text-ink-muted">
             <span className="h-px flex-1 bg-border" aria-hidden="true" />
             <span>or sign up with email</span>
             <span className="h-px flex-1 bg-border" aria-hidden="true" />
@@ -307,9 +315,9 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
         </>
       )}
 
-      <form onSubmit={onFormSubmit} method="post" className="space-y-4" noValidate>
+      <form onSubmit={onFormSubmit} method="post" className="space-y-5" noValidate>
         <div>
-          <label htmlFor="signup-name" className="block text-xs font-semibold uppercase text-foreground/80 mb-1">
+          <label htmlFor="signup-name" className={LABEL}>
             Full Name
           </label>
           <Input
@@ -321,17 +329,18 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
             error={!!errors.name}
             aria-describedby={errors.name ? 'name-error' : undefined}
             placeholder="Jane Doe"
+            className={INPUT}
             {...register('name')}
           />
           {errors.name && (
-            <p id="name-error" className="mt-1 text-xs text-destructive font-medium" role="alert">
+            <p id="name-error" className={ERROR_TEXT} role="alert">
               {errors.name.message}
             </p>
           )}
         </div>
 
         <div>
-          <label htmlFor="signup-email" className="block text-xs font-semibold uppercase text-foreground/80 mb-1">
+          <label htmlFor="signup-email" className={LABEL}>
             Email Address
           </label>
           <Input
@@ -343,17 +352,18 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
             error={!!errors.email}
             aria-describedby={errors.email ? 'email-error' : undefined}
             placeholder="jane@example.com"
+            className={INPUT}
             {...register('email')}
           />
           {errors.email && (
-            <p id="email-error" className="mt-1 text-xs text-destructive font-medium" role="alert">
+            <p id="email-error" className={ERROR_TEXT} role="alert">
               {errors.email.message}
             </p>
           )}
         </div>
 
         <div>
-          <label htmlFor="signup-password" className="block text-xs font-semibold uppercase text-foreground/80 mb-1">
+          <label htmlFor="signup-password" className={LABEL}>
             Password
           </label>
           <Input
@@ -365,18 +375,19 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
             error={!!errors.password}
             aria-describedby={errors.password ? 'password-error' : undefined}
             placeholder={PASSWORD_PLACEHOLDER}
+            className={INPUT}
             {...register('password')}
           />
           {errors.password && (
-            <p id="password-error" className="mt-1 text-xs text-destructive font-medium" role="alert">
+            <p id="password-error" className={ERROR_TEXT} role="alert">
               {errors.password.message}
             </p>
           )}
         </div>
 
         <div>
-          <label htmlFor="signup-heard-from" className="block text-xs font-semibold uppercase text-foreground/80 mb-1">
-            How did you hear about Prodily? <span className="font-normal normal-case text-muted-foreground">(optional)</span>
+          <label htmlFor="signup-heard-from" className={LABEL}>
+            How did you hear about Prodily? <span className="font-normal text-ink-muted">(optional)</span>
           </label>
           <select
             id="signup-heard-from"
@@ -384,7 +395,7 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
             value={heardFrom}
             onChange={(e) => setHeardFrom(e.target.value)}
             disabled={isLoading}
-            className="h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-base md:text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
+            className={cn(INPUT, 'disabled:cursor-not-allowed disabled:opacity-50')}
           >
             <option value="">Choose one</option>
             {HEARD_FROM_OPTIONS.map((o) => (
@@ -405,7 +416,7 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
             onError={handleTurnstileError}
           />
           {turnstileError && (
-            <p className="mt-1 text-xs text-destructive font-medium text-center" role="alert">
+            <p className="mt-1.5 text-center text-[0.8125rem] font-medium text-destructive" role="alert">
               {turnstileError}
             </p>
           )}
@@ -413,23 +424,24 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
 
         <Button
           type="submit"
+          size="lg"
           loading={isPending}
           disabled={isLoading || !isMounted}
-          className={isMounted ? 'w-full' : 'w-full disabled:opacity-100'}
+          className={cn(
+            'h-14 w-full rounded-[0.875rem] bg-primary text-[1.0625rem] font-bold text-primary-foreground hover:bg-primary/90',
+            !isMounted && 'disabled:opacity-100',
+          )}
         >
-          {isPending ? 'Submitting...' : 'Create Account →'}
+          {isPending ? 'Submitting...' : (<>Create Account <ArrowRight aria-hidden="true" className="size-5" /></>)}
         </Button>
       </form>
 
-      <div className="mt-6 text-center text-xs text-muted-foreground border-t border-border pt-4">
+      <p className="text-center text-[1rem] text-foreground">
         Already have an account?{' '}
-        <Link
-          href={loginHref}
-          className="font-semibold text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 rounded"
-        >
+        <Link href={loginHref} className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center')}>
           Log in
         </Link>
-      </div>
+      </p>
     </>
   )
 }

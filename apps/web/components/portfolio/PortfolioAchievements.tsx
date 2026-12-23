@@ -1,5 +1,5 @@
 import React from 'react'
-import { Trophy, Award, Flame, Zap, Shield, CheckCircle2 } from 'lucide-react'
+import { Award } from 'lucide-react'
 import type { PublicPortfolioPayload } from '@/lib/portfolio/portfolio-db'
 import { BADGE_DEFINITIONS } from '@/config/badges'
 
@@ -46,93 +46,55 @@ export function PortfolioAchievements({ user, progress, capstonesCount = 0 }: Po
     }
   })
 
+  const stats = [
+    { label: 'Curriculum Tier', value: `Level ${levelInfo.level} Learner`, note: `Tier ${levelInfo.level}` },
+    { label: 'Total Experience', value: `${totalXp.toLocaleString()} XP`, note: 'Activity Record' },
+    { label: 'Current Streak', value: `${currentStreak} Days`, note: 'Active Habit' },
+    { label: 'Longest Streak', value: `${longestStreak} Days`, note: 'Personal Record' },
+  ]
+
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 md:p-8 shadow-sm space-y-6">
-      {/* Section Header */}
-      <div className="flex items-center justify-between border-b border-border pb-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
-            <Trophy className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold font-serif text-foreground">
-              Achievements & Milestones
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Curriculum level, study streaks, and earned milestone badges.
-            </p>
-          </div>
-        </div>
+    <section aria-labelledby="achievements-heading" className="overflow-hidden rounded-[1.375rem] border border-border bg-surface sm:rounded-3xl">
+      <div className="p-6 sm:p-10">
+        <h2 id="achievements-heading" className="font-display text-[clamp(1.625rem,2.6vw,2.25rem)] font-extrabold leading-[1.1] tracking-[-0.035em] text-foreground text-balance">
+          Achievements &amp; Milestones
+        </h2>
+        <p className="mt-3 text-[1.0625rem] leading-relaxed text-ink-muted text-pretty">
+          Curriculum level, study streaks, and earned milestone badges.
+        </p>
       </div>
 
-      {/* Grid: 4 Metric Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-border/80 bg-card/60 p-4 space-y-1">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase flex items-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-primary" /> Curriculum Tier
-          </span>
-          <div className="text-base font-bold text-foreground truncate">Level {levelInfo.level} Learner</div>
-          <span className="text-[10px] text-primary font-bold">Tier {levelInfo.level}</span>
-        </div>
+      <dl className="grid gap-px border-t border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map((stat) => (
+          <div key={stat.label} className="min-w-0 bg-surface p-5 sm:p-6">
+            <dt className="text-[0.9375rem] font-semibold text-ink-muted">{stat.label}</dt>
+            <dd className="mt-1 truncate font-display text-[1.5rem] font-extrabold tracking-[-0.03em] text-foreground">{stat.value}</dd>
+            <dd className="mt-0.5 text-[0.875rem] font-semibold text-primary">{stat.note}</dd>
+          </div>
+        ))}
+      </dl>
 
-        <div className="rounded-xl border border-border/80 bg-card/60 p-4 space-y-1">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5 text-primary" /> Total Experience
-          </span>
-          <div className="text-xl font-bold text-foreground">{totalXp.toLocaleString()} XP</div>
-          <span className="text-[10px] text-muted-foreground">Activity Record</span>
-        </div>
-
-        <div className="rounded-xl border border-border/80 bg-card/60 p-4 space-y-1">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase flex items-center gap-1.5">
-            <Flame className="w-3.5 h-3.5 text-warning" /> Current Streak
-          </span>
-          <div className="text-xl font-bold text-foreground">{currentStreak} Days</div>
-          <span className="text-[10px] text-warning font-semibold">Active Habit</span>
-        </div>
-
-        <div className="rounded-xl border border-border/80 bg-card/60 p-4 space-y-1">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase flex items-center gap-1.5">
-            <Trophy className="w-3.5 h-3.5 text-success" /> Longest Streak
-          </span>
-          <div className="text-xl font-bold text-foreground">{longestStreak} Days</div>
-          <span className="text-[10px] text-success font-semibold">Personal Record</span>
-        </div>
-      </div>
-
-      {/* Badges Grid */}
-      <div className="space-y-3 pt-2">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Earned Badges ({earnedBadges.length})
-          </h3>
-        </div>
+      <div className="border-t border-border p-6 sm:p-10">
+        <h3 className="text-[0.9375rem] font-bold text-foreground">Earned Badges ({earnedBadges.length})</h3>
 
         {earnedBadges.length === 0 ? (
-          <p className="text-xs text-muted-foreground italic py-2">
-            No public milestone badges earned yet.
-          </p>
+          <p className="mt-3 text-[1rem] text-ink-muted">No public milestone badges earned yet.</p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {earnedBadges.map((b) => (
-              <div
-                key={b.key}
-                className="p-3.5 rounded-xl border border-primary/30 bg-primary/5 text-foreground flex items-center gap-3 transition-colors"
-              >
-                <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
-                  <Award className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-xs font-bold block truncate">{b.name}</span>
-                  <span className="text-[10px] text-success font-semibold flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" /> {b.category}
-                  </span>
-                </div>
-              </div>
+              <li key={b.key} className="flex items-center gap-3 rounded-[1rem] bg-tint p-3.5">
+                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[0.75rem] bg-surface text-primary">
+                  <Award className="size-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[1rem] font-bold text-foreground">{b.name}</span>
+                  <span className="block text-[0.875rem] text-ink-muted">{b.category}</span>
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </div>
-    </div>
+    </section>
   )
 }

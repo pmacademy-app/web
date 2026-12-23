@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft, Award, Calendar, FileText, MessageSquare } from 'lucide-react'
+import { ArrowLeft, ArrowRight, MessageSquare } from 'lucide-react'
 import { getDedupedPublicPortfolioData } from '@/lib/portfolio/portfolio-db'
 import { formatCapstoneShareUrl, formatPortfolioShareUrl } from '@/lib/portfolio/portfolio'
 import { buildCapstoneJsonLd, findPublicCapstone } from '@/lib/portfolio/portfolio-capstone-page'
@@ -9,6 +9,14 @@ import { capstoneOgCardPath } from '@/lib/og/card-paths'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
 import { BRAND } from '@/lib/brand'
 import { CapstoneShare } from '@/components/portfolio/CapstoneShare'
+import { PortfolioTopBar } from '@/components/portfolio/PortfolioHero'
+import { capstoneSkillStyle } from '@/components/portfolio/FeaturedCapstoneCard'
+import { SITE_FONTS } from '@/app/site-fonts'
+import { Model, moduleModel } from '@/components/marketing/site/art'
+import { CtaCard } from '@/components/marketing/site/page-parts'
+import { ARROW_NUDGE, BUTTON_ACCENT, BUTTON_SECONDARY, EYEBROW, LINK_QUIET, PAGE_TITLE, SHADOW_PAPER } from '@/components/marketing/styles'
+import { Footer } from '@/components/layout/footer'
+import { cn } from '@/lib/utils'
 
 /**
  * One public capstone as its own shareable page (Growth R5 / B13a).
@@ -98,74 +106,103 @@ export default async function PublicCapstonePage({ params }: PageProps) {
     day: 'numeric',
   })
 
+  const pill = 'inline-flex min-h-10 items-center rounded-[0.75rem] bg-surface px-4 text-[0.9375rem] font-medium text-foreground'
+
   return (
-    <div className="min-h-screen bg-background text-foreground py-8 md:py-12 px-4">
+    <div className={cn(SITE_FONTS, 'bg-site relative min-h-[100dvh] text-foreground')}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
 
-      <article className="max-w-3xl mx-auto space-y-6">
-        <Link
-          href={`/p/${encodeURIComponent(username)}`}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-          {name}&apos;s portfolio
-        </Link>
-
-        <header className="space-y-3 border-b border-border pb-6">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-            <Award className="w-3.5 h-3.5" aria-hidden="true" />
-            Module {capstone.moduleNumber} · {capstone.moduleTitle}
-          </p>
-          <h1 className="text-2xl md:text-3xl font-bold font-serif text-foreground text-balance [overflow-wrap:anywhere]">{capstone.title}</h1>
-          <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="inline-flex items-center gap-1">
-              <FileText className="w-3.5 h-3.5" aria-hidden="true" /> {capstone.deliverableType}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" aria-hidden="true" /> {submitted}
-            </span>
-            <span>{capstone.wordCount.toLocaleString()} words</span>
-            <span>by {name}</span>
-          </p>
-          <div className="pt-1">
-            <CapstoneShare username={username} name={name} moduleSlug={capstone.moduleSlug} title={capstone.title} />
+      <main id="main-content" className="relative z-10">
+        <article>
+          <div className="relative">
+            <PortfolioTopBar address={`${BRAND.domain}/p/${username.toLowerCase()}`} />
+            <header
+              style={capstoneSkillStyle(capstone.competencyCluster)}
+              className="bg-tint rounded-b-[1.75rem] pb-8 pt-[6.5rem] sm:rounded-b-[3rem] sm:pb-12 sm:pt-32"
+            >
+              <div className="mx-auto grid max-w-[1200px] items-center gap-8 px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-14 lg:px-6">
+                <div className="min-w-0">
+                  <Link
+                    href={`/p/${encodeURIComponent(username)}`}
+                    className={cn(LINK_QUIET, 'text-tint')}
+                  >
+                    <ArrowLeft className="size-4" aria-hidden="true" />
+                    {name}&apos;s portfolio
+                  </Link>
+                  <p className={cn(EYEBROW, 'text-tint mt-3 flex items-center gap-2.5')}>
+                    <span aria-hidden="true" className="h-1.5 w-5 shrink-0 rounded-full bg-[var(--skill,var(--color-primary))]" />
+                    Module {capstone.moduleNumber} · {capstone.moduleTitle}
+                  </p>
+                  <h1 className={cn(PAGE_TITLE, 'mt-4 max-w-[22ch] [overflow-wrap:anywhere]')}>{capstone.title}</h1>
+                  <ul className="mt-6 flex flex-wrap gap-2">
+                    <li className={pill}>{capstone.deliverableType}</li>
+                    <li className={pill}>{submitted}</li>
+                    <li className={pill}>{capstone.wordCount.toLocaleString()} words</li>
+                    <li className={pill}>by {name}</li>
+                  </ul>
+                  <div className="mt-6">
+                    <CapstoneShare username={username} name={name} moduleSlug={capstone.moduleSlug} title={capstone.title} />
+                  </div>
+                </div>
+                <Model name={moduleModel(capstone.moduleNumber)} size={208} className={cn('justify-self-end max-lg:hidden', SHADOW_PAPER)} />
+              </div>
+            </header>
           </div>
-        </header>
 
-        {capstone.learningObjectives.length > 0 && (
-          <section aria-labelledby="objectives" className="rounded-2xl border border-border bg-card p-5 space-y-2">
-            <h2 id="objectives" className="text-sm font-bold font-serif text-foreground">
-              What this case study demonstrates
-            </h2>
-            <ul className="list-disc pl-5 space-y-1 text-xs text-muted-foreground leading-relaxed">
-              {capstone.learningObjectives.map((objective) => (
-                <li key={objective}>{objective}</li>
-              ))}
-            </ul>
-          </section>
-        )}
+          <div className="mx-auto max-w-[56rem] space-y-3 px-2 pt-3 sm:px-3">
+            {capstone.learningObjectives.length > 0 && (
+              <section aria-labelledby="objectives" className="rounded-[1.375rem] border border-border bg-surface p-6 sm:rounded-3xl sm:p-8">
+                <h2 id="objectives" className="font-display text-[1.375rem] font-extrabold tracking-[-0.03em] text-foreground">
+                  What this case study demonstrates
+                </h2>
+                <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[1rem] leading-relaxed text-ink-muted">
+                  {capstone.learningObjectives.map((objective) => (
+                    <li key={objective}>{objective}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-        {/* Plain text, as on the portfolio: React escapes it, nothing is rendered as HTML. */}
-        <section className="text-sm text-foreground leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">{capstone.content}</section>
+            {/* Plain text, as on the portfolio: React escapes it, nothing is rendered as HTML. */}
+            <section className="whitespace-pre-line rounded-[1.375rem] border border-border bg-surface p-6 text-[1.0625rem] leading-[1.75] text-foreground [overflow-wrap:anywhere] sm:rounded-3xl sm:p-10">
+              {capstone.content}
+            </section>
 
-        {capstone.reflection && (
-          <section aria-labelledby="reflection" className="rounded-2xl border border-border bg-card p-5 space-y-2">
-            <h2 id="reflection" className="text-sm font-bold font-serif text-foreground flex items-center gap-1.5">
-              <MessageSquare className="w-4 h-4 text-primary" aria-hidden="true" /> Reflection
-            </h2>
-            <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">
-              &ldquo;{capstone.reflection.content}&rdquo;
+            {capstone.reflection && (
+              <section aria-labelledby="reflection" className="bg-tint rounded-[1.375rem] p-6 sm:rounded-3xl sm:p-8" style={capstoneSkillStyle(capstone.competencyCluster)}>
+                <h2 id="reflection" className="flex items-center gap-2 font-display text-[1.375rem] font-extrabold tracking-[-0.03em] text-foreground">
+                  <MessageSquare className="size-5 text-primary" aria-hidden="true" /> Reflection
+                </h2>
+                <p className="mt-3 whitespace-pre-line text-[1rem] leading-relaxed text-foreground/80 [overflow-wrap:anywhere]">
+                  &ldquo;{capstone.reflection.content}&rdquo;
+                </p>
+              </section>
+            )}
+
+            <p className="px-2 pt-4 text-[0.9375rem] text-ink-muted">
+              An applied capstone from {BRAND.fullName}.{' '}
+              <Link href={`/p/${encodeURIComponent(username)}`} className="font-bold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
+                See {name}&apos;s full portfolio
+              </Link>
             </p>
-          </section>
-        )}
+          </div>
+        </article>
 
-        <footer className="border-t border-border pt-6 text-xs text-muted-foreground">
-          An applied capstone from {BRAND.fullName}.{' '}
-          <Link href={`/p/${encodeURIComponent(username)}`} className="font-bold text-primary hover:underline">
-            See {name}&apos;s full portfolio
+        <CtaCard title="Build a portfolio like this" text="90 lessons, 9 capstones. Free, permanently." headingId="capstone-cta-heading">
+          <Link href="/signup" className={BUTTON_SECONDARY}>
+            Start learning free
+            <ArrowRight aria-hidden="true" className={cn('size-4', ARROW_NUDGE)} />
           </Link>
-        </footer>
-      </article>
+          <Link href="/curriculum" className={BUTTON_ACCENT}>
+            See the curriculum
+            <ArrowRight aria-hidden="true" className={cn('size-4', ARROW_NUDGE)} />
+          </Link>
+        </CtaCard>
+      </main>
+
+      <div className="relative z-10">
+        <Footer />
+      </div>
     </div>
   )
 }

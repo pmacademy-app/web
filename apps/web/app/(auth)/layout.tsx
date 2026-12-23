@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { SITE_FONTS } from '@/app/site-fonts'
+import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = {
   title: {
@@ -13,11 +15,11 @@ export const metadata: Metadata = {
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative min-h-[100dvh] bg-background text-foreground">
+    <div className={cn(SITE_FONTS, 'relative min-h-[100dvh] bg-surface-muted text-foreground')}>
       {/* Skip link: must be the first focusable element */}
       <a
         href="#main-content"
-        className="fixed top-4 left-4 z-[100] px-4 py-2 bg-surface text-foreground text-body-sm font-medium border border-border rounded-md shadow-sm -translate-y-20 focus:translate-y-0 transition-transform duration-[120ms] focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="fixed top-4 left-4 z-[100] px-4 py-2 bg-surface text-foreground text-[0.875rem] font-medium border border-border rounded-md shadow-sm -translate-y-20 focus:translate-y-0 transition-transform duration-[120ms] focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         Skip to main content
       </a>
