@@ -1,4 +1,5 @@
 import path from 'path'
+import { PRODUCT_HUNT_BADGE_PATH, PRODUCT_HUNT_BADGE_SOURCE } from './lib/launch/product-hunt-launch'
 import { assertTurnstileBuildConfig } from './lib/security/turnstile-env'
 
 // Fail a production build that would ship a signup page with no Turnstile widget.
@@ -127,6 +128,11 @@ const nextConfig = {
   // Use absolute path to silence "turbopack.root should be absolute" warning
   turbopack: {
     root: path.resolve(process.cwd(), process.cwd().includes('apps') ? '../..' : '.'),
+  },
+
+  // Product Hunt badge in the footer, served from our own address (see product-hunt-launch.ts).
+  async rewrites() {
+    return [{ source: PRODUCT_HUNT_BADGE_PATH, destination: PRODUCT_HUNT_BADGE_SOURCE }]
   },
 
   // Security headers & static asset CORS rules
