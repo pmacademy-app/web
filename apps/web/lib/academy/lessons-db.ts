@@ -649,6 +649,15 @@ async function recordScoredQuizAttempt(
     } catch (streakErr) {
       console.warn('[lessons-db] Streak update warning:', streakErr)
     }
+    // ISSUE-23: its own step, before the hooks, so a failed notification cannot cost the badge.
+    if (isNewlyCompleted) {
+      try {
+        const { evaluateBadgesAfterLesson } = await import('../badges/evaluate-after-xp')
+        await evaluateBadgesAfterLesson(userId)
+      } catch (badgeErr) {
+        console.warn('[lessons-db] Badge evaluation warning:', badgeErr)
+      }
+    }
     await runQuizCompletionHooks(supabase, {
       userId,
       lessonId,

@@ -7,7 +7,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { unstable_cache } from 'next/cache'
-import type { Selected } from '@/lib/db'
+import { isUniqueViolation, type Selected } from '@/lib/db'
 import type { Database } from '@/lib/supabase'
 import { BADGE_DEFINITIONS, type BadgeDefinition } from '@/config/badges'
 import { countCompletedModules } from '@/lib/curriculum-registry'
@@ -47,22 +47,37 @@ export interface BadgeStatsPreloadedData {
  * Accepts optional `preloaded` progress/capstone rows so callers that already
  * fetched the same data for other sections (e.g. the Progress page) can avoid
  * duplicate queries. When omitted, behavior is identical to before.
+ *
+ * `strict` throws on a failed read instead of counting it as zero. Awarding uses it, so an outage
+ * is reported rather than mistaken for a learner with no progress; display does not, so a page
+ * still renders.
  */
 async function fetchUserStatsForBadges(
   supabase: SupabaseClient<Database>,
   userId: string,
-  preloaded?: BadgeStatsPreloadedData
+  preloaded?: BadgeStatsPreloadedData,
+  { strict = false }: { strict?: boolean } = {}
 ): Promise<UserStatsForBadges> {
+  const check = (table: string, error: { message: string } | null) => {
+    if (strict && error) throw new Error(`[badges-db] ${table} read failed: ${error.message}`, { cause: error })
+  }
+
   // 1. Fetch user record
-  const user = preloaded?.user ?? (await supabase.from('users').select('*').eq('id', userId).single()).data
+  let user = preloaded?.user
+  if (!user) {
+    const { data, error } = await supabase.from('users').select('*').eq('id', userId).single()
+    check('users', error)
+    user = data
+  }
 
   // 2. Completed lesson progress
   let progressRows = preloaded?.progressRows
   if (!progressRows) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('user_lesson_progress')
       .select('lesson_id, status, quiz_score, quiz_attempts')
       .eq('user_id', userId)
+    check('user_lesson_progress', error)
     progressRows = data || []
   }
 
@@ -84,11 +99,12 @@ async function fetchUserStatsForBadges(
   if (preloaded?.capstoneRows) {
     capstonesSubmittedCount = preloaded.capstoneRows.filter((c) => c.status === 'submitted' || c.status === 'reviewed').length
   } else {
-    const { data: capstones } = await supabase
+    const { data: capstones, error } = await supabase
       .from('capstone_submissions')
       .select('id')
       .eq('user_id', userId)
       .in('status', ['submitted', 'reviewed'])
+    check('capstone_submissions', error)
     capstonesSubmittedCount = capstones?.length ?? 0
   }
 
@@ -215,16 +231,25 @@ export async function getUserBadgesData(
   }
 }
 
+export interface AwardBadgesOptions {
+  /** Award only these badges. Every eligible badge when omitted. */
+  onlyKeys?: readonly string[]
+}
+
 /**
  * Evaluates user stats against criteria and awards new eligible badges idempotently.
  * Returns newly awarded badge definitions for toast notifications.
+ *
+ * Throws when the learner's stats cannot be read, or when an earned badge could not be saved
+ * (after trying the others), so the caller can report it. A later evaluation catches up.
  */
 export async function evaluateAndAwardBadges(
   supabase: SupabaseClient<Database>,
-  userId: string
+  userId: string,
+  { onlyKeys }: AwardBadgesOptions = {}
 ): Promise<BadgeDefinition[]> {
   const [stats, dbBadges, { data: userBadges }] = await Promise.all([
-    fetchUserStatsForBadges(supabase, userId),
+    fetchUserStatsForBadges(supabase, userId, undefined, { strict: true }),
     getBadgeCatalog(supabase),
     supabase.from('user_badges').select('badge_id').eq('user_id', userId),
   ])
@@ -245,16 +270,22 @@ export async function evaluateAndAwardBadges(
   }
 
   // Evaluate newly eligible badges
-  const newlyEligible = evaluateEligibleBadges(stats, earnedKeys)
+  const newlyEligible = evaluateEligibleBadges(stats, earnedKeys).filter(
+    (badge) => !onlyKeys || onlyKeys.includes(badge.key)
+  )
   if (newlyEligible.length === 0) {
     return []
   }
 
   const newlyAwarded: BadgeDefinition[] = []
+  const failures: string[] = []
 
   for (const badgeDef of newlyEligible) {
     const badgeId = keyToIdMap.get(badgeDef.key)
-    if (!badgeId) continue
+    if (!badgeId) {
+      failures.push(`${badgeDef.key} (not in the badge catalog)`)
+      continue
+    }
 
     const { error: insertErr } = await supabase.from('user_badges').insert({
       user_id: userId,
@@ -262,7 +293,10 @@ export async function evaluateAndAwardBadges(
       earned_at: new Date().toISOString(),
     })
 
-    if (!insertErr) {
+    if (insertErr) {
+      // A unique violation means a concurrent evaluation saved it first (and announces it).
+      if (!isUniqueViolation(insertErr)) failures.push(`${badgeDef.key} (${insertErr.message})`)
+    } else {
       newlyAwarded.push(badgeDef)
       try {
         initializeNotificationConnectors()
@@ -290,6 +324,10 @@ export async function evaluateAndAwardBadges(
         console.warn('[badges-db] Non-fatal notification dispatch warning:', dispatchErr)
       }
     }
+  }
+
+  if (failures.length > 0) {
+    throw new Error(`[badges-db] Earned badges could not be saved: ${failures.join(', ')}`)
   }
 
   return newlyAwarded
