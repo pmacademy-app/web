@@ -41,6 +41,7 @@ vi.mock('@/lib/monitoring/logger', () => ({ logSystemError: mocks.logSystemError
 
 import { BADGE_DEFINITIONS } from '@/config/badges'
 import { recordQuizAttemptAction } from '@/lib/academy/lessons-db'
+import { resetProgress } from '@/lib/settings/settings-service'
 
 const USER = 'user-1'
 const LESSON = 'les_04ix6b'
@@ -155,6 +156,19 @@ describe('First Step badge on lesson completion (ISSUE-23)', () => {
 
     expect(heldBadgeIds(db)).not.toContain(badgeId('portfolio_published'))
     expect(badgeEvents()).toHaveLength(1)
+  })
+
+  it('a full progress reset takes it away, and the next completed lesson earns it again', async () => {
+    const db = seedDb()
+    await completeLesson(db)
+
+    await resetProgress(db as unknown as SupabaseClient<Database>, USER)
+    expect(heldBadgeIds(db)).toEqual([])
+
+    await completeLesson(db)
+    expect(heldBadgeIds(db)).toEqual([badgeId('first_lesson')])
+    // Same event id both times: it is the idempotency key, so the learner is emailed once.
+    expect(new Set(badgeEvents().map((event) => event.id))).toEqual(new Set([`badge-${USER}-first_lesson`]))
   })
 
   it('does not award it when the quiz attempt leaves the lesson unfinished', async () => {
