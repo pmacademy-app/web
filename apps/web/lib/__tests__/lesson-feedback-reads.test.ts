@@ -39,6 +39,12 @@ it('counts every rating of a lesson, also past 1,000', async () => {
   expect((await getAllLessonsQualityMetrics(client())).get('les-1')).toMatchObject({ totalFeedback: 1_500, flaggedIssuesCount: 500 })
 })
 
+it('reads only the lessons it is asked for', async () => {
+  db.tables.user_feedback = ['les-1', 'les-2', 'les-3'].map((lesson_id, index) => ({ ...rating(index + 1, 4), lesson_id }))
+  const metrics = await getAllLessonsQualityMetrics(client(), ['les-1', 'les-3'])
+  expect([...metrics.keys()].sort()).toEqual(['les-1', 'les-3'])
+})
+
 describe('a failed read is an error, not an empty answer', () => {
   beforeEach(() => db.fail('user_feedback', 'select'))
 

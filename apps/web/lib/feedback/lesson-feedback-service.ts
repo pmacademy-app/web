@@ -306,21 +306,22 @@ export async function getLessonQualityMetrics(
 }
 
 /**
- * Fetches all lesson quality metrics mapped by lesson_id for Admin Curriculum workspace.
+ * Fetches lesson quality metrics mapped by lesson_id for Admin Curriculum workspace: those of
+ * `lessonIds` (one module's lessons at most, the list goes in the URL), or of every lesson.
  * Throws when they cannot be read.
  */
 export async function getAllLessonsQualityMetrics(
-  supabase: SupabaseClient<Database>
+  supabase: SupabaseClient<Database>,
+  lessonIds?: string[]
 ): Promise<Map<string, LessonQualityMetrics>> {
   type LessonRatingRow = RatingRow & { lesson_id: string }
-  const rows = await fetchAllRows<LessonRatingRow>((from, to) =>
-    (supabase.from('user_feedback') as unknown as DBChain)
+  const rows = await fetchAllRows<LessonRatingRow>((from, to) => {
+    const ratings = (supabase.from('user_feedback') as unknown as DBChain)
       .select('lesson_id, rating, tags')
       .eq('type', 'lesson_rating')
-      .not('lesson_id', 'is', null)
-      .order('id')
-      .range(from, to) as unknown as PromiseLike<PageResult<LessonRatingRow>>
-  )
+    const wanted = lessonIds ? ratings.in('lesson_id', lessonIds) : ratings.not('lesson_id', 'is', null)
+    return wanted.order('id').range(from, to) as unknown as PromiseLike<PageResult<LessonRatingRow>>
+  })
 
   const byLesson = new Map<string, LessonRatingRow[]>()
   for (const row of rows) {
