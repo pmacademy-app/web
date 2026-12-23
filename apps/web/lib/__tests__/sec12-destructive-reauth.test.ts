@@ -1,3 +1,4 @@
+import { RouteError } from '@/lib/api/with-route'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 import { verifyDestructiveReauth } from '@/lib/settings/destructive-reauth'
@@ -8,6 +9,12 @@ const mockEvaluatePersistentRateLimit = vi.fn()
 vi.mock('@/lib/rate-limit', () => ({
   evaluatePersistentRateLimit: (...args: unknown[]) => mockEvaluatePersistentRateLimit(...args),
   evaluateInMemoryRateLimit: vi.fn(() => ({ success: true, remaining: 5, resetInMs: 60_000 })),
+}))
+
+const mockRevalidatePublicPortfolio = vi.hoisted(() => vi.fn(async () => undefined))
+vi.mock('@/lib/portfolio/portfolio-revalidate', () => ({
+  revalidatePublicPortfolio: vi.fn(),
+  revalidatePublicPortfolioForUser: mockRevalidatePublicPortfolio,
 }))
 
 vi.mock('@/lib/settings/settings-service', () => ({
@@ -297,6 +304,26 @@ describe('SEC-12 Destructive Re-Authentication & Rate Limiting', () => {
         'usr_destruct_123',
         'foundations'
       )
+    })
+
+    it('reset/progress refreshes the public pages, also when it stopped partway', async () => {
+      const { POST: resetProgressPOST } = await import('@/app/api/settings/reset/progress/route')
+      const post = () =>
+        resetProgressPOST(
+          new NextRequest('https://prodily.app/api/settings/reset/progress', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ module_slug: 'foundations', currentPassword: 'validPassword123' }),
+          })
+        )
+
+      expect((await post()).status).toBe(200)
+      expect(mockRevalidatePublicPortfolio).toHaveBeenCalledWith(expect.anything(), 'usr_destruct_123')
+
+      mockRevalidatePublicPortfolio.mockClear()
+      vi.mocked(settingsService.resetProgress).mockRejectedValueOnce(new RouteError(503, 'STOPPED', 'Stopped partway.'))
+      expect((await post()).status).toBe(503)
+      expect(mockRevalidatePublicPortfolio).toHaveBeenCalledTimes(1)
     })
 
     it('reset/xp route enforces re-auth and returns new total_xp', async () => {
