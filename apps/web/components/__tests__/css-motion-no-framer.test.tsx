@@ -102,9 +102,11 @@ function render(node: React.ReactNode) {
   })
 }
 
+const HEADER = { title: 't', eyebrow: 'e', lead: 'l' }
+
 describe('FAQ accordion (CSS grid-rows collapse)', () => {
   it('keeps the button/region wiring and toggles aria-expanded', () => {
-    render(<FAQExplorer />)
+    render(<FAQExplorer header={HEADER} />)
     const buttons = container.querySelectorAll<HTMLButtonElement>('button[aria-controls^="faq-answer-"]')
     expect(buttons.length).toBe(FAQ_ITEMS.length)
 
@@ -152,7 +154,7 @@ const FRAMEWORK: FrameworkItem = {
 describe('frameworks reveal (visible at rest)', () => {
   it('leaves cards visible when there is no IntersectionObserver', () => {
     vi.stubGlobal('IntersectionObserver', undefined)
-    render(<FrameworksExplorer frameworks={[FRAMEWORK]} />)
+    render(<FrameworksExplorer frameworks={[FRAMEWORK]} header={HEADER} />)
     const card = container.querySelector('#accountability-triangle')!
     expect(card.hasAttribute('data-reveal')).toBe(false)
     expect(card.textContent).toContain('The Accountability Triangle')
@@ -172,7 +174,7 @@ describe('frameworks reveal (visible at rest)', () => {
       }
     }
     vi.stubGlobal('IntersectionObserver', FakeObserver)
-    render(<FrameworksExplorer frameworks={[FRAMEWORK]} />)
+    render(<FrameworksExplorer frameworks={[FRAMEWORK]} header={HEADER} />)
     const card = container.querySelector('#accountability-triangle')!
     // jsdom lays everything out at 0x0, i.e. not intersecting the viewport.
     expect(card.getAttribute('data-reveal')).toBe('pending')

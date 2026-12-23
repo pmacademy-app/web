@@ -12,6 +12,7 @@ import {
   BUTTON_ACCENT,
   BUTTON_SECONDARY,
   CARD_TITLE,
+  CONTAINER,
   LINK_TEXT,
   SECTION_GAP,
   SECTION_LEAD,
@@ -89,7 +90,7 @@ const PROCESS = [
   },
 ] as const
 
-const BLOCK = cn(SECTION_GAP, 'mx-auto w-full max-w-[1200px] px-5 lg:px-6')
+const BLOCK = cn(SECTION_GAP, CONTAINER)
 
 export default function AboutPage() {
   const aboutSchema = getAboutPageSchema()

@@ -183,9 +183,6 @@
   --shadow-md:           var(--shadow-md);
   --shadow-glow-primary: var(--shadow-glow-primary);
   --shadow-glow-accent:  var(--shadow-glow-accent);
-  /* Marketing depth (homepage round 2): primary-tinted, defined per mode below */
-  --shadow-tinted:       var(--shadow-tinted);
-  --shadow-tinted-lg:    var(--shadow-tinted-lg);
 
   /* Typography Scale (Sprint 1 §5) */
   --text-display-xl: 3.5rem;    /* 56px */
@@ -540,17 +537,6 @@ body {
   }
 }
 
-/* Tinted elevation: soft green-tinted layers, never black. */
-:root {
-  --shadow-tinted:
-    0 1px 2px color-mix(in oklch, var(--color-primary) 8%, transparent),
-    0 10px 28px -12px color-mix(in oklch, var(--color-primary) 18%, transparent);
-  --shadow-tinted-lg:
-    0 1px 2px color-mix(in oklch, var(--color-primary) 8%, transparent),
-    0 16px 40px -16px color-mix(in oklch, var(--color-primary) 20%, transparent),
-    0 40px 80px -32px color-mix(in oklch, var(--color-primary) 22%, transparent);
-}
-
 /* ─── Public website ─────────────────────────────────────────────────────────
    Everything here is scoped to pages that carry SITE_FONTS (app/site-fonts.ts):
    marketing, sign-in, public portfolio and certificate check. The signed-in app
@@ -560,6 +546,8 @@ body {
 /* Re-points font-sans (and the bold aliases built on it) at the website face. */
 .site-root {
   --font-inter: var(--font-site-text);
+  /* Deep brand green behind white text. */
+  --site-deep: color-mix(in srgb, var(--color-primary) 82%, var(--color-foreground));
   font-family: var(--font-site-text), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 

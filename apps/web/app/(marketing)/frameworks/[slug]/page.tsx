@@ -20,6 +20,7 @@ import {
   CARD,
   CARD_INTERACTIVE,
   CARD_TITLE,
+  CONTAINER,
   EYEBROW,
   LINK_QUIET,
   LINK_TEXT,
@@ -191,7 +192,7 @@ export default async function FrameworkDetailPage({ params }: PageProps) {
       </div>
 
       {/* Related lessons */}
-      <section aria-labelledby="related-lessons-heading" className={cn(SECTION_GAP, 'mx-auto w-full max-w-[1200px] px-5 lg:px-6')}>
+      <section aria-labelledby="related-lessons-heading" className={cn(SECTION_GAP, CONTAINER)}>
         <h2 id="related-lessons-heading" className={SECTION_TITLE}>
           Taught in the curriculum
         </h2>

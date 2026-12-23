@@ -39,6 +39,7 @@ export function FeaturedCapstoneCard({ capstone, username }: FeaturedCapstoneCar
     month: 'short',
     day: 'numeric',
     year: 'numeric',
+    timeZone: 'UTC',
   })
   const readTimeMinutes = Math.max(1, Math.ceil(capstone.wordCount / 200))
 

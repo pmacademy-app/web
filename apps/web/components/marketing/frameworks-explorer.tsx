@@ -2,18 +2,19 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Search, X } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
 import { Model, moduleModel } from '@/components/marketing/site/art'
 import { PageHeader } from '@/components/marketing/site/page-parts'
+import { SearchField } from '@/components/marketing/site/search-field'
 import {
   ARROW_NUDGE,
   BOX_WRAP,
+  BUTTON_PRIMARY,
   CARD,
   CARD_INTERACTIVE,
   CARD_TITLE,
-  FIELD,
+  CONTAINER,
   LINK_QUIET,
   SECTION_GAP,
   SECTION_LEAD,
@@ -28,8 +29,8 @@ import { cn } from '@/lib/utils'
 
 interface FrameworksExplorerProps {
   frameworks: FrameworkItem[]
-  /** When given, the explorer draws the page header too, so the search field can sit in it. */
-  header?: { title: string; eyebrow: string; lead: string }
+  /** Drawn here so the search field can sit in it. */
+  header: { title: string; eyebrow: string; lead: string }
 }
 
 /** Skill colour of a module: its first competency cluster. */
@@ -83,33 +84,9 @@ export function FrameworksExplorer({ frameworks, header }: FrameworksExplorerPro
 
   return (
     <>
-      {header ? (
-        <PageHeader eyebrow={header.eyebrow} title={header.title} lead={header.lead} model="model-nodes" skill="discovery">
-          <div className="relative max-w-[28rem]">
-            <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search frameworks"
-              placeholder="Search frameworks"
-              className={cn(FIELD, 'border-border pl-11 pr-11')}
-            />
-            {searching ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setQuery('')}
-                aria-label="Clear search"
-                className="absolute right-1 top-1/2 size-11 -translate-y-1/2 rounded-full text-ink-muted"
-              >
-                <X size={16} aria-hidden="true" />
-              </Button>
-            ) : null}
-          </div>
-        </PageHeader>
-      ) : null}
+      <PageHeader eyebrow={header.eyebrow} title={header.title} lead={header.lead} model="model-nodes" skill="discovery">
+        <SearchField label="Search frameworks" value={query} onChange={setQuery} />
+      </PageHeader>
 
       {featured ? (
         <section aria-label="Featured framework" className={cn(BOX_WRAP, 'mt-2 sm:mt-3')}>
@@ -133,7 +110,7 @@ export function FrameworksExplorer({ frameworks, header }: FrameworksExplorerPro
               <p className="max-w-[48ch] text-[1rem] leading-relaxed text-ink-muted text-pretty">{featured.keyTakeaway}</p>
               <Link
                 href={`/lessons/${featured.lessonSlug}`}
-                className="group inline-flex min-h-[3.125rem] items-center gap-2 rounded-[0.875rem] bg-foreground px-5 text-[1rem] font-bold text-background transition-colors duration-200 hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted"
+                className={BUTTON_PRIMARY}
               >
                 Open the lesson
                 <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
@@ -151,7 +128,7 @@ export function FrameworksExplorer({ frameworks, header }: FrameworksExplorerPro
       ) : null}
 
       {list.length > 0 || searching ? (
-        <section aria-labelledby="frameworks-list-heading" className={cn(SECTION_GAP, 'mx-auto w-full max-w-[1200px] px-5 lg:px-6')}>
+        <section aria-labelledby="frameworks-list-heading" className={cn(SECTION_GAP, CONTAINER)}>
           <div className="flex flex-wrap items-end justify-between gap-x-14 gap-y-4">
             <h2 id="frameworks-list-heading" className={cn(SECTION_TITLE, 'max-w-[16ch]')}>
               Tools to reason with, not tips to memorize

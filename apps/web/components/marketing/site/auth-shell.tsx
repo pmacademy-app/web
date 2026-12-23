@@ -14,7 +14,7 @@ import { Landscape } from '@/components/marketing/site/art'
 import { BRAND } from '@/lib/brand'
 
 /** Deep brand green behind white text. */
-const DEEP = 'color-mix(in srgb, var(--color-primary) 82%, var(--color-foreground))'
+const DEEP = 'var(--site-deep)'
 
 export interface AuthShellCard {
   title: string

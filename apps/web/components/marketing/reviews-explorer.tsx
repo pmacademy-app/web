@@ -5,7 +5,7 @@ import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { cn } from '@/lib/utils'
 import { MessageSquarePlus } from 'lucide-react'
 import { Model } from '@/components/marketing/site/art'
-import { BOX, BOX_HEAD, BOX_WRAP, CELL, CELL_GRID, EYEBROW, SECTION_TITLE, skillAccent } from '@/components/marketing/styles'
+import { BOX, BOX_HEAD, BOX_WRAP, BUTTON_PRIMARY, CELL, CELL_GRID, EYEBROW, SECTION_TITLE, skillAccent } from '@/components/marketing/styles'
 import { ContextualFeedbackModal } from '@/components/feedback/ContextualFeedbackModal'
 import { apiGet } from '@/lib/api/client'
 
@@ -51,7 +51,7 @@ export function ReviewsExplorer({ initialReviews }: ReviewsExplorerProps) {
     <button
       type="button"
       onClick={() => setModalOpen(true)}
-      className="group inline-flex min-h-[3.125rem] cursor-pointer items-center justify-center gap-2 rounded-[0.875rem] bg-foreground px-5 text-[1rem] font-bold whitespace-nowrap text-background transition-[background-color,translate,scale] duration-200 ease-out hover:-translate-y-0.5 hover:bg-foreground/90 active:translate-y-0 active:scale-[0.98] motion-reduce:transition-colors motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className={BUTTON_PRIMARY}
     >
       <MessageSquarePlus size={17} aria-hidden="true" />
       <span>Write a Review</span>

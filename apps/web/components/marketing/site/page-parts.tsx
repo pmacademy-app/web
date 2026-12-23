@@ -13,12 +13,7 @@ import type { ReactNode } from 'react'
 import { Landscape, Model, type LandscapeName, type ModelName } from '@/components/marketing/site/art'
 import { EYEBROW, PAGE_TITLE, SECTION_GAP, SECTION_TITLE, SHADOW_PAPER, skillAccent } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
-
-/** Skill colour used for tints and eyebrows: strategy, discovery, design, growth... */
-type Skill = 'strategy' | 'discovery' | 'design' | 'execution' | 'growth' | 'leadership' | 'technical'
-
-/** Deep brand green behind white text. */
-const DEEP = 'bg-[color-mix(in_srgb,var(--color-primary)_82%,var(--color-foreground))]'
+import type { SkillCluster } from '@/types'
 
 /** Eyebrow with a short bar in the skill colour. */
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
@@ -38,7 +33,7 @@ interface PageHeaderProps {
   lead?: ReactNode
   /** Small clay model at the right edge. */
   model?: ModelName
-  skill?: Skill
+  skill?: SkillCluster
   /** Breadcrumb or back link above the eyebrow. */
   above?: ReactNode
   /** Search field, buttons or meta line under the lead. */
@@ -79,14 +74,14 @@ interface LandscapeHeaderProps {
 
 export function LandscapeHeader({ title, lead, landscape, position, children }: LandscapeHeaderProps) {
   return (
-    <header className={cn(DEEP, 'relative isolate flex flex-col justify-end overflow-hidden pt-72 sm:min-h-[42rem] sm:pt-80 lg:min-h-[44rem]')}>
+    <header className="bg-[var(--site-deep)] relative isolate flex flex-col justify-end overflow-hidden pt-72 sm:min-h-[42rem] sm:pt-80 lg:min-h-[44rem]">
       <div className="absolute inset-x-0 top-0 -z-10 h-80 [mask-image:linear-gradient(to_bottom,black_55%,transparent)] sm:h-[74%] lg:h-[88%] sm:[mask-image:linear-gradient(to_bottom,black_38%,transparent)]">
         <Landscape name={landscape} preload className={position} />
       </div>
       {/* Dark green rises from the bottom, so the white text always sits on a solid tone. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 max-sm:hidden bg-[linear-gradient(to_top,color-mix(in_srgb,var(--color-primary)_82%,var(--color-foreground))_34%,transparent_78%)]"
+        className="absolute inset-0 -z-10 max-sm:hidden bg-[linear-gradient(to_top,var(--site-deep)_34%,transparent_78%)]"
       />
       <div className="mx-auto grid w-full max-w-[1200px] gap-7 px-5 pb-14 sm:pb-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-14 lg:px-6">
         <h1 className={cn(PAGE_TITLE, 'text-surface')}>{title}</h1>
@@ -110,7 +105,7 @@ interface CtaCardProps {
 export function CtaCard({ title, text, children, headingId = 'page-cta-heading' }: CtaCardProps) {
   return (
     <section aria-labelledby={headingId} className={cn(SECTION_GAP, 'mx-auto max-w-[1424px] px-2 sm:px-3')}>
-      <div className={cn(DEEP, 'grid overflow-hidden rounded-[1.75rem] p-2 text-surface sm:rounded-[2.5rem] sm:p-3 lg:grid-cols-2')}>
+      <div className="bg-[var(--site-deep)] grid overflow-hidden rounded-[1.75rem] p-2 text-surface sm:rounded-[2.5rem] sm:p-3 lg:grid-cols-2">
         <div className="flex flex-col justify-between gap-9 p-5 pt-7 sm:p-9 lg:p-12">
           <div>
             <h2 id={headingId} className={cn(SECTION_TITLE, 'max-w-[16ch] text-surface')}>

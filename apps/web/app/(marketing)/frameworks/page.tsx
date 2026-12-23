@@ -5,6 +5,7 @@ import {
   ARROW_NUDGE,
   BUTTON_ACCENT,
   BUTTON_SECONDARY,
+  CONTAINER,
   LINK_TEXT,
   SECTION_GAP,
   SECTION_LEAD,
@@ -94,7 +95,7 @@ export default function FrameworksPage() {
       />
 
       {/* Credits for the established frameworks the lessons build on. */}
-      <section aria-labelledby="framework-sources-heading" className={cn(SECTION_GAP, 'mx-auto w-full max-w-[1200px] px-5 lg:px-6')}>
+      <section aria-labelledby="framework-sources-heading" className={cn(SECTION_GAP, CONTAINER)}>
         <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
           <div>
             <h2 id="framework-sources-heading" className={cn(SECTION_TITLE, 'max-w-[12ch]')}>

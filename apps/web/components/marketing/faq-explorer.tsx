@@ -1,21 +1,22 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Plus, Search, X } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import { PageHeader } from '@/components/marketing/site/page-parts'
-import { BOX_WRAP, FIELD, SECTION_GAP, skillAccent } from '@/components/marketing/styles'
+import { SearchField } from '@/components/marketing/site/search-field'
+import { BOX_WRAP, BUTTON_PRIMARY, skillAccent } from '@/components/marketing/styles'
 import { FAQ_ITEMS } from '@/config/content'
 import { trackFAQExpand } from '@/lib/analytics'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { cn } from '@/lib/utils'
 
 interface FAQExplorerProps {
-  /** When given, the explorer draws the page header too, so the search field can sit in it. */
-  header?: { title: string; eyebrow: string; lead: string }
+  /** Drawn here so the search field can sit in it. */
+  header: { title: string; eyebrow: string; lead: string }
 }
 
-export function FAQExplorer({ header }: FAQExplorerProps = {}) {
+export function FAQExplorer({ header }: FAQExplorerProps) {
   const prefersReducedMotion = useReducedMotion()
   const [openIndex, setOpenIndex] = useState<number | null>(0)
   const [searchQuery, setSearchQuery] = useState('')
@@ -49,33 +50,11 @@ export function FAQExplorer({ header }: FAQExplorerProps = {}) {
 
   return (
     <>
-      {header ? (
-        <PageHeader eyebrow={header.eyebrow} title={header.title} lead={header.lead} model="model-question" skill="discovery">
-          <div className="relative max-w-[28rem]">
-            <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Search questions"
-              placeholder="Search questions"
-              className={cn(FIELD, 'border-border pl-11 pr-11')}
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
-                className="absolute right-1 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        </PageHeader>
-      ) : null}
+      <PageHeader eyebrow={header.eyebrow} title={header.title} lead={header.lead} model="model-question" skill="discovery">
+        <SearchField label="Search questions" value={searchQuery} onChange={setSearchQuery} />
+      </PageHeader>
 
-      <div className={cn(BOX_WRAP, header ? 'mt-2 sm:mt-3' : SECTION_GAP)}>
+      <div className={cn(BOX_WRAP, 'mt-2 sm:mt-3')}>
         <div className="rounded-[1.75rem] border border-border bg-surface-muted p-2 sm:rounded-[2.5rem] sm:p-8 lg:p-12">
           {filteredItems.length === 0 ? (
             <div className="mx-auto max-w-[47.5rem] rounded-[1.75rem] bg-surface p-8 text-center sm:p-12">
@@ -84,7 +63,7 @@ export function FAQExplorer({ header }: FAQExplorerProps = {}) {
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="mt-6 inline-flex min-h-11 items-center rounded-[0.875rem] bg-foreground px-5 text-[1rem] font-bold text-background transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                className={cn(BUTTON_PRIMARY, 'mt-6')}
               >
                 Reset search
               </button>

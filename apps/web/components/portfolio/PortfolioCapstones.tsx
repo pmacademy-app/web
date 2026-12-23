@@ -65,10 +65,11 @@ export function PortfolioCapstones({ capstones, username, featuredId = null }: P
       <ul className="mt-6 grid gap-3 sm:mt-8 md:grid-cols-2 lg:grid-cols-3">
         {others.map((cap) => {
           const isCopied = copiedId === cap.id
-          const formattedDate = new Date(cap.submittedAt).toLocaleDateString(undefined, {
+          const formattedDate = new Date(cap.submittedAt).toLocaleDateString('en-US', {
             year: 'numeric',
             month: 'short',
             day: 'numeric',
+            timeZone: 'UTC',
           })
           const readTimeMinutes = Math.max(1, Math.ceil(cap.wordCount / 200))
 

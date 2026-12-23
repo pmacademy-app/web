@@ -80,7 +80,7 @@ export const CARD_INTERACTIVE = `
 `
 
 const BUTTON_BASE = `
-  group inline-flex min-h-[3.125rem] items-center justify-center gap-2 rounded-[0.875rem] px-5
+  group inline-flex min-h-[3.125rem] cursor-pointer items-center justify-center gap-2 rounded-[0.875rem] px-5
   text-[1rem] font-bold whitespace-nowrap
   transition-[background-color,border-color,translate,scale] duration-200 ease-out-quint
   hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]
