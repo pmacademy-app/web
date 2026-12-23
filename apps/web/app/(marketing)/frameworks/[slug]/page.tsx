@@ -8,7 +8,26 @@ import {
   getFrameworkBySlug,
   getAllFrameworkSlugs,
 } from '@/config/frameworks'
-import { ArrowLeft, ArrowUpRight, BookOpen, CheckCircle2, ChevronRight, ExternalLink } from 'lucide-react'
+import { ArrowRight, ChevronRight, ExternalLink } from 'lucide-react'
+import { Model, moduleModel } from '@/components/marketing/site/art'
+import { CtaCard, PageHeader } from '@/components/marketing/site/page-parts'
+import {
+  ARROW_NUDGE,
+  BOX,
+  BOX_WRAP,
+  BUTTON_ACCENT,
+  BUTTON_SECONDARY,
+  CARD,
+  CARD_INTERACTIVE,
+  CARD_TITLE,
+  EYEBROW,
+  LINK_QUIET,
+  LINK_TEXT,
+  SECTION_GAP,
+  SECTION_TITLE,
+} from '@/components/marketing/styles'
+import { SignupLink } from '@/hooks/use-session-cta'
+import { cn } from '@/lib/utils'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 
@@ -75,191 +94,143 @@ export default async function FrameworkDetailPage({ params }: PageProps) {
     { name: framework.title, url: `${siteUrl}/frameworks/${framework.slug}` },
   ])
 
+  const crumb = 'inline-flex min-h-11 items-center rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+
   return (
-    <div className="min-h-screen bg-transparent">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
+    <div className="pb-16 sm:pb-24">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
+
+      <PageHeader
+        skill="discovery"
+        model="model-nodes"
+        eyebrow="Product management framework"
+        title={framework.title}
+        lead={framework.summary}
+        above={
+          <nav aria-label="Breadcrumb" className="text-[0.9375rem] font-semibold text-ink-muted">
+            <ol className="flex flex-wrap items-center gap-x-1">
+              <li>
+                <Link href="/" className={crumb}>
+                  Home
+                </Link>
+              </li>
+              <li aria-hidden="true">
+                <ChevronRight size={14} />
+              </li>
+              <li>
+                <Link href="/frameworks" className={crumb}>
+                  Frameworks
+                </Link>
+              </li>
+              <li aria-hidden="true">
+                <ChevronRight size={14} />
+              </li>
+              <li aria-current="page" className="min-h-11 content-center text-foreground">
+                {framework.title}
+              </li>
+            </ol>
+          </nav>
+        }
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
-      />
 
-      <div className="container mx-auto px-5 lg:px-8 pt-24 pb-20 lg:pt-32 lg:pb-28 max-w-4xl space-y-12">
-        {/* Breadcrumb Navigation */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-mono text-ink-muted">
-          <Link href="/" className="hover:text-primary transition-colors">
-            Home
-          </Link>
-          <ChevronRight size={12} aria-hidden="true" />
-          <Link href="/frameworks" className="hover:text-primary transition-colors">
-            Frameworks
-          </Link>
-          <ChevronRight size={12} aria-hidden="true" />
-          <span className="text-foreground font-medium truncate" aria-current="page">
-            {framework.title}
-          </span>
-        </nav>
-
-        {/* Back Link */}
-        <div>
-          <Link
-            href="/frameworks"
-            className="inline-flex items-center gap-1.5 text-xs font-mono text-ink-muted hover:text-primary transition-colors"
-          >
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>All Mental Models &amp; Frameworks</span>
-          </Link>
-        </div>
-
-        {/* Header */}
-        <header className="space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium bg-muted text-primary border border-border">
-            <span>PRODUCT MANAGEMENT FRAMEWORK</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-foreground tracking-[-0.03em] leading-tight">
-            {framework.title}
-          </h1>
-
-          <p className="text-base sm:text-lg text-ink-muted leading-relaxed">
-            {framework.summary}
-          </p>
-        </header>
-
-        {/* Source Attribution Box */}
+      <div className={cn(BOX_WRAP, 'mt-2 space-y-3 sm:mt-3')}>
+        {/* Source attribution */}
         <section
           aria-labelledby="source-attribution-heading"
-          className="p-5 sm:p-6 rounded-xl border border-border bg-surface/60 space-y-3"
+          className="grid gap-4 rounded-[1.375rem] border border-border bg-surface-muted p-6 sm:rounded-3xl sm:p-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14 lg:p-12"
         >
-          <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-primary">
-            <BookOpen size={14} aria-hidden="true" />
-            <h2 id="source-attribution-heading">Source Attribution &amp; Origin</h2>
-          </div>
-
-          <p className="text-sm text-ink-muted leading-relaxed">
-            <strong className="text-foreground font-medium">{framework.citation.author}</strong> ({framework.citation.year || 'Origins'}).{' '}
-            <span className="italic">{framework.citation.source}</span>.
-          </p>
-
-          <p className="text-xs text-ink-muted leading-relaxed">
-            Prodily teaches and adapts this model in our product management curriculum. We did not invent it, and we credit the original authors and practitioners for their contribution to the product discipline.
-          </p>
-
-          {framework.citation.url && (
-            <div className="pt-1">
-              <a
-                href={framework.citation.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-mono text-primary hover:underline"
-              >
-                <span>Read original publication</span>
-                <ExternalLink size={12} aria-hidden="true" />
-              </a>
-            </div>
-          )}
-        </section>
-
-        {/* When to Use */}
-        <section aria-labelledby="when-to-use-heading" className="space-y-3">
-          <h2 id="when-to-use-heading" className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight">
-            When to Use
+          <h2 id="source-attribution-heading" className={cn(SECTION_TITLE, 'max-w-[12ch]')}>
+            Source and origin
           </h2>
-          <div className="p-5 rounded-xl border border-border bg-surface/40">
-            <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
-              {framework.whenToUse}
+          <div className="space-y-4">
+            <p className="font-display text-[1.375rem] font-bold leading-snug tracking-[-0.025em] text-foreground">
+              {framework.citation.author} ({framework.citation.year || 'Origins'}). <span className="italic">{framework.citation.source}</span>.
             </p>
+            <p className="max-w-[56ch] text-[1rem] leading-relaxed text-ink-muted">
+              Prodily teaches and adapts this model in our product management curriculum. We did not invent it, and we credit the original
+              authors and practitioners for their contribution to the product discipline.
+            </p>
+            {framework.citation.url && (
+              <a href={framework.citation.url} target="_blank" rel="noopener noreferrer" className={cn(LINK_QUIET, 'text-primary')}>
+                Read original publication
+                <ExternalLink size={14} aria-hidden="true" />
+              </a>
+            )}
           </div>
         </section>
 
-        {/* Worked Mini-Example */}
-        <section aria-labelledby="worked-example-heading" className="space-y-4">
-          <h2 id="worked-example-heading" className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight">
-            Worked Mini-Example
+        {/* When to use */}
+        <section aria-labelledby="when-to-use-heading" className={cn(BOX, 'grid gap-4 p-6 sm:p-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14 lg:p-12')}>
+          <h2 id="when-to-use-heading" className={cn(SECTION_TITLE, 'max-w-[12ch]')}>
+            When to use it
           </h2>
-
-          <div className="p-6 rounded-xl border border-border bg-surface space-y-5">
-            <div className="space-y-1.5">
-              <span className="text-xs font-mono uppercase tracking-wider text-primary font-semibold">
-                Scenario
-              </span>
-              <p className="text-sm text-foreground leading-relaxed">
-                {framework.workedExample.scenario}
-              </p>
-            </div>
-
-            <div className="space-y-1.5 border-t border-border/50 pt-4">
-              <span className="text-xs font-mono uppercase tracking-wider text-primary font-semibold">
-                Application
-              </span>
-              <p className="text-sm text-ink-muted leading-relaxed">
-                {framework.workedExample.application}
-              </p>
-            </div>
-
-            <div className="space-y-1.5 border-t border-border/50 pt-4">
-              <span className="text-xs font-mono uppercase tracking-wider text-primary font-semibold flex items-center gap-1.5">
-                <CheckCircle2 size={13} className="text-success" aria-hidden="true" />
-                <span>Outcome</span>
-              </span>
-              <p className="text-sm text-foreground font-medium leading-relaxed">
-                {framework.workedExample.outcome}
-              </p>
-            </div>
-          </div>
+          <p className="max-w-[60ch] text-[1.125rem] leading-relaxed text-ink-muted text-pretty">{framework.whenToUse}</p>
         </section>
 
-        {/* Related Lessons */}
-        <section aria-labelledby="related-lessons-heading" className="space-y-4">
-          <h2 id="related-lessons-heading" className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight">
-            Taught in Prodily Curriculum
+        {/* Worked example */}
+        <section aria-labelledby="worked-example-heading" className={BOX}>
+          <h2 id="worked-example-heading" className={cn(SECTION_TITLE, 'p-6 sm:p-8 lg:p-12')}>
+            A worked example
           </h2>
-          <p className="text-sm text-ink-muted leading-relaxed">
-            See how this model is applied in end-to-end case studies and exercises:
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {framework.relatedLessons.map((lesson) => (
-              <Link
-                key={lesson.slug}
-                href={`/lessons/${lesson.slug}`}
-                className="p-5 rounded-xl border border-border bg-surface hover:border-primary/50 transition-colors flex items-center justify-between group"
-              >
-                <div className="space-y-1">
-                  <span className="text-xs font-mono text-primary font-semibold">
-                    Lesson {lesson.lessonNumber}
-                  </span>
-                  <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
-                    {lesson.title}
-                  </h3>
-                </div>
-                <ArrowUpRight size={16} className="text-ink-muted group-hover:text-primary transition-colors shrink-0" aria-hidden="true" />
-              </Link>
+          <dl>
+            {[
+              ['Scenario', framework.workedExample.scenario],
+              ['Application', framework.workedExample.application],
+              ['Outcome', framework.workedExample.outcome],
+            ].map(([label, text]) => (
+              <div key={label} className="grid gap-2 border-t border-border px-6 py-6 sm:px-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8 lg:px-12 lg:py-8">
+                <dt className={cn(EYEBROW, 'text-tint pt-1')}>{label}</dt>
+                <dd className={cn('max-w-[62ch] text-[1.125rem] leading-relaxed text-pretty', label === 'Outcome' ? 'font-semibold text-foreground' : 'text-ink-muted')}>
+                  {text}
+                </dd>
+              </div>
             ))}
-          </div>
-        </section>
-
-        {/* Navigation Between Frameworks and Glossary */}
-        <section className="pt-6 border-t border-border flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
-          <Link
-            href="/frameworks"
-            className="inline-flex items-center gap-1 text-primary hover:underline"
-          >
-            <ArrowLeft size={13} aria-hidden="true" />
-            <span>View All Frameworks</span>
-          </Link>
-
-          <Link
-            href="/glossary"
-            className="inline-flex items-center gap-1 text-primary hover:underline"
-          >
-            <span>Browse 470+ Terms in Glossary</span>
-            <ArrowUpRight size={13} aria-hidden="true" />
-          </Link>
+          </dl>
         </section>
       </div>
+
+      {/* Related lessons */}
+      <section aria-labelledby="related-lessons-heading" className={cn(SECTION_GAP, 'mx-auto w-full max-w-[1200px] px-5 lg:px-6')}>
+        <h2 id="related-lessons-heading" className={SECTION_TITLE}>
+          Taught in the curriculum
+        </h2>
+        <p className="mt-3 text-[1.125rem] text-ink-muted">See how this model is applied in end-to-end case studies and exercises.</p>
+        <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+          {framework.relatedLessons.map((lesson) => (
+            <li key={lesson.slug}>
+              <Link href={`/lessons/${lesson.slug}`} className={cn(CARD, CARD_INTERACTIVE, 'group flex min-h-24 items-center gap-4 p-4 sm:p-5')}>
+                <Model name={moduleModel(Math.min(9, Math.max(1, Math.ceil(lesson.lessonNumber / 10))))} size={56} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[0.8125rem] font-semibold text-ink-muted">Lesson {lesson.lessonNumber}</span>
+                  <span className={cn(CARD_TITLE, 'mt-0.5 block')}>{lesson.title}</span>
+                </span>
+                <ArrowRight size={18} aria-hidden="true" className={cn('shrink-0 text-ink-muted', ARROW_NUDGE)} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t border-border pt-4">
+          <Link href="/frameworks" className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center')}>
+            View all frameworks
+          </Link>
+          <Link href="/glossary" className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center')}>
+            Browse 470+ terms in the glossary
+          </Link>
+        </div>
+      </section>
+
+      <CtaCard title="Build the thinking behind the frameworks" text="Explore the full curriculum and put these mental models into practice.">
+        <SignupLink className={BUTTON_SECONDARY}>
+          Start learning free
+          <ArrowRight size={17} aria-hidden="true" className={ARROW_NUDGE} />
+        </SignupLink>
+        <Link href="/curriculum" className={BUTTON_ACCENT}>
+          Explore the curriculum
+          <ArrowRight size={17} aria-hidden="true" className={ARROW_NUDGE} />
+        </Link>
+      </CtaCard>
     </div>
   )
 }

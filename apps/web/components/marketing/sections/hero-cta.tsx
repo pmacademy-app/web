@@ -1,54 +1,41 @@
 'use client'
 
 /**
- * The homepage signup call to action (B12-B island, reused after the proof section).
+ * The signup call to action used across the public website.
  *
  * A client island because it fires an analytics event on click and asks whether the
- * visitor is signed in. Everything around it renders on the server.
+ * visitor is signed in. Signed-in visitors see "Go to dashboard" instead. `useSessionCta`
+ * returns false until the session check answers, so the server HTML and the first client
+ * render agree on the signup link, and both labels share one minimum width so the swap
+ * changes the words and not the layout.
  *
- * Signed-in visitors see "Go to dashboard" instead. `useSessionCta` returns false until
- * the session check answers, so the server HTML and the first client render agree on
- * the signup link. Both states share one pill and a minimum width wide enough for the
- * longer label, so the swap changes the words and not the layout. The trailing arrow
- * sits in its own small circle (ARROW_BUBBLE, button-in-button) that nudges on hover.
- *
- * `location` defaults to 'hero'. The hero path keeps its original literal call so the
- * existing event and its guard test are unchanged; the proof section passes 'portfolio'
- * and the Why section passes 'why', so every signup CTA on the page shares one label.
+ * `location` defaults to 'hero', which keeps its original literal event call.
  */
 
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
 
 import { useSessionCta, useSignupHref } from '@/hooks/use-session-cta'
 import { trackDashboardCTAClick, trackHeroCTAClick } from '@/lib/analytics'
-import { ARROW_BUBBLE, BUTTON_PRIMARY } from '@/components/marketing/styles'
+import { BUTTON_PRIMARY } from '@/components/marketing/styles'
 import { appHref } from '@/lib/hosts'
+import { cn } from '@/lib/utils'
 
 type HeroCtaLocation = 'hero' | 'portfolio' | 'why'
 
 interface HeroCtaLinkProps {
   location?: HeroCtaLocation
+  className?: string
 }
 
-/** Same footprint for both labels, so the authenticated swap does not shift layout. */
-const SIZE = 'sm:min-w-[13.5rem]'
-
-export function HeroCtaLink({ location = 'hero' }: HeroCtaLinkProps) {
+export function HeroCtaLink({ location = 'hero', className }: HeroCtaLinkProps) {
   const signupHref = useSignupHref()
   const { authenticated } = useSessionCta()
+  const style = cn(BUTTON_PRIMARY, 'sm:min-w-[11.5rem]', className)
 
   if (authenticated) {
     return (
-      <Link
-        href={appHref('/dashboard')}
-        onClick={() => trackDashboardCTAClick(location)}
-        className={`${BUTTON_PRIMARY} ${SIZE}`}
-      >
-        <span>Go to dashboard</span>
-        <span aria-hidden="true" className={ARROW_BUBBLE}>
-          <ArrowRight size={15} strokeWidth={2.25} />
-        </span>
+      <Link href={appHref('/dashboard')} onClick={() => trackDashboardCTAClick(location)} className={style}>
+        Go to dashboard
       </Link>
     )
   }
@@ -60,12 +47,9 @@ export function HeroCtaLink({ location = 'hero' }: HeroCtaLinkProps) {
         if (location === 'hero') trackHeroCTAClick('hero')
         else trackHeroCTAClick(location)
       }}
-      className={`${BUTTON_PRIMARY} ${SIZE}`}
+      className={style}
     >
-      <span>Start Learning Free</span>
-      <span aria-hidden="true" className={ARROW_BUBBLE}>
-          <ArrowRight size={15} strokeWidth={2.25} />
-        </span>
+      Start learning free
     </Link>
   )
 }

@@ -11,11 +11,11 @@ import type { NavLink, FooterLinkGroup } from '@/types'
 import { appHref } from '@/lib/hosts'
 
 export const NAV_LINKS: NavLink[] = [
-  { label: 'Curriculum', href: '/curriculum', weight: 'primary' },
-  { label: 'Portfolio', href: '/#portfolio', weight: 'secondary' },
-  { label: 'Frameworks', href: '/frameworks', weight: 'secondary' },
-  { label: 'About', href: '/about', weight: 'secondary' },
-  { label: 'FAQ', href: '/faq', weight: 'tertiary' },
+  { label: 'Curriculum', href: '/curriculum' },
+  { label: 'Portfolio', href: '/#portfolio' },
+  { label: 'Frameworks', href: '/frameworks' },
+  { label: 'About', href: '/about' },
+  { label: 'FAQ', href: '/faq' },
 ]
 
 /** Sign-in route for returning learners (app/(auth)/login). */

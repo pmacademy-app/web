@@ -1,6 +1,16 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { BUTTON_PRIMARY, BUTTON_SECONDARY } from '@/components/marketing/styles'
+import { CtaCard } from '@/components/marketing/site/page-parts'
+import {
+  ARROW_NUDGE,
+  BUTTON_ACCENT,
+  BUTTON_SECONDARY,
+  LINK_TEXT,
+  SECTION_GAP,
+  SECTION_LEAD,
+  SECTION_TITLE,
+} from '@/components/marketing/styles'
+import { cn } from '@/lib/utils'
 import { BRAND } from '@/lib/brand'
 import { FRAMEWORKS } from '@/lib/frameworks'
 import { FrameworksExplorer } from '@/components/marketing/frameworks-explorer'
@@ -71,103 +81,64 @@ export default function FrameworksPage() {
   }
 
   return (
-    <div className="min-h-screen bg-transparent">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
+    <div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
+
+      <FrameworksExplorer
+        frameworks={FRAMEWORKS}
+        header={{
+          eyebrow: `${FRAMEWORKS.length} frameworks, from the lessons`,
+          title: 'The frameworks you use to think through product decisions',
+          lead: "Prodily's curriculum introduces reusable mental models for framing problems, making decisions, prioritizing opportunities, understanding trade-offs, and communicating product thinking.",
+        }}
       />
 
-      {/* Main Content Area */}
-      <div className="container mx-auto px-5 lg:px-8 pt-24 pb-20 lg:pt-32 lg:pb-28 max-w-6xl space-y-12">
-        
-        {/* ── Architectural Header ───────────────────────────────────────── */}
-        <header className="space-y-4 max-w-3xl">
-          <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-primary">
-            <span>PRODUCT MENTAL MODELS</span>
+      {/* Credits for the established frameworks the lessons build on. */}
+      <section aria-labelledby="framework-sources-heading" className={cn(SECTION_GAP, 'mx-auto w-full max-w-[1200px] px-5 lg:px-6')}>
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+          <div>
+            <h2 id="framework-sources-heading" className={cn(SECTION_TITLE, 'max-w-[12ch]')}>
+              Where these ideas come from
+            </h2>
+            <p className={cn(SECTION_LEAD, 'mt-4 max-w-[38ch]')}>
+              Several of these models adapt established work from across the product community. We teach and apply them; we did
+              not invent them.
+            </p>
+            <p className="mt-4 text-[0.9375rem] text-ink-muted">
+              Want to look up a specific term or metric? See the{' '}
+              <Link href="/glossary" className={LINK_TEXT}>
+                full A to Z glossary
+              </Link>
+              .
+            </p>
           </div>
-
-          <h1 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-semibold text-foreground tracking-[-0.03em] leading-[1.12]">
-            The frameworks you use to think through product decisions.
-          </h1>
-
-          <p className="text-base sm:text-lg text-ink-muted leading-relaxed">
-            Prodily&apos;s curriculum introduces reusable mental models for framing problems, making decisions, prioritizing opportunities, understanding trade-offs, and communicating product thinking.
-          </p>
-
-          <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
-            These aren&apos;t tips to memorize. They&apos;re tools to help you reason through product problems.
-            Some are Prodily&apos;s own teaching models; many build on well-known industry frameworks, credited below.
-            Looking for quick definitions of individual terms? Browse the full{' '}
-            <Link href="/glossary" className="text-primary font-medium hover:underline inline-flex items-center gap-0.5">
-              <span>Product Management Glossary</span>
-              <ArrowRight size={13} aria-hidden="true" />
-            </Link>.
-          </p>
-        </header>
-
-        {/* ── Interactive Frameworks Explorer ────────────────────────────── */}
-        <FrameworksExplorer frameworks={FRAMEWORKS} />
-
-        {/* Credits for the established frameworks the lessons build on. */}
-        <section aria-labelledby="framework-sources-heading" className="max-w-3xl space-y-3">
-          <h2 id="framework-sources-heading" className="text-lg font-semibold text-foreground tracking-tight">
-            Where these ideas come from
-          </h2>
-          <p className="text-sm text-ink-muted leading-relaxed">
-            Several of these models adapt established work from across the product community. We teach and
-            apply them; we did not invent them.
-          </p>
-          <ul className="space-y-1.5 text-sm text-ink-muted leading-relaxed list-disc pl-5">
+          <ul className="divide-y divide-border border-y border-border">
             {FRAMEWORK_SOURCES.map((source) => (
-              <li key={source.idea}>
+              <li key={source.idea} className="grid gap-1 py-4 sm:grid-cols-2 sm:gap-8">
                 {source.slug ? (
-                  <Link href={`/frameworks/${source.slug}`} className="font-medium text-foreground hover:text-primary hover:underline">
-                    {source.idea}:
+                  <Link href={`/frameworks/${source.slug}`} className={cn(LINK_TEXT, 'self-start no-underline')}>
+                    {source.idea}
                   </Link>
                 ) : (
-                  <span className="font-medium text-foreground">{source.idea}:</span>
-                )}{' '}
-                {source.credit}
+                  <span className="font-semibold text-primary">{source.idea}</span>
+                )}
+                <span className="text-[0.9375rem] text-ink-muted">{source.credit}</span>
               </li>
             ))}
           </ul>
-          <p className="text-xs text-ink-muted pt-1">
-            Want to look up a specific term or metric? See the{' '}
-            <Link href="/glossary" className="text-primary font-medium hover:underline">
-              full A to Z glossary
-            </Link>.
-          </p>
-        </section>
+        </div>
+      </section>
 
-        {/* ── Bottom Capstone Callout ─────────────────────────────────────── */}
-        <section className="rounded-2xl border border-border bg-surface p-8 sm:p-12 shadow-xs space-y-6">
-          <div className="max-w-2xl space-y-3">
-            <h2 className="text-2xl sm:text-3xl font-semibold text-foreground tracking-tight">
-              Build the thinking behind the frameworks.
-            </h2>
-            <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
-              Explore the full curriculum and put these mental models into practice.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3.5 pt-2">
-            <Link
-              href="/curriculum"
-              className={BUTTON_PRIMARY}
-            >
-              <span>Explore Full Curriculum</span>
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-
-            <SignupLink
-              className={BUTTON_SECONDARY}
-            >
-              Start Learning Free
-            </SignupLink>
-          </div>
-        </section>
-
-      </div>
+      <CtaCard title="Build the thinking behind the frameworks" text="Explore the full curriculum and put these mental models into practice.">
+        <SignupLink className={BUTTON_SECONDARY}>
+          Start learning free
+          <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
+        </SignupLink>
+        <Link href="/curriculum" className={BUTTON_ACCENT}>
+          Explore the curriculum
+          <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
+        </Link>
+      </CtaCard>
     </div>
   )
 }

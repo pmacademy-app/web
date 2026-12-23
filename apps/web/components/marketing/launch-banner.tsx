@@ -63,9 +63,9 @@ export function LaunchBanner() {
     <div
       role="region"
       aria-label="Product Hunt launch"
-      className="fixed inset-x-0 top-0 z-[60] h-11 bg-primary text-primary-foreground"
+      className="fixed inset-x-0 top-0 z-[60] h-11 bg-foreground text-background"
     >
-      <div className="mx-auto flex h-full max-w-[1120px] items-center justify-center gap-2 pl-5 pr-2 lg:px-8">
+      <div className="mx-auto flex h-full max-w-[1200px] items-center justify-center gap-2 pl-5 pr-2 lg:px-6">
         <p className="min-w-0 truncate text-body-sm font-medium">
           <span className="sm:hidden">We are live on Product Hunt.</span>
           <span className="hidden sm:inline">We are live on Product Hunt. Come and say hello.</span>
@@ -74,7 +74,7 @@ export function LaunchBanner() {
           href={PRODUCT_HUNT_LAUNCH_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary-foreground px-3 py-1 text-body-sm font-semibold text-primary transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-background px-3 py-1 text-body-sm font-bold text-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-foreground"
         >
           See the launch
           <ArrowUpRight size={14} aria-hidden="true" />
@@ -85,7 +85,7 @@ export function LaunchBanner() {
           size="icon"
           aria-label="Dismiss Product Hunt banner"
           onClick={dismiss}
-          className="shrink-0 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+          className="shrink-0 text-background hover:bg-background/15 hover:text-background"
         >
           <X size={16} aria-hidden="true" />
         </Button>

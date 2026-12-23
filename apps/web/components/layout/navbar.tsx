@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { Menu, X, Coffee, ArrowRight } from 'lucide-react'
+import { usePathname } from 'next/navigation'
+import { Menu, X, Coffee } from 'lucide-react'
 import { useScrolled } from '@/hooks/use-scrolled'
 import { useSessionCta, useSignupHref } from '@/hooks/use-session-cta'
 import {
@@ -12,6 +13,7 @@ import {
   trackNavLoginClick,
   type NavSurface,
 } from '@/lib/analytics'
+import { SITE_FONTS } from '@/app/site-fonts'
 import { DASHBOARD_HREF, LOGIN_HREF, NAV_LINKS } from '@/config/navigation'
 import { BRAND } from '@/lib/brand'
 import { BrandLogo } from '@/components/brand/BrandLogo'
@@ -38,34 +40,26 @@ function Logo() {
 
 // ─── Desktop Nav Link ─────────────────────────────────────────────────────────
 
-function NavLink({
-  href,
-  label,
-  weight,
-}: {
-  href: string
-  label: string
-  weight?: 'primary' | 'secondary' | 'tertiary'
-}) {
+function NavLink({ href, label, current }: { href: string; label: string; current: boolean }) {
   return (
     <Link
       href={href}
+      aria-current={current ? 'page' : undefined}
       onClick={() => trackNavLinkClick(label, href, 'desktop')}
       className={cn(
-        'group relative transition-colors duration-200',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-xs',
-        'inline-flex items-center min-h-11 px-2.5',
-        weight === 'primary' && 'text-body-sm font-semibold text-foreground hover:text-primary',
-        weight === 'secondary' && 'text-body-sm font-medium text-ink-muted hover:text-foreground',
-        weight === 'tertiary' && 'text-body-sm font-normal text-ink-muted hover:text-foreground',
-        !weight && 'text-body-sm font-medium text-ink-muted hover:text-foreground',
+        'group relative inline-flex min-h-11 items-center rounded-lg px-3 text-[0.9375rem] font-semibold transition-colors duration-200',
+        current ? 'text-foreground' : 'text-foreground/75 hover:text-foreground',
+        FOCUS_RING,
       )}
     >
       {label}
-      {/* Underline that grows from the centre on hover. Transform only. */}
+      {/* Underline: on for the current page, grows from the left on hover. Transform only. */}
       <span
         aria-hidden="true"
-        className="absolute inset-x-2.5 bottom-2.5 h-px origin-center scale-x-0 bg-current opacity-60 transition-transform duration-300 ease-out-quint group-hover:scale-x-100 motion-reduce:transition-none"
+        className={cn(
+          'absolute inset-x-3 bottom-1.5 h-[3px] origin-left rounded-full bg-primary transition-transform duration-300 ease-out-quint motion-reduce:transition-none',
+          current ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100',
+        )}
       />
     </Link>
   )
@@ -74,19 +68,16 @@ function NavLink({
 // ─── Session-aware CTA ────────────────────────────────────────────────────────
 
 const CTA_BASE = cn(
-  'group inline-flex items-center justify-center gap-1.5 font-semibold rounded-full whitespace-nowrap',
-  'bg-primary text-primary-foreground hover:bg-primary-hover',
+  'group inline-flex items-center justify-center gap-1.5 font-bold rounded-[0.875rem] whitespace-nowrap',
+  'bg-foreground text-background hover:bg-foreground/90',
   'active:scale-[0.97]',
   'transition-[background-color,transform] duration-200 ease-out-quint',
   'motion-reduce:transition-colors motion-reduce:active:scale-100',
   FOCUS_RING,
 )
 
-const CTA_ARROW =
-  'opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-[transform,opacity] duration-200 ease-out-quint motion-reduce:transition-none motion-reduce:group-hover:translate-x-0'
-
 /**
- * "Start Learning Free" for visitors, "Go to dashboard" once the session check says the
+ * "Start learning free" for visitors, "Go to dashboard" once the session check says the
  * visitor is signed in. Both links sit in the same grid cell and only visibility
  * changes, so the cell is always as wide as the longer label and the header never
  * reflows when the answer arrives. `invisible` also removes the hidden link from the
@@ -101,10 +92,8 @@ function SessionCTA({
   size: 'md' | 'lg'
   onNavigate?: () => void
 }) {
-  // Both sizes give a 44px target. The desktop pill keeps its compact padding and type
-  // so the taller hit area does not make the bar feel heavier.
   const signupHref = useSignupHref()
-  const sizing = size === 'md' ? 'min-h-11 px-4 text-[13px]' : 'min-h-11 px-5 text-sm w-full'
+  const sizing = size === 'md' ? 'min-h-11 px-5 text-[0.9375rem]' : 'min-h-[3.25rem] px-5 text-[1rem] w-full'
 
   return (
     <span className={cn('grid', size === 'lg' && 'w-full')}>
@@ -118,8 +107,7 @@ function SessionCTA({
         }}
         className={cn(CTA_BASE, sizing, '[grid-area:1/1]', authenticated && 'invisible')}
       >
-        <span>Start Learning Free</span>
-        <ArrowRight size={13} aria-hidden="true" className={CTA_ARROW} />
+        <span>Start learning free</span>
       </Link>
       <Link
         href={DASHBOARD_HREF}
@@ -132,7 +120,6 @@ function SessionCTA({
         className={cn(CTA_BASE, sizing, '[grid-area:1/1]', !authenticated && 'invisible')}
       >
         <span>Go to dashboard</span>
-        <ArrowRight size={13} aria-hidden="true" className={CTA_ARROW} />
       </Link>
     </span>
   )
@@ -170,13 +157,15 @@ function LoginLink({
 
 /**
  * Marketing site top navigation.
- * Fixed top, height 72px desktop / 64px mobile.
- * Scrolled state: border-bottom and backdrop blur fade in.
+ * Fixed top, height 72px desktop / 64px mobile. A white bar with rounded lower corners;
+ * at the top of the homepage it is transparent, so it reads as part of the hero card.
  * Signed-in visitors see "Go to dashboard" in place of signup, and no "Log in".
  */
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const pathname = usePathname()
   const isScrolled = useScrolled(16)
+  const solid = isScrolled || pathname !== '/'
   const { authenticated } = useSessionCta()
 
   const menuButtonRef = useRef<HTMLButtonElement>(null)
@@ -280,19 +269,22 @@ export function Navbar() {
           'fixed top-[var(--launch-banner-h,0px)] left-0 right-0 z-[50]',
           'animate-in fade-in slide-in-from-top-2 duration-200 fill-mode-both motion-reduce:animate-none',
           'h-16 lg:h-[72px]',
-          'border-b transition-[background-color,border-color] duration-300',
-          isScrolled
-            ? 'bg-background/80 supports-[backdrop-filter]:bg-background/70 backdrop-blur-md backdrop-saturate-150 border-border/80'
-            : 'bg-transparent border-transparent',
+          'rounded-b-[1.25rem] border-b transition-[background-color,border-color,translate] duration-300 ease-out-quint sm:rounded-b-[1.75rem] motion-reduce:transition-none',
+          solid ? 'border-border bg-surface' : 'translate-y-2 border-transparent bg-transparent sm:translate-y-3',
         )}
       >
-        <div className="max-w-[1120px] mx-auto px-5 lg:px-8 h-full flex items-center justify-between gap-6">
+        <div className="max-w-[1200px] mx-auto px-5 lg:px-6 h-full flex items-center justify-between gap-6">
           <Logo />
 
           {/* Desktop Navigation */}
           <nav aria-label="Main" className="hidden lg:flex items-center gap-1">
             {NAV_LINKS.map((link) => (
-              <NavLink key={link.href} href={link.href} label={link.label} weight={link.weight} />
+              <NavLink
+                key={link.href}
+                href={link.href}
+                label={link.label}
+                current={pathname === link.href || (pathname?.startsWith(`${link.href}/`) ?? false)}
+              />
             ))}
           </nav>
 
@@ -302,7 +294,7 @@ export function Navbar() {
               surface="desktop"
               hidden={authenticated}
               className={cn(
-                'inline-flex items-center min-h-11 px-3 rounded-full text-body-sm font-medium text-ink-muted',
+                'inline-flex items-center min-h-11 px-3 rounded-lg text-[0.9375rem] font-semibold text-foreground/75',
                 'hover:text-foreground transition-colors duration-200',
                 FOCUS_RING,
               )}
@@ -320,8 +312,8 @@ export function Navbar() {
             onClick={() => setMenuOpen((prev) => !prev)}
             className="
               lg:hidden flex items-center justify-center
-              w-11 h-11 min-w-[44px] min-h-[44px] rounded-sm text-foreground
-              hover:bg-surface-muted
+              w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl text-foreground
+              hover:bg-foreground/5
               transition-colors duration-[120ms]
               focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
             "
@@ -336,7 +328,10 @@ export function Navbar() {
         <DialogContent
           side="right"
           showCloseButton={false}
-          className="lg:hidden w-[min(20rem,85vw)] bg-surface border-l border-border flex flex-col pt-16 pb-8 px-6 overflow-y-auto"
+          className={cn(
+            SITE_FONTS,
+            'lg:hidden w-[min(22rem,88vw)] bg-surface border-l border-border flex flex-col pt-20 pb-8 px-6 overflow-y-auto',
+          )}
         >
           <DialogTitle className="sr-only">Navigation menu</DialogTitle>
           <DialogDescription className="sr-only">Site navigation and links</DialogDescription>
@@ -357,11 +352,6 @@ export function Navbar() {
             <X size={20} aria-hidden="true" />
           </button>
 
-          {/* Intro copy */}
-          <p className="text-body-sm text-ink-muted mb-6">
-            A structured path to learn product management, build product work, and create proof of your skills.
-          </p>
-
               {/* Nav links */}
               <nav aria-label="Mobile navigation" className="flex flex-col gap-1 mb-8">
                 {NAV_LINKS.map((link, index) => (
@@ -374,13 +364,9 @@ export function Navbar() {
                     }}
                     style={{ animationDelay: `${80 + index * 35}ms` }}
                     className={cn(
-                      'flex items-center min-h-11 px-3 rounded-md transition-colors duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                      'flex min-h-[3.25rem] items-center rounded-xl px-3 font-display text-[1.375rem] font-bold tracking-[-0.025em] text-foreground',
+                      'transition-colors duration-200 hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
                       'animate-in fade-in slide-in-from-right-3 duration-300 ease-out-quint fill-mode-both motion-reduce:animate-none',
-                      link.weight === 'primary' && 'text-body font-semibold text-foreground',
-                      link.weight === 'secondary' && 'text-body font-medium text-foreground',
-                      link.weight === 'tertiary' && 'text-body-sm font-normal text-ink-muted',
-                      !link.weight && 'text-body font-medium text-foreground',
-                      'hover:bg-surface-muted',
                     )}
                   >
                     {link.label}
@@ -397,13 +383,13 @@ export function Navbar() {
                   onClick={closeMenu}
                   className="
                     w-full inline-flex items-center justify-center gap-2 min-h-11 px-4
-                    bg-warning-bg text-warning font-semibold text-sm rounded-full
-                    border border-accent/30 hover:border-accent/60
+                    rounded-[0.875rem] bg-accent/15 text-[0.9375rem] font-semibold text-foreground
+                    hover:bg-accent/25
                     transition-colors duration-200
                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
                   "
                 >
-                  <Coffee size={15} className="text-accent" aria-hidden="true" />
+                  <Coffee size={15} aria-hidden="true" />
                   <span>Buy Me a Coffee</span>
                 </a>
 
@@ -413,8 +399,8 @@ export function Navbar() {
                     hidden={false}
                     onNavigate={closeMenu}
                     className={cn(
-                      'w-full inline-flex items-center justify-center h-11 px-5 rounded-full',
-                      'border border-border bg-surface text-sm font-semibold text-foreground',
+                      'w-full inline-flex items-center justify-center min-h-[3.25rem] px-5 rounded-[0.875rem]',
+                      'border border-border bg-surface text-[1rem] font-bold text-foreground',
                       'hover:border-border-strong hover:bg-surface-muted transition-colors duration-200',
                       FOCUS_RING,
                     )}

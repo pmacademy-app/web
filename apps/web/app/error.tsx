@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 
+import { BUTTON_PRIMARY, EYEBROW, PAGE_TITLE } from '@/components/marketing/styles'
 import { reportClientError } from '@/lib/monitoring/client-error-beacon'
 
 /**
@@ -26,31 +27,12 @@ export default function RootSegmentError({
   }, [error])
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 text-center bg-background">
-      <p className="text-body-sm text-ink-muted font-medium mb-3">500</p>
-      <h1 className="text-h1 font-semibold text-foreground mb-3">
-        We hit an unexpected issue.
-      </h1>
-      <p className="text-body text-ink-muted max-w-[480px] mb-8">
-        Refresh the page or try again in a moment.
-      </p>
-      {error.digest && (
-        <p className="text-body-sm text-ink-muted font-mono mb-8 break-all">
-          Error ID: {error.digest}
-        </p>
-      )}
-      <button
-        type="button"
-        onClick={reset}
-        className="
-          inline-flex items-center px-5 py-2.5
-          bg-primary text-primary-foreground
-          text-body-sm font-medium rounded-sm
-          hover:opacity-90 active:scale-[0.98]
-          transition-all duration-[120ms]
-          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
-        "
-      >
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-5 text-center">
+      <p className={EYEBROW}>500</p>
+      <h1 className={`${PAGE_TITLE} mt-4 max-w-[18ch]`}>We hit an unexpected issue.</h1>
+      <p className="mt-5 max-w-[40ch] text-[1.125rem] leading-relaxed text-ink-muted">Refresh the page or try again in a moment.</p>
+      {error.digest && <p className="mt-6 break-all font-mono text-[0.875rem] text-ink-muted">Error ID: {error.digest}</p>}
+      <button type="button" onClick={reset} className={`${BUTTON_PRIMARY} mt-8`}>
         Refresh
       </button>
     </div>

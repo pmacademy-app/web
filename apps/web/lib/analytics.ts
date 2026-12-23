@@ -33,6 +33,7 @@ export type HomeSection =
   | 'sample-lesson'
   | 'how-it-works'
   | 'curriculum'
+  | 'facts'
   | 'why'
   | 'testimonials'
   | 'faq'
@@ -54,12 +55,11 @@ export type HomeSecondaryCTATarget =
   | 'sample_lesson'
   | 'curriculum'
   | 'sample_portfolio'
+  | 'portfolio'
   | 'verify_certificate'
   | 'glossary'
   | 'frameworks'
 
-export type RadarPreviewState = 'module_1' | 'module_9'
-export type WhyCompareState = 'certificate' | 'portfolio'
 export type NavSurface = 'desktop' | 'mobile'
 /** Where a signed-in visitor saw the "Go to dashboard" swap of the signup CTA. */
 export type DashboardCTALocation = HeroCTALocation
@@ -91,8 +91,6 @@ type EventMap = {
   home_section_view:           { section: HomeSection }
   home_secondary_cta_click:    { location: HomeSecondaryCTALocation; target: HomeSecondaryCTATarget }
   sample_lesson_card_click:    { lesson_slug: string; position: number }
-  radar_preview_toggle:        { state: RadarPreviewState }
-  why_compare_toggle:          { state: WhyCompareState }
   nav_link_click:              { label: string; href: string; surface: NavSurface }
   nav_login_click:             { surface: NavSurface }
   footer_link_click:           { group: string; label: string; href: string }
@@ -230,16 +228,6 @@ export function trackHomeSecondaryCTAClick(
 /** Fired when a sample lesson card is clicked. `position` is 1-based. */
 export function trackSampleLessonCardClick(lessonSlug: string, position: number) {
   trackEvent('sample_lesson_card_click', { lesson_slug: lessonSlug, position })
-}
-
-/** Fired when the Skill Radar concept preview is switched between states. */
-export function trackRadarPreviewToggle(state: RadarPreviewState) {
-  trackEvent('radar_preview_toggle', { state })
-}
-
-/** Fired when the Why section before/after toggle is switched. */
-export function trackWhyCompareToggle(state: WhyCompareState) {
-  trackEvent('why_compare_toggle', { state })
 }
 
 /** Fired when a marketing nav link is clicked. */

@@ -30,22 +30,19 @@ function code(source: string): string {
 const PAGE = 'app/(marketing)/page.tsx'
 
 /**
- * Homepage redesign (changed deliberately): the page now composes eleven sections
- * plus two analytics islands, in a fixed order that leads with proof. The original
- * eight sections are all still rendered; the assertion now also pins their order.
- * Changed deliberately (round 2): `CheckItYourselfSection` folded into the FAQ and
- * `BeliefBandSection` folded into the final CTA; both section files were deleted.
+ * Website redesign, December 2026 (changed deliberately): the owner approved a new order.
+ * The path comes right after the hero, the skill radar and the sample lessons became
+ * cells inside HowItWorksSection, and FactsSection joined. Order is still pinned.
  */
 const HOME_COMPOSITION = [
   'PageAnalytics',
   'SectionViewTracker',
   'HeroSection',
-  'PortfolioSection',
-  'WhatYouLeaveWithSection',
-  'SkillRadarSection',
-  'SampleLessonSection',
-  'HowItWorksSection',
   'CurriculumSection',
+  'HowItWorksSection',
+  'PortfolioSection',
+  'FactsSection',
+  'WhatYouLeaveWithSection',
   'WhySection',
   'PublishedTestimonialsSection',
   'HomeFaqSection',
@@ -53,31 +50,29 @@ const HOME_COMPOSITION = [
 ] as const
 
 /**
- * Every homepage section file plus the islands and data they render.
- * Changed deliberately (round 2): belief-band and check-it-yourself were deleted; the
- * learning-loop step island and the shared spotlight island joined.
+ * Every homepage section file plus the islands and drawings they render.
+ * Changed deliberately (website redesign): the workbench, showcase, step tracker, radar
+ * toggle, compare toggle and spotlight files were deleted with the sections they served.
+ * Their replacements in components/marketing/site are held to the same rules.
  */
 const HOME_SECTION_FILES = [
   'components/marketing/sections/hero.tsx',
   'components/marketing/sections/hero-cta.tsx',
-  'components/marketing/sections/hero-workbench.tsx',
-  'components/marketing/sections/portfolio.tsx',
-  'components/marketing/sections/portfolio-showcase.tsx',
-  'components/marketing/sections/portfolio-artifacts.ts',
-  'components/marketing/sections/what-you-leave-with.tsx',
-  'components/marketing/sections/skill-radar-section.tsx',
-  'components/marketing/sections/skill-radar-toggle.tsx',
-  'components/marketing/sections/sample-lesson.tsx',
-  'components/marketing/sections/how-it-works.tsx',
-  'components/marketing/sections/how-it-works-steps.tsx',
   'components/marketing/sections/curriculum.tsx',
+  'components/marketing/sections/how-it-works.tsx',
+  'components/marketing/sections/sample-lesson.tsx',
+  'components/marketing/sections/portfolio.tsx',
+  'components/marketing/sections/facts.tsx',
+  'components/marketing/sections/what-you-leave-with.tsx',
   'components/marketing/sections/why.tsx',
-  'components/marketing/sections/why-compare-toggle.tsx',
   'components/marketing/sections/published-testimonials.tsx',
   'components/marketing/sections/home-faq.tsx',
   'components/marketing/sections/final-cta.tsx',
   'components/marketing/sections/final-cta-link.tsx',
-  'components/marketing/spotlight-group.tsx',
+  'components/marketing/site/art.tsx',
+  'components/marketing/site/capstone-doc.tsx',
+  'components/marketing/site/skill-radar-mini.tsx',
+  'components/marketing/site/switchers.tsx',
 ]
 
 describe('Phase 0.C — landing page composition', () => {
@@ -191,6 +186,15 @@ describe('Phase 0.C — claims are traceable to the repository', () => {
         )
       }
     }
+  })
+
+  it('shows one learner count, the 500+ the owner allows, and only in the facts section', () => {
+    // Added with the website redesign. The value and its label are separate fields, so the
+    // pattern above cannot see them; this pins the exact figure instead.
+    const counts = marketingSources.flatMap(({ rel, source }) =>
+      [...source.matchAll(/value: '([^']+)', label: '[^']*\b(?:learners|students|members)\b/gi)].map((m) => `${rel} ${m[1]}`)
+    )
+    expect(counts).toEqual(['components/marketing/sections/facts.tsx 500+'])
   })
 
   it('does not promise a job, an interview or a guaranteed outcome', () => {

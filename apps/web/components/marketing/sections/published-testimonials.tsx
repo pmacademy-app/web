@@ -1,6 +1,6 @@
-import { Reveal } from '@/components/marketing/motion/reveal'
-import { BAND_PLAIN, CARD, CONTAINER, SECTION_TITLE, SECTION_Y } from '../styles'
+import { BOX, BOX_WRAP, CELL, CELL_GRID, EYEBROW, SCROLL_OFFSET, SECTION_GAP, SECTION_TITLE } from '@/components/marketing/styles'
 import { TestimonialsService } from '@/lib/feedback/published-testimonials'
+import { cn } from '@/lib/utils'
 
 /**
  * Published learner testimonials (Phase 0.C).
@@ -47,33 +47,29 @@ export async function PublishedTestimonialsSection() {
       id="testimonials"
       data-home-section="testimonials"
       aria-labelledby="testimonials-heading"
-      className={`${BAND_PLAIN} ${SECTION_Y} border-t border-border scroll-mt-24 lg:scroll-mt-28`}
+      className={cn(SECTION_GAP, SCROLL_OFFSET)}
     >
-      <div className={CONTAINER}>
-        <Reveal amount={0.25} className="max-w-[640px] mb-12">
-          <h2
-            id="testimonials-heading"
-            className={SECTION_TITLE}
-          >
-            What people say after using it.
-          </h2>
-        </Reveal>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5 items-stretch">
-          {shown.map((testimonial, index) => (
-            <Reveal key={testimonial.id} amount={0.15} delay={index * 60} className="h-full">
-              <figure className={`h-full flex flex-col gap-5 p-6 ${CARD}`}>
-                <span aria-hidden="true" className="font-display text-h1 leading-none text-primary/30 select-none">&ldquo;</span>
-                <blockquote className="-mt-4 text-body-sm text-foreground/85 leading-relaxed flex-1">
+      <div className={BOX_WRAP}>
+        <div className={BOX}>
+          <div className="p-6 sm:p-8 lg:p-12">
+            <p className={EYEBROW}>Reviews</p>
+            <h2 id="testimonials-heading" className={cn(SECTION_TITLE, 'mt-3')}>
+              What people say after using it
+            </h2>
+          </div>
+          <div className={CELL_GRID}>
+            {shown.map((testimonial) => (
+              <figure key={testimonial.id} className={cn(CELL, 'flex flex-col justify-between gap-8')}>
+                <blockquote className="font-display text-[1.125rem] font-semibold leading-normal tracking-[-0.015em] text-foreground text-pretty">
                   {testimonial.content}
                 </blockquote>
-                <figcaption className="pt-4 border-t border-border text-caption text-ink-muted">
-                  <span className="font-semibold text-foreground">{testimonial.authorName}</span>
-                  {testimonial.role ? <span> · {testimonial.role}</span> : null}
+                <figcaption className="text-[0.9375rem] text-ink-muted">
+                  <span className="block font-bold text-foreground">{testimonial.authorName}</span>
+                  {testimonial.role}
                 </figcaption>
               </figure>
-            </Reveal>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </section>

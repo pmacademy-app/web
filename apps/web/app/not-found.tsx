@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 
+import { BUTTON_PRIMARY, EYEBROW, PAGE_TITLE } from '@/components/marketing/styles'
+
 export const metadata: Metadata = {
   title: 'Page Not Found',
   description: 'This page is not in the curriculum.',
@@ -15,25 +17,11 @@ export const metadata: Metadata = {
  */
 export default function NotFound() {
   return (
-    <div className="min-h-[70vh] pt-24 pb-16 lg:pt-28 lg:pb-20 flex flex-col items-center justify-center px-4 text-center">
-      <p className="text-body-sm text-ink-muted font-medium mb-3">404</p>
-      <h1 className="text-h1 font-semibold text-foreground mb-3">
-        This page is not in the curriculum.
-      </h1>
-      <p className="text-body text-ink-muted max-w-[480px] mb-8">
-        The link may be outdated, or the page may have moved.
-      </p>
-      <Link
-        href="/#curriculum"
-        className="
-          inline-flex items-center px-5 py-2.5
-          bg-primary text-primary-foreground
-          text-body-sm font-medium rounded-sm
-          hover:opacity-90 active:scale-[0.98]
-          transition-all duration-[120ms]
-          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
-        "
-      >
+    <div className="flex min-h-[70vh] flex-col items-center justify-center px-5 pb-16 pt-28 text-center">
+      <p className={EYEBROW}>404</p>
+      <h1 className={`${PAGE_TITLE} mt-4 max-w-[18ch]`}>This page is not in the curriculum.</h1>
+      <p className="mt-5 max-w-[40ch] text-[1.125rem] leading-relaxed text-ink-muted">The link may be outdated, or the page may have moved.</p>
+      <Link href="/#curriculum" className={`${BUTTON_PRIMARY} mt-8`}>
         View Curriculum
       </Link>
     </div>

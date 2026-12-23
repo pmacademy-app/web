@@ -1,57 +1,70 @@
 /**
  * Landing page hero (server component).
  *
- * One idea: learn product management, leave with a portfolio you can share. Round 2
- * layout is an
- * editorial split with no orphan column: the pill, H1, sub and the two calls to action
- * sit on the left (6 of 12 columns), vertically centred against the visual on the
- * right (6 of 12), a layered capstone page with a portfolio card and a Skill Radar
- * card (see hero-workbench.tsx). A static, masked dot grid sits behind the section.
- *
- * The pill ("Learn at your own pace") carries the only motion in the copy column: a
- * slow highlight sweep (SHINY_TEXT), plain text under reduced motion. The H1 itself
- * gets no effect. "Free" is already in the sub, so the hero adds no separate "Free"
- * line; that line lives in the closing band.
+ * One rounded card: the headline sits on the clear sky of the clay landscape, the path
+ * with its nine stands fills the lower half, and the nine modules pass along the bottom
+ * edge from right to left. On a phone the picture moves under the copy.
  *
  * ## The headline deliberately does not fade
  *
- * An element at `opacity: 0` is not eligible to be the Largest Contentful Paint, so a
- * fade-in on the h1 would move LCP to the end of the animation. The headline and sub
- * therefore animate transform only (ENTER_OPAQUE: `slide-in-from-bottom` with no
- * fade), which paints them opaque on the first frame. Secondary elements may fade.
- *
- * Client JavaScript: HeroCtaLink (analytics and the signed-in swap) and the TrackedLink
- * on the sample lesson button. Everything else, including the visual, is server HTML.
+ * An element at `opacity: 0` is not eligible to be the Largest Contentful Paint, so the
+ * headline and sub animate transform only (ENTER_OPAQUE), which paints them opaque on the
+ * first frame. The landscape is preloaded.
  */
 
-import { ArrowRight, Clock3 } from 'lucide-react'
+import { ArrowRight, Pause, Play } from 'lucide-react'
 
 import { HeroCtaLink } from '@/components/marketing/sections/hero-cta'
-import { HeroWorkbench } from '@/components/marketing/sections/hero-workbench'
+import { Landscape } from '@/components/marketing/site/art'
 import { TrackedLink } from '@/components/marketing/tracked-link'
-import {
-  ARROW_NUDGE,
-  BAND_MUTED,
-  BUTTON_SECONDARY,
-  CONTAINER,
-  DISPLAY_LEAD,
-  DISPLAY_TITLE,
-  DOT_GRID,
-  SHINY_TEXT,
-} from '@/components/marketing/styles'
+import { ARROW_NUDGE, BUTTON_SECONDARY, DISPLAY_TITLE } from '@/components/marketing/styles'
+import { padIndex } from '@/config/marketing'
+import { MODULE_META_LIST } from '@/lib/curriculum/module-meta'
 import { cn } from '@/lib/utils'
-
-/** Entry animation for secondary elements. Safe to fade: not an LCP candidate. */
-const ENTER = 'animate-in fade-in slide-in-from-bottom-2 duration-700 ease-out-quint fill-mode-both motion-reduce:animate-none'
 
 /** Entry animation for LCP candidates. Transform only, so the text paints opaque. */
 const ENTER_OPAQUE = 'animate-in slide-in-from-bottom-2 duration-700 ease-out-quint fill-mode-both motion-reduce:animate-none'
 
-/**
- * The hero H1 shares a half-width column with nothing else, so it steps down from the
- * full DISPLAY_TITLE clamp (88px) to 64px at most: three short lines, never four.
- */
-const HERO_TITLE = cn(DISPLAY_TITLE, 'text-[clamp(2.625rem,4.6vw,4rem)] leading-[1.02]')
+/** Fades the top of the landscape into the sky colour of the card. */
+const SKY_FADE = 'sm:[mask-image:linear-gradient(to_bottom,transparent,black_14%)]'
+
+function ModuleStrip() {
+  const items = (hidden: boolean) =>
+    MODULE_META_LIST.map((module) => (
+      <TrackedLink
+        key={`${module.slug}-${hidden}`}
+        href={`/curriculum#module-${module.slug}`}
+        event="home_secondary_cta_click"
+        args={{ location: 'hero', target: 'curriculum' }}
+        prefetch={false}
+        aria-hidden={hidden || undefined}
+        tabIndex={hidden ? -1 : undefined}
+        className="mr-2 inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-[0.875rem] bg-surface/95 py-1 pl-1 pr-4 text-body-sm font-semibold text-foreground transition-colors duration-200 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+      >
+        <span className="grid size-9 place-items-center rounded-[0.625rem] bg-surface-muted text-[0.8125rem] font-bold tabular-nums text-ink-muted">
+          {padIndex(module.number)}
+        </span>
+        {module.title}
+      </TrackedLink>
+    ))
+
+  return (
+    <div className="module-strip absolute inset-x-0 bottom-0 z-10 flex items-center gap-2 py-2.5 pr-3 sm:py-4 sm:pr-4">
+      <nav aria-label="The nine modules" className="mask-fade-x min-w-0 flex-1">
+        <div>
+          {items(false)}
+          {items(true)}
+        </div>
+      </nav>
+      {/* Touch screens have no hover, so the strip needs its own pause. A checkbox keeps it script-free. */}
+      <label className="relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-[0.875rem] bg-surface/95 text-foreground transition-colors duration-200 hover:bg-surface has-focus-visible:ring-2 has-focus-visible:ring-focus">
+        <input type="checkbox" aria-label="Pause the moving module list" className="peer absolute inset-0 cursor-pointer opacity-0" />
+        <Pause size={16} aria-hidden="true" className="peer-checked:hidden" />
+        <Play size={16} aria-hidden="true" className="hidden peer-checked:block" />
+      </label>
+    </div>
+  )
+}
 
 export function HeroSection() {
   return (
@@ -59,53 +72,36 @@ export function HeroSection() {
       id="hero"
       aria-labelledby="hero-heading"
       data-home-section="hero"
-      className={`${BAND_MUTED} ${DOT_GRID} overflow-x-clip pt-28 pb-16 sm:pt-32 sm:pb-20 lg:pt-32 lg:pb-24`}
+      className="relative m-2 overflow-hidden rounded-[1.375rem] bg-surface-muted sm:m-3 sm:rounded-[1.75rem]"
     >
-      <div className={CONTAINER}>
-        <div className="grid grid-cols-1 items-center gap-12 md:gap-14 lg:grid-cols-12 lg:gap-10">
-          <div className="flex min-w-0 flex-col items-start lg:col-span-6">
-            <p
-              className={`${ENTER} inline-flex items-center rounded-full border border-border bg-surface/80 px-3.5 py-1 text-body-sm font-medium text-foreground shadow-tinted`}
-            >
-              <Clock3 size={14} aria-hidden="true" className="mr-2 shrink-0 text-primary" />
-              <span className={SHINY_TEXT}>Learn at your own pace</span>
-            </p>
-
-            <h1 id="hero-heading" className={`${ENTER_OPAQUE} mt-6 ${HERO_TITLE}`}>
-              Learn product management.{' '}
-              <span className="block text-primary">Leave with a portfolio you can share.</span>
-            </h1>
-
-            <p className={`${ENTER_OPAQUE} delay-100 mt-6 ${DISPLAY_LEAD} max-w-[34ch]`}>
-              90 lessons and 9 capstones. You choose which deliverables to publish.
-              Free, permanently.
-            </p>
-
-            <div
-              className={`${ENTER} delay-200 mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center`}
-            >
-              <HeroCtaLink />
-              <TrackedLink
-                href="/lessons/lesson-001"
-                event="home_secondary_cta_click"
-                args={{ location: 'hero', target: 'sample_lesson' }}
-                className={BUTTON_SECONDARY}
-              >
-                <span>Read a sample lesson</span>
-                <ArrowRight
-                  size={16}
-                  aria-hidden="true"
-                  className={`text-ink-muted group-hover:text-foreground ${ARROW_NUDGE}`}
-                />
-              </TrackedLink>
-            </div>
-          </div>
-
-          <div className={`${ENTER} delay-300 min-w-0 lg:col-span-6`}>
-            <HeroWorkbench />
-          </div>
+      <div className="relative z-10 px-5 pt-24 text-center sm:pt-32">
+        <h1 id="hero-heading" className={cn(ENTER_OPAQUE, DISPLAY_TITLE)}>
+          Learn product management.{' '}
+          <span className="block text-foreground/60">Leave with a portfolio you can share.</span>
+        </h1>
+        <p className={cn(ENTER_OPAQUE, 'mt-5 text-[1.0625rem] font-medium leading-normal text-balance text-foreground/80 delay-100 sm:text-[1.1875rem]')}>
+          90 lessons, 9 capstones. Free, permanently.
+        </p>
+        <div className="mt-7 flex flex-col justify-center gap-2.5 sm:flex-row">
+          <HeroCtaLink />
+          <TrackedLink
+            href="/lessons/lesson-001"
+            event="home_secondary_cta_click"
+            args={{ location: 'hero', target: 'sample_lesson' }}
+            className={BUTTON_SECONDARY}
+          >
+            Read the first lesson
+            <ArrowRight size={17} aria-hidden="true" className={ARROW_NUDGE} />
+          </TrackedLink>
         </div>
       </div>
+
+      {/* Height follows the width, so all nine stands stay in view on wide screens. */}
+      <div className={cn('relative mt-5 h-80 sm:-mt-2 sm:h-[max(30rem,46vw)]', SKY_FADE)}>
+        <Landscape name="hero" preload className="object-[46%_30%] sm:object-[50%_4%]" />
+      </div>
+
+      <ModuleStrip />
     </section>
   )
 }

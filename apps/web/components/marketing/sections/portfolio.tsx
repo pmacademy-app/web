@@ -1,81 +1,68 @@
 /**
- * Proof section: the public portfolio, then the nine capstones behind it (server component).
+ * Public portfolio: what a learner can show at the end (server component).
  *
- * Placed so the outcome arrives before the mechanics. It carries one of the page's two
- * eyebrows. The sample portfolio link is held back until the exemplar portfolio is
+ * Five capstone documents take turns inside a drawn portfolio page. `PortfolioSwitcher`
+ * decides which one is open; the documents themselves are rendered here. The address and
+ * the learner name are placeholders on purpose, so the page never reads as a real
+ * person's portfolio. The link to the exemplar portfolio is held back until it is
  * finished (SAMPLE_PORTFOLIO_PATH in config/marketing.ts).
- *
- * ## Layout (round 2)
- *
- * The header spans the container: the section heading and lead on the left, the wall's
- * own heading and lead on the right, bottom-aligned, so neither column is
- * empty. The 3x3 wall then runs full width beneath it, and the signup CTA closes the
- * section once the proof has been shown.
  *
  * Copy rule for this file: capstones are deliverables the learner writes to a brief and
  * chooses to publish. Nothing here may describe them as checked, scored or marked.
- *
- * Client JavaScript here is limited to the islands it composes: Reveal (scroll entry),
- * SpotlightGroup (pointer glow on the wall) and HeroCtaLink (analytics on click).
  */
 
 import { HeroCtaLink } from '@/components/marketing/sections/hero-cta'
-import { PortfolioShowcase } from '@/components/marketing/sections/portfolio-showcase'
-import { Reveal } from '@/components/marketing/motion/reveal'
-import {
-  BAND_PLAIN,
-  CONTAINER,
-  EYEBROW,
-  EYEBROW_RULE,
-  SECTION_LEAD,
-  SECTION_TITLE,
-  SECTION_Y,
-} from '@/components/marketing/styles'
+import { Model, moduleModel } from '@/components/marketing/site/art'
+import { CapstoneDoc } from '@/components/marketing/site/capstone-doc'
+import { PortfolioSwitcher } from '@/components/marketing/site/switchers'
+import { BOX, BOX_WRAP, EYEBROW, SCROLL_OFFSET, SECTION_GAP, SECTION_TITLE } from '@/components/marketing/styles'
+import { HOME_CAPSTONES, SAMPLE_LEARNER_NAME } from '@/config/marketing'
+import { BRAND } from '@/lib/brand'
+import { cn } from '@/lib/utils'
+
+/** Short tab names for the first five capstones. */
+const TAB_LABELS = ['Opportunity Brief', 'Research Plan', 'UX Design Spec', 'Roadmap', 'Experiment Spec'] as const
 
 export function PortfolioSection() {
+  const capstones = HOME_CAPSTONES.slice(0, TAB_LABELS.length)
+
   return (
     <section
       id="portfolio"
       aria-labelledby="portfolio-heading"
       data-home-section="proof"
-      className={`${BAND_PLAIN} ${SECTION_Y} scroll-mt-24 lg:scroll-mt-28`}
+      className={cn(SECTION_GAP, SCROLL_OFFSET)}
     >
-      <div className={CONTAINER}>
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end lg:gap-12">
-          <Reveal amount={0.25} className="min-w-0 lg:col-span-7">
-            <p className={`${EYEBROW} mb-5`}>
-              <span aria-hidden="true" className={EYEBROW_RULE} />
-              Portfolio
-            </p>
-            <h2 id="portfolio-heading" className={`${SECTION_TITLE} mb-5`}>
-              Finish with work you can show.
-            </h2>
-            <p className={SECTION_LEAD}>
-              Publish the pieces you are proud of. Share one link. No login to view.
-            </p>
-          </Reveal>
-
-          <Reveal
-            amount={0.25}
-            delay={80}
-            className="min-w-0 border-t border-border pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-10 lg:pt-0"
-          >
-            <h3 className="font-sans text-[clamp(1.25rem,2vw,1.5rem)] font-semibold leading-[1.2] tracking-[-0.015em] text-foreground text-balance">
-              Nine briefs. Nine deliverables.
-            </h3>
-            <p className="mt-3 text-body text-ink-muted leading-relaxed text-pretty max-w-[44ch]">
-              You write the opportunity brief, the PRD, the roadmap. You choose what goes
-              public.
-            </p>
-          </Reveal>
-        </div>
-
-        <Reveal amount={0.1} delay={120} className="mt-10 min-w-0 lg:mt-14">
-          <PortfolioShowcase />
-        </Reveal>
-
-        <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center lg:mt-12">
-          <HeroCtaLink location="portfolio" />
+      <div className={BOX_WRAP}>
+        <div className={BOX}>
+          <PortfolioSwitcher
+            address={`${BRAND.domain}/p/your-name`}
+            learnerName={SAMPLE_LEARNER_NAME}
+            tabs={capstones.map((capstone, i) => ({
+              label: TAB_LABELS[i],
+              color: `var(--color-skill-${capstone.skill})`,
+              icon: <Model name={moduleModel(capstone.number)} size={36} />,
+              panel: (
+                <>
+                  <p className={EYEBROW}>Module {capstone.number} capstone</p>
+                  <h3 className="mt-2 min-h-[2.4em] font-display text-[1.25rem] font-extrabold leading-tight tracking-[-0.03em] text-foreground text-balance sm:text-[1.5rem]">
+                    {capstone.title}
+                  </h3>
+                  <CapstoneDoc n={capstone.number} className="mt-4 border border-border" />
+                </>
+              ),
+            }))}
+            intro={
+              <>
+                <p className={EYEBROW}>Public portfolio</p>
+                <h2 id="portfolio-heading" className={cn(SECTION_TITLE, 'mt-3')}>
+                  Finish with work you can show
+                </h2>
+                <p className="mt-4 text-body-lg text-ink-muted">One link. No login to view.</p>
+              </>
+            }
+            footer={<HeroCtaLink location="portfolio" className="max-sm:flex-1" />}
+          />
         </div>
       </div>
     </section>

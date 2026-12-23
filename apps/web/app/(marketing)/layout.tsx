@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { Navbar } from '@/components/layout/navbar'
 import { Footer } from '@/components/layout/footer'
+import { SITE_FONTS } from '@/app/site-fonts'
+import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = {
   // Individual sections will override this via generateMetadata
@@ -12,8 +14,8 @@ export default function MarketingLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="relative min-h-[100dvh] bg-background pt-[var(--launch-banner-h,0px)] text-foreground">
-      {/* Skip link — must be the first focusable element */}
+    <div className={cn(SITE_FONTS, 'bg-site relative min-h-[100dvh] pt-[var(--launch-banner-h,0px)] text-foreground')}>
+      {/* Skip link: must be the first focusable element */}
       <a
         href="#main-content"
         className="
@@ -37,15 +39,6 @@ export default function MarketingLayout({
       <div className="relative z-10">
         <Footer />
       </div>
-
-      {/* Static film grain over every marketing page. It sits above the content
-          (z-20, below the navbar and dialogs) because the section bands are opaque
-          and would hide it otherwise; pointer-events-none and a few percent opacity
-          keep it from affecting interaction or text contrast. Not animated. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-20 bg-grain opacity-[0.035]"
-      />
     </div>
   )
 }

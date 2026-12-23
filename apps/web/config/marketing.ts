@@ -16,9 +16,6 @@ import { CAPSTONE_DEFINITIONS, type CapstoneDefinition } from '@/config/capstone
  */
 export const SAMPLE_PORTFOLIO_PATH = '/p/adityagangwani'
 
-/** One line under every illustrative mock on the homepage. */
-export const ILLUSTRATION_CAPTION = 'Illustration. Content written for demonstration.'
-
 /** The only learner name any homepage mock may show. */
 export const SAMPLE_LEARNER_NAME = 'Sample Learner'
 

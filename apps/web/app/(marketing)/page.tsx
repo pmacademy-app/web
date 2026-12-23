@@ -5,8 +5,7 @@ import { SectionViewTracker } from '@/components/marketing/section-view-tracker'
 import { HeroSection } from '@/components/marketing/sections/hero'
 import { PortfolioSection } from '@/components/marketing/sections/portfolio'
 import { WhatYouLeaveWithSection } from '@/components/marketing/sections/what-you-leave-with'
-import { SkillRadarSection } from '@/components/marketing/sections/skill-radar-section'
-import { SampleLessonSection } from '@/components/marketing/sections/sample-lesson'
+import { FactsSection } from '@/components/marketing/sections/facts'
 import { HowItWorksSection } from '@/components/marketing/sections/how-it-works'
 import { CurriculumSection } from '@/components/marketing/sections/curriculum'
 import { WhySection } from '@/components/marketing/sections/why'
@@ -26,18 +25,17 @@ export const metadata: Metadata = {
 /**
  * Marketing landing page.
  *
- * The page leads with proof and closes on one deep band. In order: the hero, the proof
- * wall of capstone work, what you leave with, the skill radar, a sample lesson, the
- * learning loop (read, recall, apply, retain), the curriculum, the comparison, published
- * testimonials, the FAQ (which carries the "check it yourself" links), and the closing
- * call to action, which also carries the brand tagline.
- * Every section is a server component; the only client code is the analytics islands
- * and a few small interactive pieces inside sections (toggles, the learning-loop step
- * tracker, the pointer spotlight). Each section marks itself with a `data-home-section`
- * attribute, and the single `SectionViewTracker` reports a view event once per section.
+ * In order: the hero landscape, the nine-module path and the document each module ends
+ * in, how a lesson works, the public portfolio, what is inside, what you leave with, why
+ * Prodily, published testimonials, the FAQ, and the closing landscape.
+ * Every section is a server component. The client code is the analytics islands and
+ * `site/switchers.tsx`, which changes the path and the portfolio every two seconds. Each
+ * section marks itself with a `data-home-section` attribute (the skill radar and the
+ * sample lessons are marked cells inside how-it-works), and the single
+ * `SectionViewTracker` reports a view event once per section.
  *
  * `PublishedTestimonialsSection` renders only when at least three real approved rows
- * exist, and `SampleLessonSection` renders nothing if its data is unavailable, so the
+ * exist, and the sample lessons cell renders nothing if its data is unavailable, so the
  * page closes up rather than showing empty shells. The learning loop reads a real public
  * lesson and falls back to static visuals if it cannot.
  *
@@ -57,12 +55,11 @@ export default function MarketingPage() {
       <SectionViewTracker />
 
       <HeroSection />
-      <PortfolioSection />
-      <WhatYouLeaveWithSection />
-      <SkillRadarSection />
-      <SampleLessonSection />
-      <HowItWorksSection />
       <CurriculumSection />
+      <HowItWorksSection />
+      <PortfolioSection />
+      <FactsSection />
+      <WhatYouLeaveWithSection />
       <WhySection />
       <PublishedTestimonialsSection />
       <HomeFaqSection />
