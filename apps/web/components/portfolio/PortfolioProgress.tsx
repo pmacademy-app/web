@@ -40,21 +40,21 @@ export function PortfolioProgress({ progress, className }: PortfolioProgressProp
           <dd className="mt-1 font-display text-[2rem] font-extrabold leading-none tracking-[-0.03em] text-foreground">
             {completedLessonsCount} <span className="text-[1.125rem] font-semibold text-ink-muted">/ {totalLessonsCount}</span>
           </dd>
-          <Meter value={completedLessonsCount} max={totalLessonsCount} />
+          <dd><Meter value={completedLessonsCount} max={totalLessonsCount} /></dd>
         </div>
         <div className="rounded-[1rem] bg-surface p-5">
           <dt className="text-[0.9375rem] font-semibold text-ink-muted">Modules Completed</dt>
           <dd className="mt-1 font-display text-[2rem] font-extrabold leading-none tracking-[-0.03em] text-foreground">
             {completedModulesCount} <span className="text-[1.125rem] font-semibold text-ink-muted">/ {totalModulesCount}</span>
           </dd>
-          <Meter value={completedModulesCount} max={totalModulesCount} />
+          <dd><Meter value={completedModulesCount} max={totalModulesCount} /></dd>
         </div>
         <div className="rounded-[1rem] bg-surface p-5">
           <dt className="text-[0.9375rem] font-semibold text-ink-muted">Total Completion</dt>
           <dd className="mt-1 font-display text-[2rem] font-extrabold leading-none tracking-[-0.03em] text-foreground">
             {progressPercentage}%
           </dd>
-          <p className="mt-2 text-[0.875rem] leading-snug text-ink-muted">Tracked lesson completions across curriculum.</p>
+          <dd className="mt-2 text-[0.875rem] leading-snug text-ink-muted">Tracked lesson completions across curriculum.</dd>
         </div>
       </dl>
     </section>

@@ -149,7 +149,7 @@ export function FeaturedCapstoneCard({ capstone, username }: FeaturedCapstoneCar
               type="button"
               variant="outline"
               onClick={handleCopyLink}
-              aria-label="Copy direct link to featured project"
+              aria-label="Share: copy direct link to featured project"
               title="Copy direct link to this project"
               className="h-12 gap-1.5 rounded-[0.875rem] px-4 text-[0.9375rem] font-bold"
             >

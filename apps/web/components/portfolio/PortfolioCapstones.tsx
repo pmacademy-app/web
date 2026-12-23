@@ -114,7 +114,7 @@ export function PortfolioCapstones({ capstones, username, featuredId = null }: P
                       type="button"
                       variant="ghost"
                       onClick={() => handleCopyLink(cap.id, cap.moduleSlug)}
-                      aria-label={`Copy direct link to ${cap.title}`}
+                      aria-label={`Share: copy direct link to ${cap.title}`}
                       title="Copy direct link to this project"
                       className="relative z-10 h-11 min-w-11 gap-1.5 rounded-[0.75rem] px-3 text-[0.875rem] font-semibold text-ink-muted hover:bg-surface hover:text-foreground"
                     >
