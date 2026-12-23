@@ -7,6 +7,7 @@ import { parseBody } from '@/lib/api/contracts/body'
 import { resetProgressBodySchema } from '@/lib/api/contracts/settings'
 import { resetProgress } from '@/lib/settings/settings-service'
 import { verifyDestructiveReauth } from '@/lib/settings/destructive-reauth'
+import { revalidatePublicPortfolioForUser } from '@/lib/portfolio/portfolio-revalidate'
 
 export const POST = withRoute(
   {
@@ -34,7 +35,13 @@ export const POST = withRoute(
     const moduleSlug = body.module_slug
 
     const supabase = createServiceRoleClient()
-    await resetProgress(supabase, requireUserId(actor), moduleSlug)
+    const userId = requireUserId(actor)
+    try {
+      await resetProgress(supabase, userId, moduleSlug)
+    } finally {
+      // Also after a reset that stopped partway: capstones it did delete must leave the public pages.
+      await revalidatePublicPortfolioForUser(supabase, userId)
+    }
 
     // Clear next.js data cache for academy pages so they accurately reflect locked state
     revalidatePath('/academy', 'layout')

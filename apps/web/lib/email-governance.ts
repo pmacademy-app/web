@@ -44,6 +44,7 @@ import { globalFeatureFlagService } from '@/lib/notifications/feature-flags/serv
 import { EmailAutomationsService } from '@/lib/notifications/automations/service'
 import type { EmailProviderName } from '@/lib/notifications/config'
 import { usableLaneProviders } from '@/lib/notifications/email-lanes'
+import { isCriticalTemplateKey } from '@/lib/notifications/queue/helpers'
 import { reserveProviderQuota, releaseProviderQuota } from '@/lib/notifications/providers/provider-quota'
 
 /**
@@ -64,13 +65,6 @@ export type GovernedEmailPurpose =
   | 'auth.invite'
   | 'contact.acknowledgement'
   | 'support.inbound_forward'
-
-const CRITICAL_PURPOSES = new Set<GovernedEmailPurpose>([
-  'auth.verify_email',
-  'auth.password_reset',
-  'auth.email_change_verify',
-  'auth.reauthentication',
-])
 
 /**
  * Per-recipient budget, by purpose.
@@ -367,7 +361,7 @@ async function reportDecision(params: {
 export async function sendGovernedEmail(request: GovernedEmailRequest): Promise<GovernedEmailResult> {
   const { purpose, to, idempotencyKey } = request
   const maskedEmail = maskEmail(to)
-  const isCritical = CRITICAL_PURPOSES.has(purpose)
+  const isCritical = isCriticalTemplateKey(purpose)
 
   // Resolved once and threaded through every control below, so a single send makes a
   // single client acquisition rather than one per check.

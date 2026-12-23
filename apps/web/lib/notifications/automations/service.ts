@@ -79,102 +79,107 @@ export const DEFAULT_AUTOMATION_TOGGLES: Record<EmailAutomationKey, boolean> = {
   'lifecycle.streak_broken': true,
 }
 
+interface StoredSettings {
+  globalPause: boolean
+  dailyLimit: number
+  dailySentCount: number
+  /** As saved, including keys this app does not know, so a write can keep them. */
+  storedToggles: Record<string, boolean>
+  storedSchedules: Partial<EmailDigestSchedules>
+}
+
+const NOTHING_STORED: StoredSettings = {
+  globalPause: false,
+  dailyLimit: 100,
+  dailySentCount: 0,
+  storedToggles: {},
+  storedSchedules: {},
+}
+
+const asRecord = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+
+/** Reads the saved email settings. Throws when they cannot be read. */
+async function readSettings(): Promise<StoredSettings> {
+  // Single definition, pinned to UTC to match the SQL functions. See
+  // lib/notifications/daily-quota-key.ts and migration 20260908000002.
+  const todayKey = currentDailyQuotaKey()
+  const { data, error } = await createServiceRoleClient()
+    .from('system_settings')
+    .select('key, value')
+    .in('key', ['email_global_pause', 'email_daily_send_limit', 'email_automations', 'email_digest_schedules', todayKey])
+  if (error) throw new Error(`Email settings could not be read: ${error.message}`)
+
+  const rows = new Map((data ?? []).map((row) => [row.key, asRecord(row.value)]))
+  return {
+    globalPause: Boolean(rows.get('email_global_pause')?.enabled),
+    dailyLimit: Number(rows.get('email_daily_send_limit')?.limit) || NOTHING_STORED.dailyLimit,
+    dailySentCount: Number(rows.get(todayKey)?.count) || 0,
+    storedToggles: (rows.get('email_automations') ?? {}) as Record<string, boolean>,
+    storedSchedules: (rows.get('email_digest_schedules') ?? {}) as Partial<EmailDigestSchedules>,
+  }
+}
+
+/** For live callers: a failed read answers with the built-in values. Never write on top of this. */
+async function readSettingsOrDefaults(): Promise<StoredSettings> {
+  try {
+    return await readSettings()
+  } catch {
+    return NOTHING_STORED
+  }
+}
+
+const withEnabled = (storedToggles: Record<string, boolean>): EmailAutomationMeta[] =>
+  AUTOMATION_METADATA.map((meta) => ({
+    ...meta,
+    enabled: meta.isCritical || Boolean(storedToggles[meta.key] ?? DEFAULT_AUTOMATION_TOGGLES[meta.key]),
+  }))
+
+const withScheduleDefaults = (stored: Partial<EmailDigestSchedules>): EmailDigestSchedules => ({
+  weeklyRecap: { ...DEFAULT_DIGEST_SCHEDULES.weeklyRecap, ...stored.weeklyRecap },
+  dailyReminder: { ...DEFAULT_DIGEST_SCHEDULES.dailyReminder, ...stored.dailyReminder },
+})
+
+async function saveSetting(key: string, value: unknown): Promise<{ success: boolean; error?: string }> {
+  const { error } = await createServiceRoleClient()
+    .from('system_settings')
+    .upsert({ key, value: value as import('@/lib/supabase').Json, updated_at: new Date().toISOString() })
+  return error ? { success: false, error: error.message } : { success: true }
+}
+
+/** Emails sent through Resend today, or 0 when Resend cannot say. */
+async function fetchResendUsage(): Promise<number> {
+  const resendApiKey = process.env.RESEND_API_KEY
+  if (!resendApiKey) return 0
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      headers: { Authorization: `Bearer ${resendApiKey}` },
+      signal: AbortSignal.timeout(EMAIL_HTTP_TIMEOUT_MS),
+    })
+    if (!res.ok) return 0
+    const dailyQuota = res.headers.get('x-resend-daily-quota')
+    if (dailyQuota) return parseInt(dailyQuota, 10)
+    const data = await res.json()
+    return Array.isArray(data?.data) ? data.data.length : 0
+  } catch (err) {
+    console.error('[EmailAutomationsService] Failed to fetch Resend usage metrics', err)
+    return 0
+  }
+}
+
 export class EmailAutomationsService {
   /**
    * Fetches full Email Automations state from Supabase system_settings.
    */
   public static async getState(): Promise<EmailAutomationsState> {
-    const supabase = createServiceRoleClient()
-    // Single definition, pinned to UTC to match the SQL functions. See
-    // lib/notifications/daily-quota-key.ts and migration 20260908000002.
-    const todayKey = currentDailyQuotaKey()
-
-    try {
-      const { data: rawRows } = await supabase
-        .from('system_settings')
-        .select('key, value')
-        .in('key', ['email_global_pause', 'email_daily_send_limit', 'email_automations', 'email_digest_schedules', todayKey])
-
-      let globalPause = false
-      let dailyLimit = 100
-      let dailySentCount = 0
-      let resendOutboundCount = 0
-      let toggles: Record<string, boolean> = { ...DEFAULT_AUTOMATION_TOGGLES }
-      const digestSchedules: EmailDigestSchedules = {
-        weeklyRecap: { ...DEFAULT_DIGEST_SCHEDULES.weeklyRecap },
-        dailyReminder: { ...DEFAULT_DIGEST_SCHEDULES.dailyReminder },
-      }
-
-      // Fetch actual Resend outbound usage
-      try {
-        const resendApiKey = process.env.RESEND_API_KEY
-        if (resendApiKey) {
-          const res = await fetch('https://api.resend.com/emails', {
-            headers: { Authorization: `Bearer ${resendApiKey}` },
-            signal: AbortSignal.timeout(EMAIL_HTTP_TIMEOUT_MS),
-          })
-          
-          if (res.ok) {
-            const dailyQuota = res.headers.get('x-resend-daily-quota')
-            if (dailyQuota) {
-              resendOutboundCount = parseInt(dailyQuota, 10)
-            } else {
-              const data = await res.json()
-              resendOutboundCount = Array.isArray(data?.data) ? data.data.length : 0
-            }
-          }
-        }
-      } catch (err) {
-        console.error('[EmailAutomationsService] Failed to fetch Resend usage metrics', err)
-      }
-
-      const rows = (rawRows || []) as Array<{ key: string; value: unknown }>
-      for (const row of rows) {
-        if (row.key === 'email_global_pause' && row.value && typeof row.value === 'object') {
-          globalPause = Boolean((row.value as Record<string, unknown>).enabled)
-        }
-        if (row.key === 'email_daily_send_limit' && row.value && typeof row.value === 'object') {
-          dailyLimit = Number((row.value as Record<string, unknown>).limit) || 100
-        }
-        if (row.key === todayKey && row.value && typeof row.value === 'object') {
-          dailySentCount = Number((row.value as Record<string, unknown>).count) || 0
-        }
-        if (row.key === 'email_automations' && row.value && typeof row.value === 'object') {
-          toggles = { ...toggles, ...(row.value as Record<string, boolean>) }
-        }
-        if (row.key === 'email_digest_schedules' && row.value && typeof row.value === 'object') {
-          const rawSched = row.value as Partial<EmailDigestSchedules>
-          if (rawSched.weeklyRecap) {
-            digestSchedules.weeklyRecap = { ...digestSchedules.weeklyRecap, ...rawSched.weeklyRecap }
-          }
-          if (rawSched.dailyReminder) {
-            digestSchedules.dailyReminder = { ...digestSchedules.dailyReminder, ...rawSched.dailyReminder }
-          }
-        }
-      }
-
-      const automations: EmailAutomationMeta[] = AUTOMATION_METADATA.map((meta) => ({
-        ...meta,
-        enabled: meta.isCritical ? true : Boolean(toggles[meta.key] ?? DEFAULT_AUTOMATION_TOGGLES[meta.key]),
-      }))
-
-      return {
-        globalPause,
-        dailyLimit,
-        dailySentCount,
-        resendOutboundCount,
-        automations,
-        digestSchedules,
-      }
-    } catch {
-      return {
-        globalPause: false,
-        dailyLimit: 100,
-        dailySentCount: 0,
-        resendOutboundCount: 0,
-        automations: AUTOMATION_METADATA.map((meta) => ({ ...meta, enabled: meta.isCritical ? true : (DEFAULT_AUTOMATION_TOGGLES[meta.key] ?? false) })),
-        digestSchedules: { ...DEFAULT_DIGEST_SCHEDULES },
-      }
+    const [settings, resendOutboundCount] = await Promise.all([readSettingsOrDefaults(), fetchResendUsage()])
+    return {
+      globalPause: settings.globalPause,
+      dailyLimit: settings.dailyLimit,
+      dailySentCount: settings.dailySentCount,
+      resendOutboundCount,
+      automations: withEnabled(settings.storedToggles),
+      digestSchedules: withScheduleDefaults(settings.storedSchedules),
     }
   }
 
@@ -182,8 +187,16 @@ export class EmailAutomationsService {
    * Fetches persisted digest schedules.
    */
   public static async getDigestSchedules(): Promise<EmailDigestSchedules> {
-    const state = await this.getState()
-    return state.digestSchedules
+    return withScheduleDefaults((await readSettingsOrDefaults()).storedSchedules)
+  }
+
+  /**
+   * The switches as saved, for a send that can wait. Throws when they cannot be read, so a
+   * pause is never missed because the database was down.
+   */
+  public static async readSwitches(): Promise<{ globalPause: boolean; automations: EmailAutomationMeta[] }> {
+    const { globalPause, storedToggles } = await readSettings()
+    return { globalPause, automations: withEnabled(storedToggles) }
   }
 
   /**
@@ -192,53 +205,28 @@ export class EmailAutomationsService {
   public static async updateDigestSchedule(
     updates: Partial<{ weeklyRecap: Partial<WeeklyRecapSchedule>; dailyReminder: Partial<DailyReminderSchedule> }>
   ): Promise<{ success: boolean; error?: string }> {
-    const supabase = createServiceRoleClient()
     try {
-      const current = await this.getDigestSchedules()
-      const updated: EmailDigestSchedules = {
-        weeklyRecap: { ...current.weeklyRecap, ...(updates.weeklyRecap || {}) },
-        dailyReminder: { ...current.dailyReminder, ...(updates.dailyReminder || {}) },
-      }
-
-      const { error } = await supabase
-        .from('system_settings')
-        .upsert({
-          key: 'email_digest_schedules',
-          value: updated as unknown as import('@/lib/supabase').Json,
-          updated_at: new Date().toISOString(),
-        })
-
-      if (error) return { success: false, error: error.message }
-      return { success: true }
+      const { storedSchedules } = await readSettings()
+      const current = withScheduleDefaults(storedSchedules)
+      return await saveSetting('email_digest_schedules', {
+        ...storedSchedules,
+        weeklyRecap: { ...current.weeklyRecap, ...updates.weeklyRecap },
+        dailyReminder: { ...current.dailyReminder, ...updates.dailyReminder },
+      })
     } catch (err) {
       return { success: false, error: err instanceof Error ? err.message : 'Database update failed' }
     }
   }
 
   /**
-   * Records execution timestamp of a digest run for duplicate cron prevention.
+   * Records when a digest last ran. The time is only shown in the admin console: the digests
+   * prevent duplicates with their run cursor and idempotency keys, so when the saved times
+   * cannot be read, skipping this is safe and writing over them is not.
    */
   public static async recordDigestRun(digestKey: 'weeklyRecap' | 'dailyReminder'): Promise<void> {
-    const supabase = createServiceRoleClient()
-    try {
-      const current = await this.getDigestSchedules()
-      const updated: EmailDigestSchedules = {
-        ...current,
-        [digestKey]: {
-          ...current[digestKey],
-          lastRunAt: new Date().toISOString(),
-        },
-      }
-
-      await supabase
-        .from('system_settings')
-        .upsert({
-          key: 'email_digest_schedules',
-          value: updated as unknown as import('@/lib/supabase').Json,
-          updated_at: new Date().toISOString(),
-        })
-    } catch (err) {
-      console.warn(`[EmailAutomationsService.recordDigestRun] Non-fatal timestamp update warning:`, err)
+    const result = await this.updateDigestSchedule({ [digestKey]: { lastRunAt: new Date().toISOString() } })
+    if (!result.success) {
+      console.warn(`[EmailAutomationsService.recordDigestRun] Run time not saved: ${result.error}`)
     }
   }
 
@@ -247,17 +235,15 @@ export class EmailAutomationsService {
    */
   public static async isAutomationEnabled(key: EmailAutomationKey): Promise<boolean> {
     if (key === 'auth.verify_email' || key === 'auth.password_reset' || key === 'auth.email_change_verify') return true
-    const state = await this.getState()
-    const automation = state.automations.find((a) => a.key === key)
-    return Boolean(automation?.enabled)
+    const { storedToggles } = await readSettingsOrDefaults()
+    return Boolean(withEnabled(storedToggles).find((automation) => automation.key === key)?.enabled)
   }
 
   /**
    * Checks if global pause is active.
    */
   public static async isGlobalPauseActive(): Promise<boolean> {
-    const state = await this.getState()
-    return state.globalPause
+    return (await readSettingsOrDefaults()).globalPause
   }
 
   /**
@@ -267,38 +253,27 @@ export class EmailAutomationsService {
     settingKey: 'toggle' | 'global_pause' | 'daily_limit',
     payload: { automationKey?: EmailAutomationKey; enabled?: boolean; limit?: number }
   ): Promise<{ success: boolean; error?: string }> {
-    const supabase = createServiceRoleClient()
-
     try {
+      // Written without reading first, so email can be paused while reads are failing.
       if (settingKey === 'global_pause') {
-        const { error } = await supabase
-          .from('system_settings')
-          .upsert({ key: 'email_global_pause', value: { enabled: Boolean(payload.enabled) }, updated_at: new Date().toISOString() })
-        if (error) return { success: false, error: error.message }
-      } else if (settingKey === 'daily_limit') {
-        const limitVal = Math.max(10, Math.min(1000, Number(payload.limit) || 100))
-        const { error } = await supabase
-          .from('system_settings')
-          .upsert({ key: 'email_daily_send_limit', value: { limit: limitVal }, updated_at: new Date().toISOString() })
-        if (error) return { success: false, error: error.message }
-      } else if (settingKey === 'toggle' && payload.automationKey) {
-        if (
-          payload.automationKey === 'auth.verify_email' ||
-          payload.automationKey === 'auth.password_reset' ||
-          payload.automationKey === 'auth.email_change_verify'
-        ) {
+        return await saveSetting('email_global_pause', { enabled: Boolean(payload.enabled) })
+      }
+      if (settingKey === 'daily_limit') {
+        return await saveSetting('email_daily_send_limit', {
+          limit: Math.max(10, Math.min(1000, Number(payload.limit) || 100)),
+        })
+      }
+      if (settingKey === 'toggle' && payload.automationKey) {
+        const { automationKey } = payload
+        if (AUTOMATION_METADATA.find((meta) => meta.key === automationKey)?.isCritical) {
           return { success: false, error: 'Critical authentication emails cannot be disabled.' }
         }
-        const state = await this.getState()
-        const updatedToggles: Record<string, boolean> = {}
-        state.automations.forEach((a) => {
-          updatedToggles[a.key] = a.key === payload.automationKey ? Boolean(payload.enabled) : a.enabled
+        const { storedToggles } = await readSettings()
+        return await saveSetting('email_automations', {
+          ...DEFAULT_AUTOMATION_TOGGLES,
+          ...storedToggles,
+          [automationKey]: Boolean(payload.enabled),
         })
-
-        const { error } = await supabase
-          .from('system_settings')
-          .upsert({ key: 'email_automations', value: updatedToggles, updated_at: new Date().toISOString() })
-        if (error) return { success: false, error: error.message }
       }
 
       return { success: true }

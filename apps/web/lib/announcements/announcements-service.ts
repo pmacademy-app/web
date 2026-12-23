@@ -1,3 +1,5 @@
+import { STALE_AFTER_MS } from '@/lib/broadcasts/stale-broadcasts'
+import { logSystemError } from '@/lib/monitoring/logger'
 import { createServiceRoleClient } from '@/lib/supabase'
 
 /**
@@ -68,6 +70,36 @@ function mapRowToItem(r: Record<string, unknown>): SystemAnnouncementItem {
 export const ACTIVE_ANNOUNCEMENT_SCAN_LIMIT = 500
 
 export class AnnouncementsService {
+  /**
+   * Makes scheduled announcements active once their time has come; learners only see `active`
+   * ones. Called by the broadcasts cron. One that was due more than 48 hours ago stays as it is:
+   * nothing published them before this existed, so old ones would suddenly appear. Never throws,
+   * so it cannot stop the broadcasts in the same run.
+   */
+  public static async publishDueAnnouncements(): Promise<{ published: number; errors: number }> {
+    try {
+      const nowIso = new Date().toISOString()
+      const { count, error } = await createServiceRoleClient()
+        .from('system_announcements')
+        .update({ status: 'active', published_at: nowIso, updated_at: nowIso }, { count: 'exact' })
+        .eq('status', 'scheduled')
+        .gte('scheduled_at', new Date(Date.now() - STALE_AFTER_MS).toISOString())
+        .lte('scheduled_at', nowIso)
+        .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+      if (error) throw new Error(error.message)
+      return { published: count ?? 0, errors: 0 }
+    } catch (err) {
+      await logSystemError({
+        severity: 'warning',
+        category: 'cron',
+        operation: 'announcements_publish_failed',
+        message: 'Scheduled announcements could not be published. The next run tries again.',
+        details: { reason: err instanceof Error ? err.message : String(err) },
+      })
+      return { published: 0, errors: 1 }
+    }
+  }
+
   /**
    * Fetch active, non-expired announcements for user application.
    * Respects target audience, scheduled start, expiration date, and user dismissals.

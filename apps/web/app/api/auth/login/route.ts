@@ -5,7 +5,7 @@ import { SettingsService } from '@/lib/settings/system-settings-service'
 import { createServiceRoleClient } from '@/lib/supabase'
 import { escapeLike } from '@/lib/db/escape-like'
 import { ensureUserProfile } from '@/lib/auth'
-import { AUTH_SERVICE_UNAVAILABLE_MESSAGE } from '@/lib/errors/api-response'
+import { apiError, AUTH_SERVICE_UNAVAILABLE_MESSAGE } from '@/lib/errors/api-response'
 import { evaluatePersistentRateLimit } from '@/lib/rate-limit'
 import { getClientIpBucket } from '@/lib/security/client-ip'
 import { recordSecurityEvent } from '@/lib/security/security-events'
@@ -111,7 +111,19 @@ export const POST = withRoute(
       )
 
       if (isUnconfirmedError) {
-        if (!isRequired) {
+        // `isRequired` is also false when the setting could not be read. Confirming an address
+        // cannot be undone, so only an answer from the database allows it.
+        let mustVerify = isRequired
+        if (!mustVerify) {
+          try {
+            const settings = await SettingsService.getProductSettings({ strict: true })
+            mustVerify = settings.requireEmailVerification === true
+          } catch {
+            return apiError({ status: 503, code: 'AUTH_PROVIDER_UNAVAILABLE', message: AUTH_SERVICE_UNAVAILABLE_MESSAGE })
+          }
+        }
+
+        if (!mustVerify) {
           // GoTrue verified the password against bcrypt hash, but rejected because email_confirmed_at is null.
           // Since verification requirement is OFF, safely auto-confirm this authenticated user.
           // Resolve target user ID efficiently without loading large user populations into memory (CRIT-04):

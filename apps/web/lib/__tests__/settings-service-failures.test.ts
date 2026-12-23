@@ -42,6 +42,21 @@ import { POST as deleteAccountPOST } from '@/app/api/settings/delete-account/rou
 
 const client = fake as unknown as SupabaseClient<Database>
 
+/** Makes every read of `table` fail, and leaves its writes working. */
+function failReadsOf(table: string) {
+  const original = fake.from.bind(fake)
+  return vi.spyOn(fake, 'from').mockImplementation((name: string) => {
+    const builder = original(name)
+    if (name === table) {
+      const failed = { data: null, error: { message: `${table} read failed` } }
+      Object.assign(builder, {
+        select: () => Object.assign(builder, { then: (resolve: (v: unknown) => unknown) => Promise.resolve(failed).then(resolve) }),
+      })
+    }
+    return builder
+  })
+}
+
 /** Makes the next write (update/delete) against `table` fail. */
 function failWritesTo(table: string) {
   const original = fake.from.bind(fake)
@@ -188,6 +203,62 @@ describe('#13 resetProgress and resetXp throw on the first failed write', () => 
   it('module reset (legacy slug path) throws when the progress delete fails', async () => {
     failWritesTo('user_lesson_progress')
     await expect(resetProgress(client, 'usr_del', 'not-a-real-module')).rejects.toThrow(/lesson progress/)
+  })
+
+  // Growth's capstone is stored under the slug `metrics`.
+  it.each([
+    ['growth', 'metrics'],
+    ['strategy', 'strategy'],
+  ])('resetting the module %s removes its own capstone (%s) and no other', async (moduleSlug, capstoneSlug) => {
+    const slugs = ['metrics', 'strategy']
+    fake.seed(
+      'capstone_submissions',
+      slugs.map((slug) => ({ id: `cap-${slug}`, user_id: 'usr_del', module_slug: slug, status: 'submitted' }))
+    )
+    fake.seed(
+      'reflections',
+      slugs.map((slug) => ({ id: `ref-${slug}`, user_id: 'usr_del', lesson_id: `capstone-${slug}` }))
+    )
+
+    await resetProgress(client, 'usr_del', moduleSlug)
+
+    const kept = slugs.filter((slug) => slug !== capstoneSlug)
+    expect(fake.getTableRows('capstone_submissions').map((row) => row.module_slug)).toEqual(kept)
+    expect(fake.getTableRows('reflections').map((row) => row.lesson_id)).toEqual(kept.map((slug) => `capstone-${slug}`))
+  })
+
+  describe('badges', () => {
+    beforeEach(() => {
+      const keys = ['first_lesson', 'first_capstone', 'streak_7']
+      fake.seed('badges', keys.map((key) => ({ id: `b-${key}`, key })))
+      fake.seed('user_badges', keys.map((key) => ({ user_id: 'usr_del', badge_id: `b-${key}` })))
+      fake.seed('user_lesson_progress', [{ user_id: 'usr_del', lesson_id: 'elsewhere', status: 'completed' }])
+      fake.seed('capstone_submissions', [{ id: 'c1', user_id: 'usr_del', module_slug: 'strategy', status: 'submitted' }])
+    })
+    const badges = () => fake.getTableRows('user_badges').map((row) => row.badge_id)
+
+    // A failed read used to count as no lessons and no capstones, which took every badge.
+    it.each(['user_lesson_progress', 'capstone_submissions', 'badges'])(
+      'keeps every badge and reports the failure when %s cannot be read',
+      async (table) => {
+        failReadsOf(table)
+        await expect(resetProgress(client, 'usr_del', 'growth')).rejects.toMatchObject({
+          cleared: ['lesson progress', 'quiz attempts', 'flashcards', 'reflections', 'capstones'],
+          notCleared: ['badges'],
+        })
+        expect(badges()).toEqual(['b-first_lesson', 'b-first_capstone', 'b-streak_7'])
+      }
+    )
+
+    it('reports a badge that could not be removed, and finishes when run again', async () => {
+      const broken = failWritesTo('user_badges')
+      await expect(resetProgress(client, 'usr_del', 'all')).rejects.toMatchObject({ notCleared: ['badges'] })
+      broken.mockRestore()
+      fake.clearError('user_badges')
+
+      await resetProgress(client, 'usr_del', 'all')
+      expect(badges()).toEqual(['b-streak_7'])
+    })
   })
 
   it('full reset succeeds when every write succeeds', async () => {

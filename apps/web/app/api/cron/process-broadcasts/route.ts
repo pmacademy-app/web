@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 
+import { AnnouncementsService } from '@/lib/announcements/announcements-service'
 import { BroadcastService } from '@/lib/broadcasts/broadcast-service'
 import { InAppManagerService } from '@/lib/broadcasts/in-app-manager-service'
 import { withRoute } from '@/lib/api/with-route'
@@ -12,7 +13,7 @@ export const runtime = 'nodejs'
  * GET /api/cron/process-broadcasts (legacy alias; retired in AG-15)
  *
  * Finds scheduled email and in-app broadcasts past their `scheduled_at` time and
- * executes their delivery.
+ * executes their delivery, and publishes scheduled announcements that are due.
  *
  * Authentication accepts only the `CRON_SECRET` bearer token (the scheduler, or the
  * admin console calling from its server); anything else is rejected. Before B7-C the secret
@@ -31,9 +32,10 @@ export const POST = withRoute(
     summary: 'Unexpected failure while processing scheduled broadcasts',
   },
   async () => withCronHeartbeat('process-broadcasts', async () => {
-    const [emailResult, inAppResult] = await Promise.all([
+    const [emailResult, inAppResult, announcements] = await Promise.all([
       BroadcastService.processScheduledBroadcasts(),
       InAppManagerService.processScheduledInAppBroadcasts(),
+      AnnouncementsService.publishDueAnnouncements(),
     ])
 
     return NextResponse.json({
@@ -46,6 +48,7 @@ export const POST = withRoute(
         processed: inAppResult.processed,
         errors: inAppResult.errors,
       },
+      announcements,
       timestamp: new Date().toISOString(),
     })
   })

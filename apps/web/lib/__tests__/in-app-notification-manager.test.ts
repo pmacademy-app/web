@@ -6,183 +6,27 @@ import {
   mapNumberToPriorityLevel,
 } from '../broadcasts/in-app-manager-service'
 import { buildInAppContentFromEvent } from '../notifications/in-app/service'
+import { CommsDb, type Row } from './helpers/comms-db-fake'
 
-const mockDb: {
-  broadcasts: any[]
-  inAppNotifications: any[]
-  cohortMembers: any[]
-  users: any[]
-} = {
-  broadcasts: [],
-  inAppNotifications: [],
-  cohortMembers: [],
-  users: [],
-}
+const h = vi.hoisted(() => ({ db: null as unknown }))
+vi.mock('@/lib/supabase', () => ({ createServiceRoleClient: () => h.db }))
+vi.mock('@/lib/monitoring/logger', () => ({ logSystemError: vi.fn(), logErrorReport: vi.fn() }))
 
-vi.mock('@/lib/supabase', () => {
-  return {
-    createServiceRoleClient: () => ({
-      from: (table: string) => {
-        if (table === 'in_app_broadcasts') {
-          return {
-            select: () => ({
-              order: () => ({
-                range: (from: number, to: number) => {
-                  const items = mockDb.broadcasts.slice(from, to + 1)
-                  return Promise.resolve({
-                    data: items,
-                    count: mockDb.broadcasts.length,
-                    error: null,
-                  })
-                },
-                lte: () => ({
-                  order: () => ({
-                    limit: () => {
-                      const matched = mockDb.broadcasts.filter(
-                        (b) => b.status === 'scheduled' && new Date(b.scheduled_at).getTime() <= Date.now()
-                      )
-                      return Promise.resolve({ data: matched, error: null })
-                    },
-                  }),
-                }),
-              }),
-              eq: (col: string, val: any) => ({
-                maybeSingle: () => {
-                  const found = mockDb.broadcasts.find((b) => b[col] === val)
-                  return Promise.resolve({ data: found || null, error: null })
-                },
-                lte: () => ({
-                  order: () => ({
-                    limit: () => {
-                      const matched = mockDb.broadcasts.filter(
-                        (b) => b[col] === val && new Date(b.scheduled_at).getTime() <= Date.now()
-                      )
-                      return Promise.resolve({ data: matched, error: null })
-                    },
-                  }),
-                }),
-              }),
-            }),
-            insert: (row: any) => {
-              const inserted = { id: row.id || `bcast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, ...row }
-              mockDb.broadcasts.push(inserted)
-              return {
-                select: () => ({
-                  single: () => Promise.resolve({ data: inserted, error: null }),
-                }),
-              }
-            },
-            update: (patch: any) => ({
-              eq: (col: string, val: any) => {
-                const index = mockDb.broadcasts.findIndex((b) => b[col] === val)
-                if (index !== -1) {
-                  mockDb.broadcasts[index] = { ...mockDb.broadcasts[index], ...patch }
-                }
-                const updated = mockDb.broadcasts[index]
-                return {
-                  select: () => ({
-                    single: () => Promise.resolve({ data: updated || null, error: null }),
-                  }),
-                  error: null,
-                }
-              },
-            }),
-            delete: () => ({
-              eq: (col: string, val: any) => {
-                mockDb.broadcasts = mockDb.broadcasts.filter((b) => b[col] !== val)
-                return Promise.resolve({ error: null })
-              },
-            }),
-          }
-        }
+const db = new CommsDb()
+h.db = db
 
-        if (table === 'in_app_notifications') {
-          return {
-            select: () => {
-              return {
-                eq: (col: string, val: any) => {
-                  let filtered = mockDb.inAppNotifications.filter((n) => n[col] === val)
-                  return {
-                    eq: (col2: string, val2: any) => {
-                      filtered = filtered.filter((n) => n[col2] === val2)
-                      return {
-                        maybeSingle: () => Promise.resolve({ data: filtered[0] || null, error: null }),
-                      }
-                    },
-                    maybeSingle: () => Promise.resolve({ data: filtered[0] || null, error: null }),
-                  }
-                },
-                like: (col: string, pattern: string) => {
-                  const prefix = pattern.replace('%', '')
-                  let filtered = mockDb.inAppNotifications.filter((n) => (n[col] || '').startsWith(prefix))
-                  return {
-                    eq: (col2: string, val2: any) => {
-                      filtered = filtered.filter((n) => n[col2] === val2)
-                      return Promise.resolve({ data: filtered, count: filtered.length, error: null })
-                    },
-                  }
-                },
-              }
-            },
-            insert: (row: any) => {
-              const inserted = { id: row.id || `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, ...row }
-              mockDb.inAppNotifications.push(inserted)
-              return {
-                select: () => ({
-                  single: () => Promise.resolve({ data: inserted, error: null }),
-                }),
-              }
-            },
-            update: (patch: any) => ({
-              like: (col: string, pattern: string) => {
-                const prefix = pattern.replace('%', '')
-                mockDb.inAppNotifications.forEach((n, i) => {
-                  if ((n[col] || '').startsWith(prefix)) {
-                    mockDb.inAppNotifications[i] = { ...n, ...patch }
-                  }
-                })
-                return Promise.resolve({ error: null })
-              },
-            }),
-          }
-        }
-
-        if (table === 'cohort_members') {
-          return {
-            select: () => ({
-              eq: (col: string, val: any) => {
-                const members = mockDb.cohortMembers.filter((m) => m[col] === val)
-                return Promise.resolve({ data: members, error: null })
-              },
-            }),
-          }
-        }
-
-        if (table === 'users') {
-          return {
-            select: () => ({
-              eq: (col: string, val: any) => ({
-                maybeSingle: () => {
-                  const u = mockDb.users.find((user) => user[col] === val)
-                  return Promise.resolve({ data: u || null, error: null })
-                },
-              }),
-            }),
-          }
-        }
-
-        return {
-          select: () => ({
-            eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }),
-          }),
-        }
-      },
-    }),
-  }
+/** The tables under the names the tests use. */
+const table = (name: string) => ({ get: () => db.tables[name], set: (rows: Row[]) => void (db.tables[name] = rows) })
+const mockDb = Object.defineProperties({} as Record<'broadcasts' | 'inAppNotifications' | 'cohortMembers' | 'users', any[]>, {
+  broadcasts: table('in_app_broadcasts'),
+  inAppNotifications: table('in_app_notifications'),
+  cohortMembers: table('cohort_members'),
+  users: table('users'),
 })
 
-vi.mock('../broadcasts/user-filter-query', () => {
+vi.mock('../broadcasts/user-filter-query', async (original) => {
   return {
+    chunkIds: (await original<typeof import('../broadcasts/user-filter-query')>()).chunkIds,
     queryUserIds: vi.fn().mockImplementation((filters: any) => {
       let matching = [...mockDb.users]
       if (filters?.verificationStatus === 'verified' || filters?.verification === 'verified') {

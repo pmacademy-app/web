@@ -280,7 +280,7 @@ export class FeatureFlagService {
       updatedAt: new Date().toISOString(),
     }
     this.inMemoryCache.set(key, record)
-    await this.persistToDatabase()
+    await this.persistToDatabase(key, enabled)
     this.hydratedAt = Date.now()
     return record
   }
@@ -299,7 +299,7 @@ export class FeatureFlagService {
       updatedAt: new Date().toISOString(),
     }
     this.inMemoryCache.set(key, record)
-    this.persistToDatabase().catch((err) => console.warn('[FeatureFlagService] Non-fatal DB persist warning:', err))
+    this.persistToDatabase(key, true).catch((err) => console.warn('[FeatureFlagService] Non-fatal DB persist warning:', err))
     return record
   }
 
@@ -316,7 +316,7 @@ export class FeatureFlagService {
       updatedAt: new Date().toISOString(),
     }
     this.inMemoryCache.set(key, record)
-    this.persistToDatabase().catch((err) => console.warn('[FeatureFlagService] Non-fatal DB persist warning:', err))
+    this.persistToDatabase(key, false).catch((err) => console.warn('[FeatureFlagService] Non-fatal DB persist warning:', err))
     return record
   }
 
@@ -328,22 +328,31 @@ export class FeatureFlagService {
   }
 
   /**
-   * Persists active feature flags to system_settings in Supabase.
+   * Saves one flag in system_settings, next to the ones already saved. All flags share one row,
+   * so it starts from what is stored now, never from this instance's cache: after a failed read
+   * the cache holds defaults, and writing those would undo every switch an admin set. When the
+   * stored row cannot be read, nothing is written.
    */
-  private async persistToDatabase(): Promise<void> {
+  private async persistToDatabase(key: string, enabled: boolean): Promise<void> {
     try {
       const { createServiceRoleClient } = await import('../../supabase')
       const supabase = createServiceRoleClient()
-      const flagsObj: Record<string, boolean> = {}
-      for (const [k, v] of this.inMemoryCache.entries()) {
-        flagsObj[k] = v.enabled
-      }
+      const { data, error: readError } = await supabase
+        .from('system_settings')
+        .select('value')
+        .eq('key', 'feature_flags')
+        .maybeSingle()
+      if (readError) throw readError
+
+      const stored = (data as { value?: unknown } | null)?.value
+      const saved = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}
       type DBChain = { upsert: (row: unknown) => Promise<{ error: unknown }> }
-      await (supabase.from('system_settings') as unknown as DBChain).upsert({
+      const { error } = await (supabase.from('system_settings') as unknown as DBChain).upsert({
         key: 'feature_flags',
-        value: flagsObj,
+        value: { ...saved, [key]: enabled },
         updated_at: new Date().toISOString(),
       })
+      if (error) throw error
     } catch (err) {
       // Graceful fallback for offline / test environments.
       await reportFlagFailure(
