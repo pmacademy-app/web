@@ -17,6 +17,17 @@ export const PRODUCT_HUNT_BANNER_FLAG = 'PRODUCT_HUNT_BANNER_ENABLED'
 /** Public page for the launch. Check it opens once the launch is live. */
 export const PRODUCT_HUNT_LAUNCH_URL = 'https://www.producthunt.com/products/prodily'
 
+/**
+ * Official "Find us on Product Hunt" badge, with its live point count.
+ *
+ * The footer loads it from our own address and next.config.ts rewrites that to Product
+ * Hunt. Linking the image directly would let Product Hunt's CDN set a third-party cookie
+ * on every visitor, before any cookie choice.
+ */
+export const PRODUCT_HUNT_BADGE_PATH = '/product-hunt-badge.svg'
+export const PRODUCT_HUNT_BADGE_SOURCE =
+  'https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1372657&theme=light'
+
 /** localStorage key that remembers a visitor closed this banner. */
 export const PRODUCT_HUNT_BANNER_DISMISS_KEY = 'prodily_ph_launch_banner_dismissed'
 

@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { TrackedLink } from '@/components/marketing/tracked-link'
 import { FOOTER_LINK_GROUPS } from '@/config/navigation'
@@ -6,6 +7,7 @@ import { BrandLogo } from '@/components/brand/BrandLogo'
 import { SocialLinks } from '@/components/brand/SocialLinks'
 import { CookiePreferencesButton } from '@/components/legal/CookiePreferencesButton'
 import { HideOnHome } from '@/components/layout/hide-on-home'
+import { PRODUCT_HUNT_BADGE_PATH, PRODUCT_HUNT_LAUNCH_URL } from '@/lib/launch/product-hunt-launch'
 import { GRIEVANCE_CONTACT, LEGAL_OPERATOR, operatorAddressLabel, operatorDescription } from '@/lib/legal/legal-config'
 
 /**
@@ -70,6 +72,20 @@ export function Footer() {
             Follow Prodily
           </h3>
           <SocialLinks />
+          <a
+            href={PRODUCT_HUNT_LAUNCH_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:ml-auto"
+          >
+            <Image
+              src={PRODUCT_HUNT_BADGE_PATH}
+              alt="Find Prodily on Product Hunt (opens in a new tab)"
+              width={250}
+              height={54}
+              unoptimized
+            />
+          </a>
         </div>
 
         <div className="pt-8 border-t border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
