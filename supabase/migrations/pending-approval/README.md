@@ -402,6 +402,32 @@ Run:
 
 Undo: `rollback/20261124000001_revoke_unused_table_privileges.down.sql` (re-grants all three; outage use only).
 
+### `20261223000001_backfill_first_lesson_badge.sql` (ISSUE-23, First Step badge backfill, not executed)
+
+Gives the "First Step" badge (`first_lesson`) to every learner who has a completed lesson and does not
+hold it yet: about 108 rows on 2026-12-23. One `INSERT ... ON CONFLICT DO NOTHING` into
+`public.user_badges`, dated to the learner's first completed lesson. No other badge or table changes,
+and a second run inserts nothing.
+
+**It sends no email and no notification.** Those come from application code, not from the database, and
+there is no trigger on `user_badges`. Do not backfill by calling `POST /api/badges` or
+`evaluateAndAwardBadges` for each learner instead: that emails every one of them, and also awards
+every other eligible badge.
+
+Order: run it **before** the ISSUE-23 code is deployed, or as soon as possible after. Once the code is
+live, a learner who still has no row gets it on their next completed lesson, with a "Badge earned"
+email about a lesson they may have finished months ago. Running it twice (before and after the deploy)
+is safe and also covers lessons completed in between. In `supabase/tests/held-migrations.txt` so CI
+replays it.
+
+Run:
+1. Run queries 1 and 2 of `validation/20261223000001_backfill_first_lesson_badge_validation.sql`.
+   `missing` is the number of rows to expect.
+2. Paste the file into the Supabase SQL editor and run it. Export the returned rows as CSV.
+3. Run queries 1 and 3 of the validation file. Expect `missing` = 0 and no badge emails queued.
+
+Undo: `rollback/20261223000001_backfill_first_lesson_badge.down.sql`.
+
 ### `validation/20261119_past_exposure_audit.sql` (read-only, run once)
 
 Twelve SELECT-only queries that look for use of the holes these and earlier migrations closed:

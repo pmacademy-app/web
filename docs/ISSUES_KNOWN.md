@@ -365,6 +365,7 @@ Every item below was audited against the code on 2026-09-08. Two were fixed, one
 - **Impact**: Admins configuring these two settings will see no behavioral change. Low urgency, but worth fixing or removing the dead controls.
 
 #### ISSUE-23: Badge Auto-Award Trigger Point Not Found
-- **Status**: 🟡 Needs Verification
-- **Description**: `evaluateAndAwardBadges()` is only ever called from `POST /api/badges`, and no caller of that endpoint was found anywhere in the current frontend (badges/progress pages only read via `getUserBadgesData`). It's possible a caller exists via a dynamically-constructed URL that a static search missed — this needs a targeted follow-up rather than an assumption either way.
-- **Impact**: If genuinely orphaned, badges may not be auto-awarded in production despite the feature being otherwise fully implemented.
+- **Status**: 🟡 Partly resolved (December 2026). Confirmed: lesson completion never evaluated badges. The October 2026 fix added evaluation to capstone submission only, so "First Step" had about 10 holders for about 118 learners with a completed lesson.
+- **Fixed**: completing a lesson now awards "First Step" (`evaluateBadgesAfterLesson`), and an earned badge that cannot be saved is reported to error monitoring instead of being skipped in silence.
+- **Backfill**: learners who qualified earlier need the held `20261223000001_backfill_first_lesson_badge.sql` (owner-run, not executed, sends no email).
+- **Still open**: the other lesson, quiz, level, XP and streak badges are saved only when the learner submits a capstone. Extending `LESSON_COMPLETION_BADGE_KEYS` covers the lesson and quiz ones, but each award sends an email, so it is a product decision. "Public Craftsman" is awarded for `is_portfolio_public`, which defaults to true, and "Comeback Kid" for holding a freeze rather than using one; both rules need fixing before they are awarded more widely.
