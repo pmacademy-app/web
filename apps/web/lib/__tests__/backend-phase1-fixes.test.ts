@@ -67,7 +67,8 @@ describe('broadcasts: batches after the first are picked up', () => {
         select: () => ({
           eq: (_col: string, status: string) => {
             statuses.push(status)
-            const rows = status === 'scheduled' ? [{ id: 'b1' }] : [{ id: 'b2' }, { id: 'b1' }]
+            const today = { scheduled_at: new Date().toISOString(), started_at: new Date().toISOString() }
+            const rows = (status === 'scheduled' ? ['b1'] : ['b2', 'b1']).map((id) => ({ id, ...today }))
             const result = { data: rows, error: null }
             return { lte: async () => result, then: (r: (v: typeof result) => unknown) => r(result) }
           },

@@ -49,6 +49,16 @@ export function isAuthTemplateKey(templateKey: unknown): boolean {
   return typeof templateKey === 'string' && templateKey.startsWith('auth.')
 }
 
+const CRITICAL_TEMPLATE_KEYS: ReadonlySet<string> = new Set([
+  'auth.verify_email',
+  'auth.password_reset',
+  'auth.email_change_verify',
+  'auth.reauthentication',
+])
+
+/** Emails somebody is locked out without. A pause or an opt-out never holds these back. */
+export const isCriticalTemplateKey = (templateKey: string): boolean => CRITICAL_TEMPLATE_KEYS.has(templateKey)
+
 /** The value written in place of scrubbed `template_variables`. */
 export function scrubbedTemplateVariables(
   reason: TemplateVariablesScrubReason

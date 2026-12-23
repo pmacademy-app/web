@@ -132,7 +132,7 @@ export function ConfirmDestructiveAction({
         )}
 
         {/* Confirmation Form */}
-        <form onSubmit={handleConfirm} className="space-y-4">
+        <form onSubmit={handleConfirm} method="post" className="space-y-4">
           {/* Password Input for Password Accounts */}
           {hasPassword && (
             <div className="space-y-2">

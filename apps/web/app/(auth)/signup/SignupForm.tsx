@@ -21,6 +21,7 @@ import { GoogleButton } from '@/components/auth/GoogleButton'
 import { buildGoogleStartHref, isGoogleAuthEnabled } from '@/lib/auth/google-auth'
 import { MIN_PASSWORD_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE, PASSWORD_PLACEHOLDER } from '@/lib/auth/password-policy'
 import { apiPost } from '@/lib/api/client'
+import { useIsMounted } from '@/hooks/use-is-mounted'
 import { HEARD_FROM_OPTIONS, sanitizeHeardFrom, type SignupAttribution } from '@/lib/attribution/signup-attribution'
 
 // Build-time inlined flag, so this is constant for the life of the bundle.
@@ -93,6 +94,7 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
   const [heardFrom, setHeardFrom] = useState('')
   const [turnstileError, setTurnstileError] = useState<string | null>(null)
   const turnstileRef = useRef<TurnstileWidgetRef>(null)
+  const isMounted = useIsMounted()
   const [isPending, startTransition] = useTransition()
 
   const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : '/login'
@@ -305,7 +307,7 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
         </>
       )}
 
-      <form onSubmit={onFormSubmit} className="space-y-4" noValidate>
+      <form onSubmit={onFormSubmit} method="post" className="space-y-4" noValidate>
         <div>
           <label htmlFor="signup-name" className="block text-xs font-semibold uppercase text-foreground/80 mb-1">
             Full Name
@@ -412,8 +414,8 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
         <Button
           type="submit"
           loading={isPending}
-          disabled={isLoading}
-          className="w-full"
+          disabled={isLoading || !isMounted}
+          className={isMounted ? 'w-full' : 'w-full disabled:opacity-100'}
         >
           {isPending ? 'Submitting...' : 'Create Account →'}
         </Button>

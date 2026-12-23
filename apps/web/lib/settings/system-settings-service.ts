@@ -47,7 +47,7 @@ const DEFAULT_PRODUCT_SETTINGS: ProductSettings = {
   contactEmail: 'support@prodily.app',
   maintenanceMode: false,
   allowSignups: true,
-  requireEmailVerification: true,
+  requireEmailVerification: false, // Owner decision: verification stays off.
   sessionTimeoutMinutes: 10080, // 7 days
 }
 
@@ -346,14 +346,15 @@ export class SettingsService {
 
   /**
    * Fast, resilient server-side check for email verification requirement.
-   * Returns true (require verification) if not explicitly set to false.
+   * Only required when the saved setting says so: a missing or unreadable setting must not
+   * lock learners out.
    */
   public static async isEmailVerificationRequired(): Promise<boolean> {
     try {
       const product = await this.getProductSettings()
-      return typeof product.requireEmailVerification === 'boolean' ? product.requireEmailVerification : true
+      return product.requireEmailVerification === true
     } catch {
-      return true
+      return false
     }
   }
 

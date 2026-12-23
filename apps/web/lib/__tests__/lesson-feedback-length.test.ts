@@ -37,6 +37,10 @@ function makeSupabase(store: MockRow[]) {
             gte: vi.fn(() => chain),
             not: vi.fn(() => chain),
             order: vi.fn(() => chain),
+            range: vi.fn((from: number, to: number) => {
+              filtered = filtered.slice(from, to + 1)
+              return chain
+            }),
             limit: vi.fn((n: number) => {
               filtered = filtered.slice(0, n)
               return chain

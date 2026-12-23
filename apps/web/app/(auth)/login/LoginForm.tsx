@@ -19,6 +19,7 @@ import { GoogleButton } from '@/components/auth/GoogleButton'
 import { ResendVerificationCard } from '@/components/auth/ResendVerificationCard'
 import { buildGoogleStartHref, isGoogleAuthEnabled } from '@/lib/auth/google-auth'
 import { apiPost } from '@/lib/api/client'
+import { useIsMounted } from '@/hooks/use-is-mounted'
 
 // Build-time inlined flag, so this is constant for the life of the bundle.
 const GOOGLE_AUTH_ENABLED = isGoogleAuthEnabled()
@@ -133,6 +134,7 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
   const [authError, setAuthError] = useState<ClassifiedAuthError | null>(() =>
     authErrorFromParam(errorParam)
   )
+  const isMounted = useIsMounted()
   const [isPending, startTransition] = useTransition()
   const [showPassword, setShowPassword] = useState(false)
 
@@ -227,7 +229,7 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
         </>
       )}
 
-      <form onSubmit={handleSubmit(handleEmailLogin)} className="space-y-5" noValidate>
+      <form onSubmit={handleSubmit(handleEmailLogin)} method="post" className="space-y-5" noValidate>
         <div>
           <label htmlFor="login-email" className="mb-1.5 block text-sm font-medium text-foreground">
             Email
@@ -299,8 +301,8 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
           type="submit"
           size="lg"
           loading={isPending}
-          disabled={isLoading}
-          className="w-full"
+          disabled={isLoading || !isMounted}
+          className={isMounted ? 'w-full' : 'w-full disabled:opacity-100'}
         >
           {isPending ? 'Logging in...' : 'Log in'}
         </Button>

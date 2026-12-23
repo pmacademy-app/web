@@ -305,7 +305,8 @@ const CONVERTED = [
   'app/api/auth/login/route.ts',
   'app/api/auth/refresh/route.ts',
   'app/api/auth/send-email-hook/route.ts',
-  'app/api/auth/session/route.ts',
+  // Signing out logs from here; the session route itself has nothing left to log.
+  'lib/auth/revoke-session.ts',
   'app/api/auth/signup/route.ts',
   'app/api/auth/telemetry/route.ts',
   'app/api/email/unsubscribe/route.ts',

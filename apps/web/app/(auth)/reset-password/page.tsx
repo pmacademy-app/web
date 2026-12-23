@@ -17,6 +17,7 @@ import { classifyAuthError, resolveApiAuthError } from '@/lib/auth/errors'
 import { AuthErrorNotice } from '@/components/auth/AuthErrorNotice'
 import { AuthSuccessNotice } from '@/components/auth/AuthSuccessNotice'
 import { recordAuthTelemetry } from '@/lib/auth/telemetry'
+import { useIsMounted } from '@/hooks/use-is-mounted'
 import { updatePasswordAction } from './actions'
 import {
   MIN_PASSWORD_LENGTH,
@@ -65,6 +66,7 @@ function ResetPasswordFormContent() {
       ? 'Your password reset link is invalid or has expired. Please enter your email below to request a new link.'
       : null
   )
+  const isMounted = useIsMounted()
   const [isPending, startTransition] = useTransition()
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
@@ -174,7 +176,7 @@ function ResetPasswordFormContent() {
       )}
 
       {!isUpdateMode ? (
-        <form onSubmit={requestForm.handleSubmit(handleResetRequest)} className="space-y-4" noValidate>
+        <form onSubmit={requestForm.handleSubmit(handleResetRequest)} method="post" className="space-y-4" noValidate>
           <div>
             <label htmlFor="reset-email" className="block text-xs font-semibold uppercase text-foreground/80 mb-1">
               Email Address
@@ -208,7 +210,7 @@ function ResetPasswordFormContent() {
           </Button>
         </form>
       ) : (
-        <form onSubmit={updateForm.handleSubmit(handlePasswordUpdate)} className="space-y-4" noValidate>
+        <form onSubmit={updateForm.handleSubmit(handlePasswordUpdate)} method="post" className="space-y-4" noValidate>
           <div>
             <label htmlFor="new-password" className="block text-xs font-semibold uppercase text-foreground/80 mb-1">
               New Password
@@ -281,8 +283,8 @@ function ResetPasswordFormContent() {
           <Button
             type="submit"
             loading={isPending}
-            disabled={isLoading || isSuccess}
-            className="w-full"
+            disabled={isLoading || isSuccess || !isMounted}
+            className={isMounted ? 'w-full' : 'w-full disabled:opacity-100'}
           >
             {isPending ? (
               'Updating Password...'
