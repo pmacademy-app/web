@@ -303,8 +303,8 @@ export function initializeNotificationConnectors(force: boolean = false): void {
       eventType: event.event,
       category: 'achievements',
       priorityLevel: 'medium',
-      // One email per published submission, however often the review is retried.
-      idempotencyKey: `capstone-published-email-${submissionId}`,
+      // One email per published version, however often the review is retried.
+      idempotencyKey: `capstone-published-email-${submissionId}${event.payload.revisionCount ? `-r${event.payload.revisionCount}` : ''}`,
     })
   })
 
