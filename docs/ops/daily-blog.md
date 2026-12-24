@@ -35,6 +35,6 @@ The commit is made with `GITHUB_TOKEN`, which cannot start other workflows by pu
 - **Add topics:** append to `topics.json`. The run warns when 10 or fewer are left.
 - **Remove or fix a post:** delete or edit `content/blog/<slug>.json` and push. Set `updatedAt` when the change matters to readers. A deleted post's topic would be written again, so mark that topic `"skipped": true`.
 - **Pause:** Actions, "Daily blog post", "Disable workflow".
-- **Run now:** the same page, "Run workflow".
+- **Run now:** the same page, "Run workflow". Give a date to write a post ahead of time; it stays hidden until 12:00 that day.
 - **Cost and result of each run:** the run's summary page.
 - **Check posts locally:** `node scripts/blog/rules.mjs`.

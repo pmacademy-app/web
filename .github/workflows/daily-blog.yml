@@ -12,6 +12,10 @@ on:
     - cron: '53 4 * * *'
     - cron: '11 7 * * *'
   workflow_dispatch:
+    inputs:
+      date:
+        description: 'Day the post appears, as YYYY-MM-DD. Empty means today (India time).'
+        type: string
 
 permissions: {}
 
@@ -44,6 +48,7 @@ jobs:
       - name: Write today's post
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          POST_DATE: ${{ inputs.date }}
         run: |
           if [ -z "${ANTHROPIC_API_KEY}" ]; then
             echo "::error::The ANTHROPIC_API_KEY repository secret is missing. Add it under Settings, Secrets and variables, Actions."

@@ -16,7 +16,8 @@ const TOPICS_PER_RUN = 2
 const TOPICS_FILE = path.join(ROOT, 'scripts', 'blog', 'topics.json')
 
 const istDate = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
-const today = istDate(Date.now())
+const today = process.env.POST_DATE || istDate(Date.now())
+if (!/^20\d\d-\d\d-\d\d$/.test(today)) throw new Error(`POST_DATE must look like 2026-12-31, got ${today}`)
 
 const client = new Anthropic({ maxRetries: 4 })
 const editorial = readFileSync(path.join(ROOT, 'scripts', 'blog', 'EDITORIAL.md'), 'utf8')
