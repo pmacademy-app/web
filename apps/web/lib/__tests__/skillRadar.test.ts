@@ -8,7 +8,9 @@ import {
   getProficiencyLevel,
   SKILL_CLUSTER_IDS,
   LessonProgressInput,
+  MODULE_SKILL_CLUSTERS,
 } from '../skillRadar'
+import { MODULE_META, MODULE_SLUGS } from '../curriculum/module-meta'
 
 describe('Prodily Skill Radar Engine Test Suite', () => {
   describe('Lesson Contribution Scoring Formula', () => {
@@ -106,6 +108,36 @@ describe('Prodily Skill Radar Engine Test Suite', () => {
         expect(typeof item.level).toBe('string')
         expect(item.score).toBe(0)
         expect(item.level).toBe('Beginner')
+      }
+    })
+  })
+
+  describe('the real curriculum module ids', () => {
+    const lessonsOf = (slug: (typeof MODULE_SLUGS)[number]): LessonProgressInput[] =>
+      Array.from({ length: MODULE_META[slug].lessonCount }, (_, i) => ({
+        lessonId: `${slug}-${i}`,
+        moduleSlug: slug,
+        status: 'completed' as const,
+        quizScore: 100,
+        quizAttempts: 1,
+      }))
+
+    it('gives 100 in every cluster after all 90 lessons with perfect first-try quizzes', () => {
+      const all = MODULE_SLUGS.flatMap(lessonsOf)
+      expect(all).toHaveLength(90)
+      const scores = calculateSkillRadarScores(all)
+      for (const cluster of SKILL_CLUSTER_IDS) expect(scores[cluster]).toBe(100)
+      for (const item of getCompetencyBreakdown(all)) {
+        expect(item.completedLessons).toBe(item.totalLessons)
+        expect(item.totalLessons).toBeGreaterThan(0)
+      }
+    })
+
+    it('one finished module moves only its own clusters', () => {
+      for (const slug of MODULE_SLUGS) {
+        const scores = calculateSkillRadarScores(lessonsOf(slug))
+        const moved = SKILL_CLUSTER_IDS.filter((c) => scores[c] > 0)
+        expect(moved.sort(), slug).toEqual([...MODULE_SKILL_CLUSTERS[slug]].sort())
       }
     })
   })

@@ -214,4 +214,19 @@ describe('PROD-02 / AG-28: Lesson mastery threshold at 70 percent', () => {
     expect(lessonCompletedFromQuiz({ success: true })).toBe(true)
     expect(lessonCompletedFromQuiz(null)).toBe(false)
   })
+
+  it('before the mastery migration (no status returned) reports the completed row that was stored', async () => {
+    const fake = createFakeSupabase(async () => ({
+      data: { success: true, total_xp_awarded: 0, is_first_attempt: true, quiz_attempts: 1 },
+      error: null,
+    }))
+
+    const result = await recordQuizAttemptAction(fake, 'user-mastery', 'les_04ix6b', [
+      { question_id: 'q-les_04ix6b-1', selected_option: 3 },
+    ])
+
+    expect(result.isPassed).toBe(false)
+    expect(result.isCompleted).toBe(true)
+    expect(lessonCompletedFromQuiz(result)).toBe(true)
+  })
 })

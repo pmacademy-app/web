@@ -673,7 +673,9 @@ async function recordScoredQuizAttempt(
 
   return {
     success: true,
-    isCompleted: typeof envelope.status === 'string' ? envelope.status === 'completed' : isPassed,
+    // What the database stored. The RPC from before the 70 percent migration returns no status
+    // and marks every attempt completed.
+    isCompleted: typeof envelope.status === 'string' ? envelope.status === 'completed' : true,
     isPassed,
     isNewlyCompleted,
     bestScore,

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import QuizOption from '@/components/quiz/QuizOption';
 import { BlockProps } from '../../renderer/registry';
 import { useLessonContextSafe } from '@/contexts/lesson-context';
+import { ApiRequestError } from '@/lib/api/client';
 import { checkQuizAnswer, createQuizAttemptId, QUIZ_CHECK_OFFLINE_MESSAGE } from './check-answer';
 
 /**
@@ -74,6 +75,25 @@ function readServerScore(result: unknown): { correctCount: number; totalQuestion
   return { correctCount, totalQuestions };
 }
 
+/** Why the result was not saved, and what to do about it. Never the raw error. */
+function saveFailureMessage(err: unknown): { text: string; signIn: boolean } {
+  const status = err instanceof ApiRequestError ? err.status : 0;
+  if (status === 401) {
+    return { text: 'Your result was not saved because your session ended. Sign in again in a new tab, then press Save again.', signIn: true };
+  }
+  if (status === 429) {
+    return { text: 'Your result was not saved: you have reached the hourly limit for quiz saves. Wait a while, then press Save again.', signIn: false };
+  }
+  return { text: 'Your result was not saved. Check your connection, then press Save again.', signIn: false };
+}
+
+/** Whether the server says the lesson is completed, or null when it does not say. */
+function readServerCompleted(result: unknown): boolean | null {
+  if (!result || typeof result !== 'object') return null;
+  const { isCompleted } = result as { isCompleted?: unknown };
+  return typeof isCompleted === 'boolean' ? isCompleted : null;
+}
+
 export default function QuizBlock({ block, lessonId }: BlockProps) {
   const totalQuestions = (block.questions || []).length;
   const lessonCtx = useLessonContextSafe();
@@ -113,6 +133,8 @@ export default function QuizBlock({ block, lessonId }: BlockProps) {
   // The server's score for the submitted attempt. Preferred over the local tally, which
   // cannot count a question whose result was not revealed.
   const [serverScore, setServerScore] = useState<{ correctCount: number; totalQuestions: number } | null>(null);
+  const [serverCompleted, setServerCompleted] = useState<boolean | null>(null);
+  const [saveError, setSaveError] = useState<{ text: string; signIn: boolean } | null>(null);
 
   const [shuffledQuestions] = useState<(QuizQuestion & { shuffledOptions: { text: string; originalIndex: number }[] })[]>(() => {
     const questions = block.questions || [];
@@ -148,6 +170,8 @@ export default function QuizBlock({ block, lessonId }: BlockProps) {
     setSubmitting(false);
     setServerXp(null);
     setServerScore(null);
+    setServerCompleted(null);
+    setSaveError(null);
   };
 
   const handleOptionClick = (idx: number) => {
@@ -232,6 +256,33 @@ export default function QuizBlock({ block, lessonId }: BlockProps) {
       });
   }, [selectedOption, isConfirmed, checking, currentQuestion, checkLessonId]);
 
+  // Sends the finished attempt. "Save again" calls it with the same answers and receipts; the
+  // server pays XP only for what it has not paid yet, so a resend cannot award it twice.
+  const saveAttempts = useCallback(() => {
+    if (!lessonCtx?.onQuizComplete || attemptsRef.current.length === 0) return;
+    setSubmitting(true);
+    setSaveError(null);
+    setServerXp(null);
+    setServerScore(null);
+    setServerCompleted(null);
+    const attemptId = attemptIdRef.current;
+    lessonCtx
+      .onQuizComplete(
+        attemptsRef.current,
+        attemptId ? { attemptId, receipts: receiptsRef.current } : undefined
+      )
+      .then((result) => {
+        setServerXp(readServerXp(result));
+        setServerScore(readServerScore(result));
+        setServerCompleted(readServerCompleted(result));
+      })
+      .catch((err) => {
+        console.error('[QuizBlock] Failed to submit quiz:', err);
+        setSaveError(saveFailureMessage(err));
+      })
+      .finally(() => setSubmitting(false));
+  }, [lessonCtx]);
+
   const handleNext = useCallback(() => {
     if (!isConfirmed) return;
 
@@ -243,27 +294,9 @@ export default function QuizBlock({ block, lessonId }: BlockProps) {
     } else {
       pendingFocusRef.current = 'summary';
       setQuizFinished(true);
-      // Submit all attempts via lesson context (v2 route) if available.
-      // Use attemptsRef which has already been updated synchronously.
-      if (lessonCtx?.onQuizComplete && attemptsRef.current.length > 0) {
-        setSubmitting(true);
-        setServerXp(null);
-        setServerScore(null);
-        const attemptId = attemptIdRef.current;
-        lessonCtx
-          .onQuizComplete(
-            attemptsRef.current,
-            attemptId ? { attemptId, receipts: receiptsRef.current } : undefined
-          )
-          .then((result) => {
-            setServerXp(readServerXp(result));
-            setServerScore(readServerScore(result));
-          })
-          .catch((err) => console.error('[QuizBlock] Failed to submit quiz:', err))
-          .finally(() => setSubmitting(false));
-      }
+      saveAttempts();
     }
-  }, [isConfirmed, currentIndex, totalQuestions, lessonCtx]);
+  }, [isConfirmed, currentIndex, totalQuestions, saveAttempts]);
 
   // Apply any focus move requested by the handlers above once the new view is
   // in the DOM.
@@ -382,11 +415,14 @@ export default function QuizBlock({ block, lessonId }: BlockProps) {
     const percentage = Math.round((finalCorrect / finalTotal) * 100);
     const isPerfect = finalCorrect === finalTotal;
     const isPassed = percentage >= 70;
+    // Until the server has the result, nothing here may read as completed.
+    const unsaved = submitting || saveError !== null;
+    const celebrate = isPerfect && !unsaved;
 
     return (
       <div className="max-w-xl mx-auto text-center py-8 space-y-8 animate-fade-in my-6">
         <div className="flex justify-center">
-          {isPerfect ? (
+          {celebrate ? (
             <div className="relative">
               <div className="absolute -inset-1 rounded-full bg-amber-500 blur opacity-40 animate-pulse" />
               <div className="relative flex items-center justify-center w-20 h-20 rounded-full bg-amber-500/10 text-warning border border-amber-500/20">
@@ -409,22 +445,30 @@ export default function QuizBlock({ block, lessonId }: BlockProps) {
             aria-describedby={summaryScoreId}
             className="text-2xl md:text-3xl font-bold font-serif text-foreground rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
-            {isPerfect ? 'Flawless Victory!' : isPassed ? 'Quiz Completed!' : 'Keep Practicing!'}
+            {submitting
+              ? 'Saving your result'
+              : saveError
+                ? 'Result not saved'
+                : isPerfect ? 'Flawless Victory!' : isPassed ? 'Quiz Completed!' : 'Keep Practicing!'}
           </h2>
           <p id={summaryScoreId} role="status" className="text-muted-foreground text-sm">
-            {isPassed ? (
-              <>
-                You scored <span className="font-bold text-foreground">{finalCorrect}</span> out of{' '}
-                <span className="font-semibold">{finalTotal}</span> correct answers ({percentage}%).
-              </>
-            ) : (
-              <>
-                Attempted, {percentage}%. You scored <span className="font-bold text-foreground">{finalCorrect}</span> out of{' '}
-                <span className="font-semibold">{finalTotal}</span> correct answers. Retake to complete (70% required).
-              </>
-            )}
+            {!isPassed && 'Attempted. '}You scored <span className="font-bold text-foreground">{finalCorrect}</span> out of{' '}
+            <span className="font-semibold">{finalTotal}</span> correct answers ({percentage}%).
+            {!unsaved && !isPassed && serverCompleted === false && ' Retake the quiz and score 70% or more to complete this lesson.'}
+            {!unsaved && !isPassed && serverCompleted === true && ' This lesson stays completed.'}
           </p>
         </div>
+
+        {saveError && (
+          <div role="alert" className="max-w-sm mx-auto rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-left text-sm text-destructive">
+            <p>{saveError.text}</p>
+            {saveError.signIn && (
+              <a href="/login" target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold underline">
+                Sign in
+              </a>
+            )}
+          </div>
+        )}
 
         {/* XP card: shows only the figure the quiz API reported for this attempt. */}
         {serverXp && (
@@ -461,6 +505,18 @@ export default function QuizBlock({ block, lessonId }: BlockProps) {
               <Loader2 className="h-4 w-4 animate-spin" />
               Saving your progress…
             </div>
+          ) : saveError ? (
+            <Button
+              onClick={() => {
+                pendingFocusRef.current = 'summary';
+                saveAttempts();
+              }}
+              size="lg"
+              className="w-full sm:w-auto font-bold"
+            >
+              <RotateCcw className="h-4 w-4 mr-2" />
+              Save again
+            </Button>
           ) : (
             <>
               {lessonCtx?.onAdvanceTab && (
