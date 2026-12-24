@@ -1,0 +1,100 @@
+name: Daily blog post
+
+# Writes one post a day with Claude and commits it straight to main. The post carries its
+# own publish time (12:00 IST) and the site shows it then, so these runs start early and a
+# late or dropped GitHub schedule is covered by the next one. A run that finds today's post
+# already written does nothing. How it works: docs/ops/daily-blog.md.
+on:
+  schedule:
+    # UTC. 05:23, 08:23 and 10:23 IST write the post; 12:41 IST is the last try and the live check.
+    - cron: '53 23 * * *'
+    - cron: '53 2 * * *'
+    - cron: '53 4 * * *'
+    - cron: '11 7 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: daily-blog
+  cancel-in-progress: false
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write # commit the post to main
+      actions: write # start the deploy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          # The writing step must not be able to push.
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install
+        working-directory: scripts/blog
+        run: npm ci --ignore-scripts
+
+      - name: Write today's post
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "${ANTHROPIC_API_KEY}" ]; then
+            echo "::error::The ANTHROPIC_API_KEY repository secret is missing. Add it under Settings, Secrets and variables, Actions."
+            exit 1
+          fi
+          node scripts/blog/generate.mjs
+
+      # The next two steps also run after a failed write, so topics it gave up on are recorded
+      # and the next run moves on to new ones. The job itself still ends as failed.
+      - name: Check every post
+        id: rules
+        if: ${{ !cancelled() }}
+        run: node scripts/blog/rules.mjs
+
+      # A push made with GITHUB_TOKEN does not start other workflows, so the deploy is
+      # started by hand. ci.yml still runs every check before it deploys.
+      - name: Commit to main and deploy
+        if: ${{ !cancelled() && steps.rules.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          git add content/blog scripts/blog/topics.json
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "content(blog): daily post run for $(TZ=Asia/Kolkata date +%F)"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+          # Also covers an earlier run whose deploy failed: anything on main without a good or
+          # running deploy gets one.
+          runs="$(gh run list --workflow ci.yml --branch main --commit "$(git rev-parse HEAD)" --json status,conclusion \
+            --jq '[.[] | select(.status != "completed" or .conclusion == "success")] | length')"
+          if [ "${runs}" = "0" ]; then
+            gh workflow run ci.yml --ref main -f deploy=true
+          fi
+
+  check-live:
+    if: github.event.schedule == '11 7 * * *'
+    needs: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/blog/check-live.mjs

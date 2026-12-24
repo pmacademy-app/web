@@ -12,6 +12,11 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Also deploy to Vercel when every check passes. Used by daily-blog.yml.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -354,7 +359,7 @@ jobs:
     timeout-minutes: 15
     needs: [deploy-supabase]
     # Deploys only after validation passed and migrations applied cleanly.
-    if: ${{ !cancelled() && needs.deploy-supabase.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && needs.deploy-supabase.result == 'success' && (github.event_name == 'push' || inputs.deploy) && github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
     steps:

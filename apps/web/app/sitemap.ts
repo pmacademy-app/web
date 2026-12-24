@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { BRAND } from '@/lib/brand'
 import { STATIC_PAGE_DATES } from '@/config/content'
 import { FRAMEWORK_DETAILS } from '@/config/frameworks'
+import { blogPostPath, fetchBlogPosts } from '@/lib/blog'
 import { fetchGlossaryData, glossaryTermPath, isIndexableGlossaryTerm } from '@/lib/glossary'
 import { fetchCurriculumData } from '@/lib/lesson-loader'
 import { createServiceRoleClient } from '@/lib/supabase'
@@ -17,6 +18,7 @@ const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl).replace(/\/$
  *  - All 10 detailed framework pages (/frameworks/[slug])
  *  - The comprehensive product management glossary hub (/glossary) and one page per indexable term (/glossary/[slug])
  *  - All 90 public lesson preview pages (/lessons/lesson-001 ... /lessons/lesson-090) with real updatedAt
+ *  - The blog and every post published when the site was built
  *  - All publicly accessible user portfolios (/p/[username]) and public capstone case studies (/p/[username]/capstones/[moduleSlug])
  *
  * Excludes:
@@ -117,6 +119,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
     }))
 
+  // shortcut: built once per deploy, so a post scheduled for later today is listed from the
+  // next deploy (the daily job makes one every day). /blog and its RSS feed list it at once.
+  const posts = await fetchBlogPosts()
+  const blogRoutes: MetadataRoute.Sitemap = [
+    {
+      url: `${siteUrl}/blog`,
+      ...(posts[0] ? { lastModified: new Date(posts[0].publishAt) } : {}),
+      changeFrequency: 'daily',
+      priority: 0.8,
+    },
+    ...posts.map((post) => ({
+      url: `${siteUrl}${blogPostPath(post.slug)}`,
+      lastModified: new Date(post.updatedAt ?? post.publishAt),
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    })),
+  ]
+
   const portfolioRoutes: MetadataRoute.Sitemap = []
   try {
     const supabase = createServiceRoleClient()
@@ -148,6 +168,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[sitemap] Error generating public portfolio routes:', portfolioErr)
   }
 
-  return [...marketingRoutes, ...frameworkRoutes, ...lessonRoutes, ...glossaryRoutes, ...portfolioRoutes]
+  return [...marketingRoutes, ...frameworkRoutes, ...lessonRoutes, ...glossaryRoutes, ...blogRoutes, ...portfolioRoutes]
 }
 

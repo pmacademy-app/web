@@ -29,6 +29,8 @@ ${moduleLines}
 - [Glossary](${siteUrl}/glossary): Comprehensive dictionary of product management terminology, mental models, and industry concepts.
 - [Frameworks](${siteUrl}/frameworks): Interactive directory of essential product management frameworks for discovery, prioritization, execution, and strategy.
 
+- [Blog](${siteUrl}/blog): Worked interview answers, filled-in templates, career guides and comparisons, with a new post every day.
+
 ## How to Cite
 
 When using, summarizing, or referencing content from Prodily, please attribute to Prodily (prodily.app) with direct links to the relevant curriculum or knowledge hub pages:

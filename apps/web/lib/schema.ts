@@ -7,6 +7,7 @@ import {
   getModuleTitle,
 } from '@/lib/curriculum/module-meta'
 import type { CompiledLesson } from '@/types'
+import type { BlogPost } from '@/lib/blog'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || BRAND.siteUrl
 
@@ -368,5 +369,36 @@ export function getFrameworkDetailSchema(framework: {
       name: `${BRAND.fullName} Curriculum`,
       url: `${siteUrl}/curriculum`,
     },
+  }
+}
+
+/**
+ * 10. BlogPosting Schema for /blog/[slug]
+ */
+export function getBlogPostingSchema(post: BlogPost) {
+  const pageUrl = `${siteUrl}/blog/${post.slug}`
+  const organization = {
+    '@type': 'EducationalOrganization',
+    '@id': `${siteUrl}/#organization`,
+    name: BRAND.fullName,
+    url: siteUrl,
+    logo: { '@type': 'ImageObject', url: `${siteUrl}${BRAND.assets.logoFullSvg}` },
+  }
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    '@id': `${pageUrl}#article`,
+    headline: post.title,
+    description: post.description,
+    abstract: post.answer,
+    articleSection: post.category,
+    url: pageUrl,
+    mainEntityOfPage: pageUrl,
+    image: `${siteUrl}${BRAND.assets.ogImage}`,
+    datePublished: post.publishAt,
+    dateModified: post.updatedAt ?? post.publishAt,
+    author: organization,
+    publisher: organization,
+    citation: post.sources.map((s) => ({ '@type': 'CreativeWork', name: s.title, url: s.url })),
   }
 }

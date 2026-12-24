@@ -109,6 +109,7 @@ const APP_PREFIXES = [
 
 const MARKETING_PREFIXES = [
   '/about',
+  '/blog',
   '/contact',
   '/curriculum',
   '/faq',

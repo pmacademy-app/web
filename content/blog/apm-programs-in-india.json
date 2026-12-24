@@ -1,0 +1,67 @@
+{
+  "slug": "apm-programs-in-india",
+  "title": "APM Programmes in India: What We Could Confirm (Checked 24 December 2026)",
+  "seoTitle": "APM Programmes in India: Confirmed List for 2027",
+  "description": "APM programmes in India confirmed on the company's own pages: Google and Flipkart, with dates, selection stages, what they test and how to prepare.",
+  "category": "Careers",
+  "publishAt": "2026-12-24T12:00:00+05:30",
+  "answer": "As of 24 December 2026, we could confirm two APM programmes for India on the companies' own pages: Google, whose Bengaluru university graduate window ran from 30 October to 24 November 2026 and has closed, and Flipkart, which hires on selected campuses and shows applications open for its APM Class of 2029.",
+  "body": "This list is short on purpose. A programme appears under \"confirmed\" only if the company's own page showed it when we checked. Longer lists can mix in one-off job openings, old cycles and programmes that do not hire in India.\n\n## Which APM programmes are confirmed?\n\n| Company | Where and how | Status on 24 December 2026 | Official page |\n|---|---|---|---|\n| Google | Bengaluru university graduate roles, online | Window of 30 October to 24 November 2026 has closed | [Google APM programme](https://www.google.com/about/careers/applications/programs/apm/) |\n| Flipkart | Selected campuses only, through placement cells | Page says applications for APM Class of 2029 are open | [Flipkart APM home](https://sites.google.com/flipkart.com/apm/home) |\n\n### Google\n\n**What it is.** Google describes the APM programme as its way of building future product leaders, with work across engineering, design and marketing plus mentorship.\n\n**Timing.** The [programme page](https://www.google.com/about/careers/applications/programs/apm/) stated the Bengaluru window as 30 October to 24 November, and said you must apply during an open window. It does not announce the next Bengaluru window.\n\n**Eligibility.** The job posting had closed, so we could not read Google's own copy. A [third-party copy of the 2027 Bengaluru posting](https://codembs.com/careers/associate-product-manager-2027-start-google-bengaluru) lists a degree (completed or in progress) in a technical field such as computer science, engineering, data science, mathematics or statistics, or equivalent practical experience; internship or teaching assistant experience in a similar area; and a full-time start between April and August 2027. Treat this as a guide and read the official posting when the next one opens.\n\n### Flipkart\n\n**What it is.** [Two one-year rotations](https://sites.google.com/flipkart.com/apm/about) in different product teams, with bootcamps, seminars and mentorship.\n\n**Eligibility.** The page asks for fresh graduates and says hiring is limited to selected colleges through on-campus recruitment. It does not publish a degree list or a marks cut-off.\n\n**Timing.** The [application process page](https://sites.google.com/flipkart.com/apm/application-process) describes an 8 to 10 week, campus-only process and mentions the Class of 2029. No calendar dates are given, so ask your placement cell.\n\n## What about other companies?\n\n| Name you will see on lists | What we found |\n|---|---|\n| Atlassian | Its [APM page](https://www.atlassian.com/company/careers/graduates/apm) lists North America, Australia and New Zealand, not India, and still shows 2019 graduate roles |\n| Razorpay | A [2019 post on PM hiring](https://razorpay.com/unfiltered/how-we-hire-product-managers-and-what-to-expect-in-your-pm-interviews-at-razorpay/) explains interview rounds but names no APM programme |\n| Navi, Juspay, Groww, MakeMyTrip and others | A [training provider's check in October 2026](https://www.masaischool.com/resources/product-manager-roadmap) found a few APM listings on LinkedIn, which are openings and not confirmed yearly programmes |\n\nA company missing from this page may still hire associate PMs. Search its careers site for \"associate product manager\" and check the experience asked, because the title does not always mean fresher.\n\n## What do the selection stages test?\n\nFlipkart publishes four stages. Google's careers site carries [a former APM's account of the interview](https://www.google.com/about/careers/applications/stories/apm-interview/) (Shreena Thakore, Mountain View, class of 2017), which she calls personal advice rather than Google's opinion.\n\n| Stage or type | What happens | What it tests |\n|---|---|---|\n| Flipkart: workshop | A product leader's talk, then a case workshop with a current APM | Orientation before you submit |\n| Flipkart: submission | A two-page solution with a prototype | Working the problem Flipkart sets into a solution |\n| Flipkart: buddy programme | Mentoring and mock cases, not evaluated | Nothing, use it to practise |\n| Flipkart: campus interview | Final interviews | Problem solving, product thinking, culture fit |\n| Google: product | Design and strategy questions | Users, needs, trade-offs, roadmap sense |\n| Google: analytical | Estimates and success measures | Breaking an open problem into parts |\n| Google: technical | Algorithm and data structure basics | Working through feasibility with engineers |\n\n## How should you prepare?\n\n### For the two-page submission\n\nUse a structure that fits the limit. An invented example, for the prompt \"increase repeat grocery orders\":\n\n| Part | Space | Sample content |\n|---|---|---|\n| User and problem | Quarter page | Working parents rebuild the same basket each week |\n| Evidence | Quarter page | 7 short interviews, 5 rebuild from memory |\n| Options | Half page | Saved list, one-tap reorder, weekly reminder |\n| Choice and why | Quarter page | One-tap reorder, smallest build that removes the rework |\n| Metrics | Quarter page | Primary: second order within 14 days. Guardrail: items removed at checkout |\n| Risks | Quarter page | Out-of-stock items break trust, show substitutes |\n| Prototype | Link | Three screens: history, review basket, pay |\n\nThe evidence numbers are what make it yours. Get them by asking people, and report them honestly even when they are small. A [filled PRD example](/blog/prd-template-with-example) helps with the shape.\n\n### For the interview\n\n- Product questions: practise naming one user segment before any feature. See [product sense questions](/blog/product-sense-interview-questions) and [Lesson 6 on jobs to be done](/lessons/lesson-006).\n- Analytical questions: say each assumption aloud, then multiply. For success measures, give one primary metric and one guardrail, as in [Lesson 41](/lessons/lesson-041). Also drill [metric drop questions](/blog/metric-dropped-interview-question).\n- Technical questions: revise arrays, sets, sorting and what an API does. [Lesson 37](/lessons/lesson-037) covers working with engineers.\n\n## A six-week plan before a window\n\nThis suits a student who knows the window or the campus visit is about six weeks away. Shift it to fit.\n\n| Week | Do | Finish with |\n|---|---|---|\n| 1 | Choose two products you use daily and list their users and goals | One page on each |\n| 2 | Interview five people about one task | A problem statement with counts |\n| 3 | Write a two-page solution and sketch three screens | A first draft |\n| 4 | Ask two people to try the screens and one to attack the logic | A second draft with changes noted |\n| 5 | Practise one product and one analytical question a day, aloud | Recordings you have listened back to |\n| 6 | Revise technical basics, do two mock interviews, tighten your CV | A one-page CV with decisions and results |\n\nKeep the week 3 draft even if the company sets a different prompt. The skill you are training is fitting a problem, a choice and a measure into a small space.\n\nBefore you send anything, read it as a reviewer with many others to get through. Can they find the user, the evidence and your decision in the first minute? If not, move them up.\n\n## How can you verify a programme yourself?\n\n1. Find the page on the company's own domain, not a job board.\n2. Look for a year or cohort. A page with old dates tells you the programme existed, not that it is open.\n3. Check the location line for India.\n4. Never pay to apply. If anyone asks for a fee in a company's name, verify it on the company's own site first.\n\n## What if you miss the window?\n\nPut next October in your calendar for Google, since that is when the last Bengaluru window fell, and do not assume it will repeat. Meanwhile, apply to associate and analyst roles and build evidence. Our [guide by starting point](/blog/how-to-become-a-product-manager-in-india) and [portfolio guide](/blog/product-manager-portfolio-no-experience) show what to make.\n",
+  "faqs": [
+    {
+      "question": "Can I apply to an APM programme after graduating?",
+      "answer": "It depends on the programme. The third-party copy of Google's posting accepts candidates who have graduated, while Flipkart says it hires only through campus recruitment."
+    },
+    {
+      "question": "Do I need to know how to code?",
+      "answer": "Google's former APM describes technical questions that include algorithms and data structures, so revise the basics. Flipkart's published stages name problem solving, product thinking and culture fit."
+    },
+    {
+      "question": "When do APM applications open in India?",
+      "answer": "There is no common season. Google's last Bengaluru window ran from late October to late November 2026, and Flipkart's timing comes through college placement cells."
+    },
+    {
+      "question": "Is an APM programme the only way in?",
+      "answer": "No. Associate roles, analyst roles and internal moves are other routes, and they do not depend on a single programme window."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Google Associate Product Manager Program, Google Careers",
+      "url": "https://www.google.com/about/careers/applications/programs/apm/"
+    },
+    {
+      "title": "About the APM Interview, Google Careers",
+      "url": "https://www.google.com/about/careers/applications/stories/apm-interview/"
+    },
+    {
+      "title": "Associate Product Manager 2027 Start, third-party copy of the posting (CodeMBS)",
+      "url": "https://codembs.com/careers/associate-product-manager-2027-start-google-bengaluru"
+    },
+    {
+      "title": "Flipkart APM programme: Home",
+      "url": "https://sites.google.com/flipkart.com/apm/home"
+    },
+    {
+      "title": "Flipkart APM programme: About",
+      "url": "https://sites.google.com/flipkart.com/apm/about"
+    },
+    {
+      "title": "Flipkart APM programme: Application process",
+      "url": "https://sites.google.com/flipkart.com/apm/application-process"
+    },
+    {
+      "title": "Atlassian Associate Product Manager Program",
+      "url": "https://www.atlassian.com/company/careers/graduates/apm"
+    },
+    {
+      "title": "How we hire Product Managers at Razorpay (2019)",
+      "url": "https://razorpay.com/unfiltered/how-we-hire-product-managers-and-what-to-expect-in-your-pm-interviews-at-razorpay/"
+    },
+    {
+      "title": "Product manager roadmap, Masai School",
+      "url": "https://www.masaischool.com/resources/product-manager-roadmap"
+    }
+  ],
+  "lesson": "lesson-056"
+}
