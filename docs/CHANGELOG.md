@@ -6,6 +6,18 @@ All notable changes to **Prodily** (`prodily-monorepo`) are documented in this f
 
 Not pushed yet. `6d3b91b`: the self-check blocks in the held `20261024000003_schedule_cron_jobs_pg_cron.sql` and `20261030000001_cron_heartbeat_deadman.sql` failed in the Supabase SQL editor with `42P01 relation "v_job" does not exist`, which rolled back the whole run. Each job is now checked with one `EXISTS` query on `cron.job` (name, schedule, command, active) and no record variable. Same checks, same failure behaviour.
 
+## [App audit fixes] (local branch `fix/app-audit-dec-2026`)
+
+Not pushed yet. Needs `20261225000001_capstone_workspace.sql` applied first. The 70 percent lesson rule and the weekly goal also wait for `20261113000005` and `20261113000006`.
+
+- Capstones: revisions and reflections are saved, and a failed load no longer opens an empty editor.
+- Lessons: a failed quiz save says so, the skill radar reads the right lessons, and the course has an ending.
+- Resets delete lesson progress only. Capstones, reflections and flashcards stay. The Skill Radar reset is gone.
+- Account: a profile save keeps the photo, an email change mails both addresses, and an unsubscribe can be undone in Settings.
+- Portfolio: no link until a username is saved.
+- Badges show as earned only once awarded. Leaderboard ranks, gaps and links are corrected.
+- The sitemap is rebuilt hourly and lists public portfolios. The weekly recap follows the admin day and hour (UTC).
+
 ## [Blog and daily post job] (2026-12-24)
 
 - `/blog`, `/blog/[slug]` and an RSS feed, with `BlogPosting`, FAQ and breadcrumb data, in the sitemap, `robots.txt`, `llms.txt` and footer. Posts are JSON files in `content/blog`.

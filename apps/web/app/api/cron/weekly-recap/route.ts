@@ -12,6 +12,7 @@ import { fetchAllRows } from '@/lib/db/pagination'
 import { selectProofNextStep } from '@/lib/growth/proof-state'
 import { resolveReferralRewardXp } from '@/lib/referral/referral-service'
 import { withCronHeartbeat } from '@/lib/monitoring/cron-heartbeat'
+import { getUserLocalTime } from '@/lib/notifications/timezone'
 import {
   findQueuedIdempotencyKeys,
   isInWeeklySendWindow,
@@ -108,7 +109,9 @@ export const POST = withRoute(
 
         let queryBuilder = supabase
           .from('users')
-          .select('id, email, name, total_xp, current_streak, weekly_goal_lessons, session_minutes, timezone')
+          // '*', not a column list: the weekly goal columns come from a held migration
+          // (20261113000006), and naming a missing column fails the whole read.
+          .select('*')
           .not('email', 'is', null)
 
         if (lastSeenId) {
@@ -236,13 +239,20 @@ export const POST = withRoute(
           lessonMap.set(row.user_id, (lessonMap.get(row.user_id) || 0) + 1)
         }
 
-        const { getUserLocalTime } = await import('@/lib/notifications/timezone')
+        // Learners cannot choose a recap day or time, so the admin schedule (UTC) decides for all.
+        // ENG-01: level-triggered window, due from that hour on that day, or on a later day of the
+        // same ISO week if every run was missed (bypassed with force=true). The per-ISO-week key
+        // keeps it to one recap.
+        const now = getUserLocalTime('UTC')
+        const isDue =
+          isForced || isInWeeklySendWindow(now, weeklySched.dayOfWeek, weeklySched.hourUtc)
+
         // Learners due a recap this run, collected first so their proof state loads in one batch.
         const due: Array<{
           user: (typeof users)[number]
           userPref: ReturnType<typeof prefMap.get>
           idempotencyKey: string
-          /** The pre-ENG-01 key (`weekly-recap-<user>-<preferred local date>`), checked so the
+          /** The pre-ENG-01 key (`weekly-recap-<user>-<anchor date>`), checked so the
            *  switch to per-week keys cannot send a second recap in the week it deploys. */
           legacyKey: string
           xpEarnedThisWeek: number
@@ -251,20 +261,12 @@ export const POST = withRoute(
 
         for (const user of users) {
           if (!user.email) continue
-
-          const userPref = prefMap.get(user.id)
-          // Preferences row first, then the profile timezone, as the daily reminder does (audit #9).
-          const userLocalTime = getUserLocalTime(userPref?.timezone || user.timezone || 'UTC')
-          const targetDay = userPref?.preferredRecapDay ?? weeklySched.dayOfWeek ?? 0
-          const targetHour = userPref?.preferredRecapHour ?? weeklySched.hourUtc ?? 18
-
-          // ENG-01: level-triggered window. Due from the preferred local hour until 22:00 on the
-          // preferred day, or on a later day of the same local ISO week if every run that day
-          // was missed (bypassed with force=true). The per-ISO-week key keeps it to one recap.
-          if (!isForced && !isInWeeklySendWindow(userLocalTime, targetDay, targetHour)) {
+          if (!isDue) {
             recapsSkippedTimezone++
             continue
           }
+
+          const userPref = prefMap.get(user.id)
 
           const xpEarnedThisWeek = xpMap.get(user.id) || 0
           const lessonsCompletedCount = lessonMap.get(user.id) || 0
@@ -282,8 +284,8 @@ export const POST = withRoute(
           due.push({
             user,
             userPref,
-            idempotencyKey: `weekly-recap-${user.id}-${localIsoWeekKey(userLocalTime.localDate)}`,
-            legacyKey: `weekly-recap-${user.id}-${weeklyAnchorLocalDate(userLocalTime.localDate, userLocalTime.localDayOfWeek, targetDay)}`,
+            idempotencyKey: `weekly-recap-${user.id}-${localIsoWeekKey(now.localDate)}`,
+            legacyKey: `weekly-recap-${user.id}-${weeklyAnchorLocalDate(now.localDate, now.localDayOfWeek, weeklySched.dayOfWeek)}`,
             xpEarnedThisWeek,
             lessonsCompletedCount,
           })
@@ -365,6 +367,7 @@ export const POST = withRoute(
       ...(failure ? { error: failure } : {}),
       timestamp: new Date().toISOString(),
       recapsQueued,
+      // Skipped because the admin day and hour have not arrived (name kept for the admin console).
       recapsSkippedTimezone,
       recapsSkippedNoActivity,
       recapsSkippedAlreadyQueued,

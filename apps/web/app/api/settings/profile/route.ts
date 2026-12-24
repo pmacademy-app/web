@@ -54,7 +54,8 @@ export const POST = withRoute(
       .from('users')
       .update({
         name: typeof name === 'string' ? name.trim() : null,
-        avatar_url: typeof avatar_url === 'string' && avatar_url.trim() ? avatar_url.trim() : null,
+        // Absent means unchanged: the photo is saved by /api/user/avatar, not by this form.
+        ...(avatar_url !== undefined && { avatar_url: avatar_url?.trim() || null }),
         bio: typeof bio === 'string' ? bio.trim() : null,
         linkedin_url: typeof linkedin_url === 'string' && linkedin_url.trim() ? linkedin_url.trim() : null,
         github_url: typeof github_url === 'string' && github_url.trim() ? github_url.trim() : null,

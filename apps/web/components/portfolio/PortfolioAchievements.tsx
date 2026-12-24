@@ -5,46 +5,13 @@ import { BADGE_DEFINITIONS } from '@/config/badges'
 
 interface PortfolioAchievementsProps {
   user: PublicPortfolioPayload['user']
-  progress?: PublicPortfolioPayload['progress']
-  capstonesCount?: number
+  earnedBadgeKeys?: string[]
 }
 
-export function PortfolioAchievements({ user, progress, capstonesCount = 0 }: PortfolioAchievementsProps) {
+export function PortfolioAchievements({ user, earnedBadgeKeys = [] }: PortfolioAchievementsProps) {
   const { currentStreak, longestStreak, totalXp, levelInfo } = user
-  const lessonsCompletedCount = progress?.completedLessonsCount ?? 0
-  const modulesCompletedCount = progress?.completedModulesCount ?? 0
 
-  // Compute earned badges dynamically based on public user achievements
-  const earnedBadges = BADGE_DEFINITIONS.filter((badge) => {
-    switch (badge.key) {
-      case 'first_lesson':
-        return lessonsCompletedCount >= 1
-      case 'module_complete':
-        return modulesCompletedCount >= 1
-      case 'curriculum_explorer':
-        return lessonsCompletedCount >= 30
-      case 'first_level_up':
-        return levelInfo.level >= 2
-      case 'xp_1000':
-        return totalXp >= 1000
-      case 'xp_5000':
-        return totalXp >= 5000
-      case 'streak_7':
-        return Math.max(currentStreak, longestStreak) >= 7
-      case 'streak_30':
-        return Math.max(currentStreak, longestStreak) >= 30
-      case 'first_capstone':
-        return capstonesCount >= 1
-      case 'capstones_all':
-        return capstonesCount >= 9
-      case 'portfolio_published':
-        return true
-      case 'pm_academy_graduate':
-        return lessonsCompletedCount >= 90
-      default:
-        return false
-    }
-  })
+  const earnedBadges = BADGE_DEFINITIONS.filter((badge) => earnedBadgeKeys.includes(badge.key))
 
   return (
     <div className="rounded-2xl border border-border bg-card p-6 md:p-8 shadow-sm space-y-6">

@@ -187,10 +187,13 @@ function PortfolioSettingsFormContent({
     }
   }
 
+  // Links and readiness follow the saved handle: a typed or suggested one has no page yet.
+  const savedUsername = persistedSettings.username
+  const suggestedUsername = initialSettings?.suggestedUsername
   const publicCapstonesCount = submittedCapstones.filter((c) => c.isPublic).length
   const readiness = calculatePortfolioReadiness({
     name: formData.name,
-    username: formData.username,
+    username: savedUsername,
     bio: formData.bio,
     avatarUrl: formData.avatarUrl,
     linkedinUrl: formData.linkedinUrl,
@@ -227,7 +230,7 @@ function PortfolioSettingsFormContent({
       {/* Portfolio Sharing Readiness Checklist (Owner Only) */}
       <PortfolioReadinessCard
         readiness={readiness}
-        username={formData.username}
+        username={savedUsername}
         isPublic={formData.isPortfolioPublic}
       />
 
@@ -254,9 +257,11 @@ function PortfolioSettingsFormContent({
               <span>Portfolio Visibility</span>
             </h3>
             <p className="text-xs text-muted-foreground">
-              {formData.isPortfolioPublic
-                ? 'Your portfolio is public and accessible at /p/' + (formData.username || 'username')
-                : 'Your portfolio is hidden from public view and search engine indexing.'}
+              {!formData.isPortfolioPublic
+                ? 'Your portfolio is hidden from public view and search engine indexing.'
+                : savedUsername
+                  ? 'Your portfolio is public and accessible at /p/' + savedUsername
+                  : 'Your portfolio is set to public. It has no link until you save a username.'}
             </p>
           </div>
 
@@ -304,6 +309,21 @@ function PortfolioSettingsFormContent({
               />
             </div>
             <p className="text-[11px] text-muted-foreground">3–30 characters, letters, numbers, and hyphens.</p>
+            {!savedUsername && (
+              <div className="rounded-lg border border-border bg-secondary/50 p-3 text-[11px] text-muted-foreground space-y-1">
+                <p className="font-bold text-foreground">Claim your link</p>
+                <p>Enter a username and save. If your portfolio is set to public, anyone with the link can see it.</p>
+                {suggestedUsername && formData.username !== suggestedUsername && (
+                  <button
+                    type="button"
+                    onClick={() => handleChange('username', suggestedUsername)}
+                    className="font-bold text-primary hover:underline cursor-pointer"
+                  >
+                    Use &quot;{suggestedUsername}&quot;
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Display Name */}
@@ -555,9 +575,9 @@ function PortfolioSettingsFormContent({
               </p>
             </div>
 
-            {formData.username && (
+            {savedUsername && (
               <a
-                href={portfolioOgCardPath(formData.username)}
+                href={portfolioOgCardPath(savedUsername)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline pt-1"
@@ -574,9 +594,9 @@ function PortfolioSettingsFormContent({
       {/* Quick Action Links Bar & Bottom Save */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border-t border-border pt-4">
         <div className="flex flex-wrap items-center gap-4">
-          {formData.username && (
+          {savedUsername && (
             <a
-              href={`/p/${formData.username}`}
+              href={`/p/${savedUsername}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"

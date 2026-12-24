@@ -31,6 +31,9 @@ export function LeaderboardHeader({
   const [loading, setLoading] = useState<boolean>(false)
   const [activeModal, setActiveModal] = useState<'cohorts' | 'friends' | null>(null)
 
+  // The learner is in their own friends list, but is not their own friend.
+  const friendCount = friendEntries?.filter((e) => e.userId !== currentUserId).length ?? 0
+
   const tierInfo = personalEntry
     ? getLeaderboardTier(personalEntry.level, personalEntry.totalXp ?? personalEntry.xpEarned)
     : null
@@ -129,7 +132,7 @@ export function LeaderboardHeader({
                       : 'bg-muted text-muted-foreground'
                   )}
                 >
-                  {friendEntries.length}
+                  {friendCount}
                 </span>
                 <ChevronDown
                   className={cn(
@@ -191,7 +194,7 @@ export function LeaderboardHeader({
               subtitle="Study together and track each other's pace"
               icon={Shield}
               iconClassName="bg-emerald-500/10 text-success"
-              badgeText={`${friendEntries.length} Friends`}
+              badgeText={`${friendCount} Friends`}
             >
               <FriendAccountabilitySection
                 initialFriends={friendEntries}
@@ -220,7 +223,7 @@ export function LeaderboardHeader({
             <span>{personalEntry ? `#${personalEntry.rank}` : 'Unranked'}</span>
             {personalEntry?.pointsToNextRank && personalEntry.rank > 1 && (
               <span className="text-[11px] font-sans font-semibold text-primary">
-                (+{personalEntry.pointsToNextRank} XP to #{personalEntry.rank - 1})
+                ({personalEntry.pointsToNextRank} XP behind #{personalEntry.rank - 1})
               </span>
             )}
           </div>

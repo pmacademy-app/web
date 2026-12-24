@@ -3,7 +3,7 @@
 import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { CheckCircle2, XCircle, ArrowRight } from 'lucide-react'
+import { CheckCircle2, XCircle, ArrowRight, MailCheck } from 'lucide-react'
 
 /**
  * Dedicated landing page for the Change Email confirmation link
@@ -12,7 +12,39 @@ import { CheckCircle2, XCircle, ArrowRight } from 'lucide-react'
  */
 function EmailVerifiedContent() {
   const searchParams = useSearchParams()
-  const isError = searchParams.get('status') === 'error'
+  const status = searchParams.get('status')
+  const isError = status === 'error'
+
+  if (status === 'pending') {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[80vh] px-4 animate-fade-in">
+        <div className="w-full max-w-md bg-card border border-border rounded-2xl p-8 md:p-10 shadow-lg text-center space-y-6">
+          <div className="flex justify-center">
+            <div className="flex items-center justify-center w-20 h-20 rounded-full bg-primary/10 text-primary border border-primary/20 animate-scale-in">
+              <MailCheck className="h-10 w-10" />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h1 className="text-3xl font-bold font-serif text-foreground">One More Confirmation</h1>
+            <p className="text-muted-foreground text-sm leading-relaxed max-w-xs mx-auto">
+              This link is confirmed, but your email has not changed yet. Open the link we sent to your other inbox (current or new address) to finish.
+            </p>
+          </div>
+
+          <div className="pt-4">
+            <Link
+              href="/settings?tab=security"
+              className="inline-flex items-center justify-center w-full rounded-xl bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow hover:bg-primary/95 transition-all group"
+            >
+              Go to Security Settings
+              <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   if (isError) {
     return (
@@ -27,7 +59,7 @@ function EmailVerifiedContent() {
           <div className="space-y-2">
             <h1 className="text-3xl font-bold font-serif text-foreground">Link Expired or Invalid</h1>
             <p className="text-muted-foreground text-sm leading-relaxed max-w-xs mx-auto">
-              This email confirmation link is no longer valid, as it may have expired or already been used. Your email address has not been changed.
+              This email confirmation link is no longer valid, as it may have expired or already been used. If you have not opened the links in both inboxes, request the change again. Settings shows the address that is active now.
             </p>
           </div>
 

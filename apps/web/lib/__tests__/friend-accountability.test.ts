@@ -112,7 +112,7 @@ describe('Friend Accountability — Add Friend', () => {
       from: vi.fn((table: string) => {
         if (table === 'users') return { select: vi.fn(() => ({ eq: vi.fn(() => chainable({ data: { id: 'user-bob', username: 'bob' } })) })) }
         if (table === 'user_friends') {
-          return { insert: vi.fn(() => chainable({ data: null, error: 'duplicate key value violates unique constraint' })) }
+          return { insert: vi.fn(() => chainable({ data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } })) }
         }
         return chainable({ data: null })
       }),

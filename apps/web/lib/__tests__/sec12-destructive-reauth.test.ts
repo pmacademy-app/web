@@ -21,7 +21,6 @@ vi.mock('@/lib/settings/settings-service', () => ({
   deleteAccount: vi.fn(async () => undefined),
   resetFlashcards: vi.fn(async () => undefined),
   resetProgress: vi.fn(async () => undefined),
-  resetSkillRadar: vi.fn(async () => undefined),
   resetStreak: vi.fn(async () => undefined),
   resetXp: vi.fn(async () => 0),
 }))
@@ -366,19 +365,6 @@ describe('SEC-12 Destructive Re-Authentication & Rate Limiting', () => {
       const res = await resetStreakPOST(req)
       expect(res.status).toBe(200)
       expect(settingsService.resetStreak).toHaveBeenCalledWith(expect.anything(), 'usr_destruct_123')
-    })
-
-    it('reset/skill-radar route enforces re-auth and executes reset', async () => {
-      const { POST: resetSkillRadarPOST } = await import('@/app/api/settings/reset/skill-radar/route')
-      const req = new NextRequest('https://prodily.app/api/settings/reset/skill-radar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentPassword: 'validPassword123' }),
-      })
-
-      const res = await resetSkillRadarPOST(req)
-      expect(res.status).toBe(200)
-      expect(settingsService.resetSkillRadar).toHaveBeenCalledWith(expect.anything(), 'usr_destruct_123')
     })
 
     it('blocks reset endpoints when rate limit is exceeded', async () => {

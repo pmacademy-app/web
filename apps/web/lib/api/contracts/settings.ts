@@ -169,6 +169,8 @@ export type NotificationPreferencesUpdateInput = z.infer<typeof notificationPref
 export interface NotificationPreferencesResponse {
   success: boolean
   preferences: NotificationPreferencesData
+  /** Set while nothing optional can be sent to the learner's address. */
+  email_blocked?: 'unsubscribed' | 'undeliverable'
 }
 
 // ─── POST /api/settings/portfolio (components/settings/PortfolioSettingsForm.tsx)

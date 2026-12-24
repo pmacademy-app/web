@@ -266,6 +266,10 @@ Adds `weekly_goal_lessons smallint` (1 to 7) and `session_minutes smallint` (10,
 
 Privileges: Writes remain restricted to service role only.
 
+Until it is applied: the dashboard shows no weekly goal, no goal nudge is sent, the weekly recap
+goes out without goal lines, and saving the "Weekly Learning Goal" card in Settings fails with an
+error.
+
 Run:
 1. Paste `supabase/migrations/pending-approval/20261113000006_weekly_goal.sql` into the Supabase SQL editor and run it.
 2. Run `validation/20261113000006_weekly_goal_validation.sql`.
@@ -278,6 +282,8 @@ Run `rollback/20261113000006_weekly_goal.down.sql` in the SQL editor.
 Adds `public.get_weekly_leaderboard(p_week_start timestamptz, p_limit int, p_offset int)` returning the ranked weekly leaderboard aggregated in the database engine instead of loading all users, lessons, and XP rows into server memory. Also provides `public.get_database_size_bytes()` returning `bigint` for monitoring database size against the Supabase 500 MB free tier limit.
 
 Privileges: Executable only by `service_role`. Execution revoked from `PUBLIC`, `anon`, and `authenticated`. Fixed `search_path = public, pg_temp`.
+
+Until it is applied the app aggregates the board itself, so nothing is broken for learners.
 
 Run:
 1. Paste `supabase/migrations/pending-approval/20261113000007_leaderboard_weekly_rpc.sql` into the Supabase SQL editor and run it.

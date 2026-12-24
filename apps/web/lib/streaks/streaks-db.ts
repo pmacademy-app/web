@@ -96,6 +96,11 @@ export async function updateUserStreak(
         return
       }
 
+      if (result.freezeUsed && !updateError) {
+        const { evaluateBadgesAfterStreakFreeze } = await import('../badges/evaluate-after-xp')
+        await evaluateBadgesAfterStreakFreeze(userId)
+      }
+
       if (result.streakIncremented) {
         const streakSourceId = `streak-${result.todayStr}`
         const alreadyAwardedToday = await hasXpEvent(supabase, userId, 'streak', streakSourceId)
