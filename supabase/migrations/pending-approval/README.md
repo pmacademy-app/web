@@ -454,6 +454,26 @@ Run:
 Undo: `rollback/20261223000002_backfill_other_badges.down.sql`. It removes exactly the rows this file
 wrote: their `earned_at` ends one microsecond past a whole millisecond, which the app never writes.
 
+### `20261225000001_capstone_workspace.sql` (saved revisions, capstone reflections, brief editions)
+
+Adds `revision_content text` (nullable) and `brief_version smallint not null default 1` (at least 1)
+to `public.capstone_submissions`, and lets `reflections.lesson_id` hold `capstone-<module>` keys as
+well as `les_%`. Until it runs, every capstone reflection is refused by the database. Additive, safe to
+re-run, no row changes and no grant changes. `revision_content` is an unsubmitted revision of a
+reviewed capstone: it must never be shown publicly. In `supabase/tests/held-migrations.txt` so CI
+replays it.
+
+Precondition: `20261113000004_capstone_review_feedback.sql` is applied.
+
+Order: run it **before** the code that uses it is deployed. Without the column, saving or resubmitting
+a revision fails (it never reports success).
+
+Run:
+1. Paste the file into the Supabase SQL editor and run it.
+2. Run `validation/20261225000001_capstone_workspace_validation.sql`. Every row must show `ok = true`.
+
+Undo: `rollback/20261225000001_capstone_workspace.down.sql`. Roll the code back first.
+
 ### `validation/20261119_past_exposure_audit.sql` (read-only, run once)
 
 Twelve SELECT-only queries that look for use of the holes these and earlier migrations closed:

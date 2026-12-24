@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { apiPost } from '@/lib/api/client'
 
-export type AutosaveStatus = 'idle' | 'saving' | 'saved' | 'error'
+/** `conflict`: the server refused this text for good (already submitted or approved). */
+export type AutosaveStatus = 'idle' | 'saving' | 'saved' | 'error' | 'conflict'
 
 interface UseCapstoneAutosaveOptions {
   moduleSlug: string
@@ -15,6 +16,8 @@ interface UseCapstoneAutosaveOptions {
   userId: string | null | undefined
   initialContent: string
   isLocked?: boolean
+  /** Editing a capstone sent back for changes: the revision has its own local backup. */
+  revision?: boolean
   debounceMs?: number
 }
 
@@ -40,23 +43,47 @@ export function capstoneDraftStorageKey(userId: string, moduleSlug: string): str
   return `capstone-draft:${userId}:${moduleSlug}`
 }
 
-function readLocalDraft(key: string): string | null {
+export function capstoneReflectionStorageKey(userId: string, moduleSlug: string): string {
+  return `capstone-reflection:${userId}:${moduleSlug}`
+}
+
+export interface LocalBackup {
+  text: string
+  /**
+   * Server texts this edit can sit on top of: the last confirmed one, plus recent sends whose
+   * answer never arrived. `null` for a backup from before this format (plain text).
+   */
+  known: string[] | null
+  /** Reflection backups only. */
+  isPublic?: boolean
+}
+
+export function readLocalBackup(key: string): LocalBackup | null {
+  let raw: string | null
   try {
-    return window.localStorage.getItem(key)
+    raw = window.localStorage.getItem(key)
   } catch {
     return null
   }
+  if (raw === null) return null
+  try {
+    const parsed = JSON.parse(raw) as LocalBackup & { v?: number }
+    if (parsed?.v === 2 && typeof parsed.text === 'string' && Array.isArray(parsed.known)) return parsed
+  } catch {
+    // Plain text from the old format.
+  }
+  return { text: raw, known: null }
 }
 
-function writeLocalDraft(key: string, value: string): void {
+export function writeLocalBackup(key: string, backup: LocalBackup): void {
   try {
-    window.localStorage.setItem(key, value)
+    window.localStorage.setItem(key, JSON.stringify({ v: 2, ...backup }))
   } catch {
     // Storage full or blocked: the network save is still the source of truth.
   }
 }
 
-function removeLocalDraft(key: string): void {
+export function removeLocalBackup(key: string): void {
   try {
     window.localStorage.removeItem(key)
   } catch {
@@ -69,6 +96,7 @@ export function useCapstoneAutosave({
   userId,
   initialContent,
   isLocked = false,
+  revision = false,
   debounceMs = 2500,
 }: UseCapstoneAutosaveOptions): UseCapstoneAutosaveReturn {
   // Local storage is read after mount (see the restore effect), never in the initializer,
@@ -80,7 +108,8 @@ export function useCapstoneAutosave({
   const [error, setError] = useState<string | null>(null)
   const [isDirty, setIsDirty] = useState<boolean>(false)
 
-  const storageKey = userId ? capstoneDraftStorageKey(userId, moduleSlug) : null
+  const draftKey = userId ? capstoneDraftStorageKey(userId, moduleSlug) : null
+  const storageKey = draftKey && revision ? `${draftKey}:revision` : draftKey
 
   const contentRef = useRef(content)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -88,6 +117,8 @@ export function useCapstoneAutosave({
   const saveSeqRef = useRef(0)
   const isMountedRef = useRef(true)
   const restoredKeyRef = useRef<string | null>(null)
+  const knownRef = useRef<string[]>([initialContent])
+  const conflictRef = useRef(false)
 
   // Keep the ref in step with state changes that did not go through setContent
   // (the initialContent adjustment below and the local restore).
@@ -95,10 +126,15 @@ export function useCapstoneAutosave({
     contentRef.current = content
   }, [content])
 
+  useEffect(() => {
+    knownRef.current = [initialContent]
+  }, [initialContent])
+
   // Synchronize state when remote initialContent finishes loading (React-standard render adjustment)
   if (initialContent !== prevInitialContent) {
     setPrevInitialContent(initialContent)
-    if (isLocked || !content || content.trim() === '') {
+    // Text the learner has not touched follows the source (a saved revision opening, for one).
+    if (isLocked || content === prevInitialContent || content.trim() === '') {
       setContentState(initialContent)
       if (initialContent.trim().length > 0) {
         setLastSavedAt(new Date())
@@ -108,7 +144,7 @@ export function useCapstoneAutosave({
 
   const performSave = useCallback(
     async (textToSave: string, options: { keepalive?: boolean } = {}): Promise<boolean> => {
-      if (isLocked || !textToSave.trim()) return false
+      if (isLocked || conflictRef.current || !textToSave.trim()) return false
 
       const seq = ++saveSeqRef.current
       const isCurrent = () => isMountedRef.current && seq === saveSeqRef.current
@@ -122,6 +158,12 @@ export function useCapstoneAutosave({
       const keepalive =
         options.keepalive === true && new TextEncoder().encode(body).length <= KEEPALIVE_BODY_LIMIT_BYTES
 
+      // Recorded before sending: if the page closes before the answer, the server may hold this.
+      const [base, ...sent] = knownRef.current
+      knownRef.current = [base, ...sent.slice(-1), textToSave]
+      const stored = storageKey ? readLocalBackup(storageKey) : null
+      if (storageKey && stored) writeLocalBackup(storageKey, { text: stored.text, known: knownRef.current })
+
       try {
         const res = await apiPost<{ success?: boolean }>(
           `/api/capstones/${moduleSlug}/draft`,
@@ -130,7 +172,27 @@ export function useCapstoneAutosave({
         )
 
         if (!res.ok) {
+          if (res.error.status === 409 && res.error.code === 'INVALID_STATE') {
+            conflictRef.current = true
+            if (storageKey) {
+              writeLocalBackup(storageKey, { text: contentRef.current, known: knownRef.current })
+            }
+            if (isMountedRef.current) {
+              setStatus('conflict')
+              setError(res.error.message)
+            }
+            return false
+          }
           throw new Error(`Server status ${res.error.status}`)
+        }
+
+        // The server has this text: drop the backup unless newer typing is in it.
+        const latestSent = knownRef.current[knownRef.current.length - 1]
+        knownRef.current = latestSent === textToSave ? [textToSave] : [textToSave, latestSent]
+        const backup = storageKey ? readLocalBackup(storageKey) : null
+        if (storageKey && backup) {
+          if (backup.text === textToSave) removeLocalBackup(storageKey)
+          else writeLocalBackup(storageKey, { text: backup.text, known: knownRef.current })
         }
 
         // A newer save (or newer typing) supersedes this response: do not let it mark the
@@ -152,7 +214,7 @@ export function useCapstoneAutosave({
         return false
       }
     },
-    [moduleSlug, isLocked]
+    [moduleSlug, isLocked, storageKey]
   )
 
   // Latest performSave for the unmount and pagehide flushes, which must not re-subscribe
@@ -184,20 +246,42 @@ export function useCapstoneAutosave({
     if (restoredKeyRef.current === storageKey) return
     restoredKeyRef.current = storageKey
 
-    removeLocalDraft(`${LEGACY_STORAGE_KEY_PREFIX}${moduleSlug}`)
+    removeLocalBackup(`${LEGACY_STORAGE_KEY_PREFIX}${moduleSlug}`)
 
-    const localSaved = readLocalDraft(storageKey)
-    if (localSaved && localSaved.trim().length > contentRef.current.trim().length) {
-      contentRef.current = localSaved
-      // Any in-flight save now describes stale content.
-      saveSeqRef.current += 1
-      setContentState(localSaved)
-      setIsDirty(true)
-      // The restored text exists only in this browser. Queue it for the server too, so it
-      // is not lost if the learner leaves without typing (S3).
-      scheduleSave(localSaved)
+    let fromKey = storageKey
+    let backup = readLocalBackup(storageKey)
+    // A revision typed before revisions were saved sits, as plain text, under the draft key.
+    if (!backup && revision && draftKey) {
+      const old = readLocalBackup(draftKey)
+      if (old && !old.known) {
+        backup = old
+        fromKey = draftKey
+      }
     }
-  }, [userId, storageKey, moduleSlug, isLocked, scheduleSave])
+    if (!backup) return
+
+    const { text, known } = backup
+    if (text === initialContent) {
+      removeLocalBackup(fromKey)
+      return
+    }
+    // Old backups carry no history, so the old rule applies: the longer text wins.
+    const unsynced = known
+      ? text.trim().length > 0 && known.includes(initialContent)
+      : text.trim().length > initialContent.trim().length
+    if (!unsynced) return
+
+    contentRef.current = text
+    // Any in-flight save now describes stale content.
+    saveSeqRef.current += 1
+    setContentState(text)
+    setIsDirty(true)
+    if (fromKey !== storageKey) removeLocalBackup(fromKey)
+    writeLocalBackup(storageKey, { text, known: knownRef.current })
+    // The restored text exists only in this browser. Queue it for the server too, so it
+    // is not lost if the learner leaves without typing (S3).
+    scheduleSave(text)
+  }, [userId, storageKey, draftKey, revision, initialContent, moduleSlug, isLocked, scheduleSave])
 
   const setContent = useCallback(
     (value: string | ((prev: string) => string)) => {
@@ -214,10 +298,10 @@ export function useCapstoneAutosave({
       saveSeqRef.current += 1
       setContentState(next)
       setIsDirty(true)
-      setStatus('idle')
+      setStatus(conflictRef.current ? 'conflict' : 'idle')
 
       // Back up every keystroke; only the network save is debounced.
-      if (storageKey) writeLocalDraft(storageKey, next)
+      if (storageKey) writeLocalBackup(storageKey, { text: next, known: knownRef.current })
 
       scheduleSave(next)
     },
@@ -235,7 +319,7 @@ export function useCapstoneAutosave({
   }, [performSave])
 
   const clearLocalDraft = useCallback(() => {
-    if (storageKey) removeLocalDraft(storageKey)
+    if (storageKey) removeLocalBackup(storageKey)
   }, [storageKey])
 
   // Flush a pending debounced save when the page is hidden or the component unmounts,

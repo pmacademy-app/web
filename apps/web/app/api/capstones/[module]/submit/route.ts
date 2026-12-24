@@ -148,6 +148,7 @@ export const POST = withRoute(
       submission: result.submission,
       xpEarned: result.xpEarned,
       message: result.message,
+      reflectionSaved: result.reflectionSaved,
     })
   }
 )

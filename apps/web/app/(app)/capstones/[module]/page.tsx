@@ -18,13 +18,19 @@ import {
   ExternalLink,
   Eye,
 } from 'lucide-react'
-import { getCapstoneDefinition } from '@/config/capstones'
+import { getCapstoneDefinition, type CapstoneDefinition } from '@/config/capstones'
 import {
   validateCapstoneSubmission,
   CAPSTONE_REVIEW_EXPECTATION,
   type CapstoneStatus,
 } from '@/lib/capstones/capstones'
-import { useCapstoneAutosave } from '@/hooks/useCapstoneAutosave'
+import {
+  useCapstoneAutosave,
+  capstoneReflectionStorageKey,
+  readLocalBackup,
+  writeLocalBackup,
+  removeLocalBackup,
+} from '@/hooks/useCapstoneAutosave'
 import { RichEditor } from '@/components/capstones/RichEditor'
 import { CapstoneReflection } from '@/components/capstones/CapstoneReflection'
 import { SubmitConfirmationModal } from '@/components/capstones/SubmitConfirmationModal'
@@ -39,113 +45,168 @@ interface PageProps {
   params: Promise<{ module: string }>
 }
 
+interface CapstoneData {
+  userId?: string
+  status?: CapstoneStatus
+  submission?: {
+    content?: string
+    revision_content?: string | null
+    submitted_at?: string
+    review_scores?: Record<string, number> | null
+    review_feedback?: string | null
+    is_public?: boolean | null
+  }
+  reviewAction?: 'approve' | 'reject' | 'request_changes' | null
+  reflection?: { content?: string; is_public?: boolean }
+  userProfile?: { username: string; isPortfolioPublic: boolean } | null
+  lessonsCompleted?: number
+  totalLessons?: number
+  requiredLessons?: number
+}
+
 export default function CapstoneWorkspacePage({ params }: PageProps) {
   const { module: moduleSlug } = use(params)
   const capstoneDef = getCapstoneDefinition(moduleSlug)
 
+  if (!capstoneDef) {
+    return (
+      <div className="container mx-auto px-4 py-16 text-center space-y-4">
+        <AlertCircle className="w-10 h-10 text-destructive mx-auto" />
+        <h1 className="text-xl font-bold font-serif">Module Capstone Not Found</h1>
+        <p className="text-xs text-muted-foreground">Invalid module slug specified.</p>
+        <Link href="/capstones" className="inline-flex items-center gap-2 text-xs font-bold text-primary">
+          <ArrowLeft className="w-4 h-4" /> Return to Capstones Overview
+        </Link>
+      </div>
+    )
+  }
+
+  return <CapstoneLoader key={moduleSlug} moduleSlug={moduleSlug} capstoneDef={capstoneDef} />
+}
+
+interface WorkspaceProps {
+  moduleSlug: string
+  capstoneDef: CapstoneDefinition
+}
+
+/** No editor until the server copy is known: an empty one could be autosaved over a real draft. */
+function CapstoneLoader({ moduleSlug, capstoneDef }: WorkspaceProps) {
+  const [data, setData] = useState<CapstoneData | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    async function loadData() {
+      try {
+        const res = await apiGet<CapstoneData>(`/api/capstones/${moduleSlug}`)
+        if (cancelled) return
+        if (res.ok) setData(res.data)
+        else setFailed(true)
+      } catch (err) {
+        console.error('Error loading capstone data:', err)
+        if (!cancelled) setFailed(true)
+      }
+    }
+    loadData()
+    return () => {
+      cancelled = true
+    }
+  }, [moduleSlug, attempt])
+
+  if (data) {
+    return <CapstoneWorkspace moduleSlug={moduleSlug} capstoneDef={capstoneDef} data={data} />
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-16 text-center space-y-4">
+      {failed ? (
+        <div role="alert" className="space-y-4">
+          <AlertCircle className="w-10 h-10 text-destructive mx-auto" />
+          <p className="text-sm text-foreground">
+            We could not load your capstone. Check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setFailed(false)
+              setAttempt((n) => n + 1)
+            }}
+            className="px-4 py-2 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors cursor-pointer"
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading your capstone...
+        </p>
+      )}
+    </div>
+  )
+}
+
+function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & { data: CapstoneData }) {
+  const submission = data.submission
+  const userId = data.userId || null
+  const userProfile = data.userProfile ?? null
+  const isApproved = data.reviewAction === 'approve'
+  // The server only takes a revision after these two.
+  const canRevise = data.reviewAction === 'request_changes' || data.reviewAction === 'reject'
+
   // Local component states
-  const [submissionStatus, setSubmissionStatus] = useState<CapstoneStatus>('unlocked')
-  const [submittedAt, setSubmittedAt] = useState<string | null>(null)
-  const [reflectionContent, setReflectionContent] = useState<string>('')
-  const [reflectionIsPublic, setReflectionIsPublic] = useState<boolean>(false)
+  const [submissionStatus, setSubmissionStatus] = useState<CapstoneStatus>(
+    data.status || (submission ? 'unlocked' : 'locked')
+  )
+  const [submittedAt, setSubmittedAt] = useState<string | null>(submission?.submitted_at || null)
+  const [serverContent, setServerContent] = useState<string>(
+    submission ? submission.content || '' : capstoneDef.starterTemplate
+  )
+  const [revisionContent, setRevisionContent] = useState<string | null>(submission?.revision_content ?? null)
+
+  // The reflection has no server draft, so an unsubmitted one lives in this browser.
+  const reflectionKey = userId ? capstoneReflectionStorageKey(userId, moduleSlug) : null
+  const serverReflection = data.reflection?.content || ''
+  const [reflection, setReflection] = useState(() => {
+    const canStillSubmit = data.status !== 'submitted' && !isApproved
+    const backup = reflectionKey && canStillSubmit ? readLocalBackup(reflectionKey) : null
+    return backup?.known?.includes(serverReflection)
+      ? { content: backup.text, isPublic: backup.isPublic === true }
+      : { content: serverReflection, isPublic: Boolean(data.reflection?.is_public) }
+  })
+  const reflectionContent = reflection.content
+  const reflectionIsPublic = reflection.isPublic
+  const updateReflection = (next: typeof reflection) => {
+    setReflection(next)
+    if (reflectionKey) {
+      writeLocalBackup(reflectionKey, {
+        text: next.content,
+        isPublic: next.isPublic,
+        known: [serverReflection],
+      })
+    }
+  }
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState<boolean>(false)
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
   const [submitSuccessMsg, setSubmitSuccessMsg] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const [reviewScores, setReviewScores] = useState<Record<string, number> | null>(null)
-  const [reviewFeedback, setReviewFeedback] = useState<string | null>(null)
-  const [isPublicSubmission, setIsPublicSubmission] = useState<boolean>(false)
-  const [isApproved, setIsApproved] = useState<boolean>(false)
+  const [reviewScores, setReviewScores] = useState<Record<string, number> | null>(
+    submission?.review_scores || null
+  )
+  const [reviewFeedback, setReviewFeedback] = useState<string | null>(submission?.review_feedback || null)
+  const [isPublicSubmission, setIsPublicSubmission] = useState<boolean>(submission?.is_public === true)
   const [isEditingResubmission, setIsEditingResubmission] = useState<boolean>(false)
   // XP the server actually awarded for this submission (from the submit response). Null when
   // the page was loaded after an earlier submission, so no figure is invented.
   const [awardedXp, setAwardedXp] = useState<number | null>(null)
   const [isInstructionsCollapsed, setIsInstructionsCollapsed] = useState<boolean>(false)
 
-  // Learner profile info for portfolio routing & privacy surface
-  const [userProfile, setUserProfile] = useState<{
-    username: string
-    isPortfolioPublic: boolean
-  } | null>(null)
-
-  // Initial fetched draft content
-  const [serverInitialContent, setServerInitialContent] = useState<string>('')
-
-  // Signed-in learner id from the capstone payload; scopes the local draft backup (CQ-08).
-  const [userId, setUserId] = useState<string | null>(null)
-
   // Phase 7 (7.1): progress toward eligibility, for the locked-state preview.
-  const [progress, setProgress] = useState<{
-    lessonsCompleted: number
-    totalLessons: number
-    requiredLessons: number
-  }>({ lessonsCompleted: 0, totalLessons: 10, requiredLessons: 8 })
-
-  // Fetch initial submission & reflection state on mount
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const res = await apiGet<{
-          userId?: string
-          status?: CapstoneStatus
-          submission?: {
-            content?: string
-            submitted_at?: string
-            review_scores?: Record<string, number> | null
-            review_feedback?: string | null
-            is_public?: boolean | null
-          }
-          reviewAction?: 'approve' | 'reject' | 'request_changes' | null
-          reflection?: { content?: string; is_public?: boolean }
-          userProfile?: { username: string; isPortfolioPublic: boolean } | null
-          lessonsCompleted?: number
-          totalLessons?: number
-          requiredLessons?: number
-        }>(`/api/capstones/${moduleSlug}`)
-        if (res.ok) {
-          const data = res.data
-          if (typeof data.userId === 'string' && data.userId) {
-            setUserId(data.userId)
-          }
-          if (data.submission) {
-            setServerInitialContent(data.submission.content || '')
-            setSubmissionStatus(data.status || 'unlocked')
-            setSubmittedAt(data.submission.submitted_at || null)
-            if (data.submission.review_scores) {
-              setReviewScores(data.submission.review_scores)
-            }
-            if (data.submission.review_feedback) {
-              setReviewFeedback(data.submission.review_feedback)
-            }
-            if (typeof data.submission.is_public === 'boolean') {
-              setIsPublicSubmission(data.submission.is_public)
-            }
-            setIsApproved(data.reviewAction === 'approve')
-          } else {
-            setServerInitialContent(capstoneDef?.starterTemplate || '')
-            setSubmissionStatus(data.status || 'locked')
-          }
-          if (data.reflection) {
-            setReflectionContent(data.reflection.content || '')
-            setReflectionIsPublic(Boolean(data.reflection.is_public))
-          }
-          if (data.userProfile) {
-            setUserProfile(data.userProfile)
-          }
-          setProgress({
-            lessonsCompleted: Number(data.lessonsCompleted ?? 0),
-            totalLessons: Number(data.totalLessons ?? 10),
-            requiredLessons: Number(data.requiredLessons ?? 8),
-          })
-        }
-      } catch (err) {
-        console.error('Error loading capstone data:', err)
-      }
-    }
-    if (capstoneDef) {
-      loadData()
-    }
-  }, [moduleSlug, capstoneDef])
+  const progress = {
+    lessonsCompleted: Number(data.lessonsCompleted ?? 0),
+    totalLessons: Number(data.totalLessons ?? 10),
+    requiredLessons: Number(data.requiredLessons ?? 8),
+  }
 
   const isLocked =
     (submissionStatus === 'submitted' || submissionStatus === 'reviewed') && !isEditingResubmission
@@ -155,13 +216,15 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
     content,
     setContent,
     status: autosaveStatus,
+    error: autosaveError,
     saveNow,
     clearLocalDraft,
   } = useCapstoneAutosave({
     moduleSlug,
     userId,
-    initialContent: serverInitialContent,
+    initialContent: isEditingResubmission ? (revisionContent ?? serverContent) : serverContent,
     isLocked,
+    revision: submissionStatus === 'reviewed',
   })
 
   // Calculate live validation for requirements
@@ -177,6 +240,7 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
         submission?: { submitted_at?: string; is_public?: boolean | null }
         xpEarned?: number
         message?: string
+        reflectionSaved?: boolean
         error?: string
       }>(`/api/capstones/${moduleSlug}/submit`, {
         content,
@@ -189,23 +253,26 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
         throw new Error(res.error.message || 'Submission failed.')
       }
 
-      const data = res.data
+      const result = res.data
 
       // The draft is now a submission; drop the local backup so it cannot resurface.
       clearLocalDraft()
+      if (reflectionKey && result.reflectionSaved !== false) removeLocalBackup(reflectionKey)
+      setServerContent(content)
+      setRevisionContent(null)
       setSubmissionStatus('submitted')
-      setSubmittedAt(data.submission?.submitted_at || new Date().toISOString())
-      setIsPublicSubmission(data.submission?.is_public === true)
+      setSubmittedAt(result.submission?.submitted_at || new Date().toISOString())
+      setIsPublicSubmission(result.submission?.is_public === true)
       // The last review was about the version before this one.
       setReviewScores(null)
       setReviewFeedback(null)
       const xpEarned =
-        typeof data.xpEarned === 'number' && Number.isFinite(data.xpEarned) && data.xpEarned > 0
-          ? data.xpEarned
+        typeof result.xpEarned === 'number' && Number.isFinite(result.xpEarned) && result.xpEarned > 0
+          ? result.xpEarned
           : null
       setAwardedXp(xpEarned)
       setSubmitSuccessMsg(
-        data.message ||
+        result.message ||
           (xpEarned !== null
             ? `Capstone submitted successfully! ${xpEarned} XP awarded.`
             : 'Capstone submitted successfully!')
@@ -224,22 +291,11 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to submit capstone.'
       setSubmitError(msg)
+      // Close the dialog so the reason is visible.
+      setIsSubmitModalOpen(false)
     } finally {
       setIsSubmitting(false)
     }
-  }
-
-  if (!capstoneDef) {
-    return (
-      <div className="container mx-auto px-4 py-16 text-center space-y-4">
-        <AlertCircle className="w-10 h-10 text-destructive mx-auto" />
-        <h1 className="text-xl font-bold font-serif">Module Capstone Not Found</h1>
-        <p className="text-xs text-muted-foreground">Invalid module slug specified.</p>
-        <Link href="/capstones" className="inline-flex items-center gap-2 text-xs font-bold text-primary">
-          <ArrowLeft className="w-4 h-4" /> Return to Capstones Overview
-        </Link>
-      </div>
-    )
   }
 
   if (submissionStatus === 'locked') {
@@ -406,6 +462,12 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
                   <span className="text-danger font-semibold">Saved Locally</span>
                 </>
               )}
+              {autosaveStatus === 'conflict' && (
+                <>
+                  <span className="w-2 h-2 rounded-full bg-red-500" />
+                  <span className="text-danger font-semibold">Not Saved</span>
+                </>
+              )}
             </div>
           )}
 
@@ -427,17 +489,33 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
         </div>
       </div>
 
-      {/* Submit Error Banner (replaces alert) */}
-      {submitError && (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-xs font-medium text-destructive flex items-center justify-between gap-3">
-          <span>{submitError}</span>
-          <button
-            type="button"
-            onClick={() => setSubmitError(null)}
-            className="text-xs underline hover:no-underline cursor-pointer"
-          >
-            Dismiss
-          </button>
+      {/* Submit Error Banner (replaces alert), also shown when the server refuses a save */}
+      {(submitError || (!isLocked && autosaveStatus === 'conflict')) && (
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-xs font-medium text-destructive flex items-center justify-between gap-3"
+        >
+          <span>{submitError || autosaveError}</span>
+          <div className="flex items-center gap-3 shrink-0">
+            {autosaveStatus === 'conflict' && (
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="text-xs underline hover:no-underline cursor-pointer"
+              >
+                Reload
+              </button>
+            )}
+            {submitError && (
+              <button
+                type="button"
+                onClick={() => setSubmitError(null)}
+                className="text-xs underline hover:no-underline cursor-pointer"
+              >
+                Dismiss
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -457,7 +535,7 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
                     : 'Your capstone was approved. It is private, so only you can see it.'}
               </p>
             </div>
-            {!isApproved && !isEditingResubmission && (
+            {canRevise && !isEditingResubmission && (
               <button
                 type="button"
                 onClick={() => setIsEditingResubmission(true)}
@@ -685,7 +763,12 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
               <Award className="w-4 h-4 text-primary" /> Deliverable Readiness
             </span>
             <span className={validation.isValid ? 'text-success font-bold' : 'text-muted-foreground'}>
-              {validation.wordCount} / {capstoneDef.minWordCount} words {validation.isValid ? '(Ready to Submit ✓)' : `(${Math.max(0, capstoneDef.minWordCount - validation.wordCount)} words remaining)`}
+              {validation.wordCount} / {capstoneDef.minWordCount} words{' '}
+              {validation.isValid
+                ? '(Ready to Submit ✓)'
+                : validation.wordCount < capstoneDef.minWordCount
+                  ? `(${capstoneDef.minWordCount - validation.wordCount} words remaining)`
+                  : `(${validation.missingRequirements[0]})`}
             </span>
           </div>
           <div className="w-full h-2 rounded-full bg-secondary overflow-hidden">
@@ -709,6 +792,8 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
         </div>
 
         <RichEditor
+          // It opens in preview when mounted locked; remount so unlocking gives the writing view.
+          key={String(isLocked)}
           value={content}
           onChange={setContent}
           isLocked={isLocked}
@@ -720,8 +805,8 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
       <CapstoneReflection
         content={reflectionContent}
         isPublic={reflectionIsPublic}
-        onChangeContent={setReflectionContent}
-        onChangeIsPublic={setReflectionIsPublic}
+        onChangeContent={(value) => updateReflection({ ...reflection, content: value })}
+        onChangeIsPublic={(value) => updateReflection({ ...reflection, isPublic: value })}
         isLocked={isLocked}
       />
 

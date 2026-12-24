@@ -236,7 +236,8 @@ export async function loadCapstoneSubmission(
 }
 
 /**
- * Saves or updates a draft capstone submission.
+ * Saves or updates a draft capstone submission. On a capstone sent back for changes the text goes
+ * to `revision_content`, so the reviewed version stays as it is until the learner resubmits.
  */
 export async function saveDraftAction(
   supabase: SupabaseClient<Database>,
@@ -245,13 +246,15 @@ export async function saveDraftAction(
   content: string
 ): Promise<{ success: boolean; submission: CapstoneSubmissionRow }> {
   // Check for existing draft or submission
-  const { data: existingList } = await supabase
+  const { data: existingList, error: readError } = await supabase
     .from('capstone_submissions')
     .select('*')
     .eq('user_id', userId)
     .eq('module_slug', moduleSlug)
     .order('submitted_at', { ascending: false })
     .limit(1)
+  // An unread row is not a missing row: carrying on would add a second one.
+  if (readError) throw readError
 
   const existing = existingList && existingList.length > 0 ? existingList[0] : null
 
@@ -276,12 +279,35 @@ export async function saveDraftAction(
     }
   }
 
+  if (existing?.status === 'submitted') {
+    throw new PublicError(
+      'This capstone was already submitted, probably in another tab. This text was not saved to your account. Copy anything you want to keep, then reload.',
+      { status: 409, code: 'INVALID_STATE' }
+    )
+  }
+
+  if (existing?.status === 'reviewed') {
+    const lastAction = getLatestReviewAction(existing)
+    if (lastAction !== 'request_changes' && lastAction !== 'reject') {
+      throw new PublicError(
+        `This capstone ${lastAction === 'approve' ? 'was approved' : 'was already reviewed'} and can no longer be edited. This text was not saved to your account. Copy anything you want to keep, then reload.`,
+        { status: 409, code: 'INVALID_STATE' }
+      )
+    }
+    const { data: revised, error: revisionError } = await supabase
+      .from('capstone_submissions')
+      .update({ revision_content: content })
+      .eq('id', existing.id)
+      .select()
+      .single()
+
+    if (revisionError) throw revisionError
+    return { success: true, submission: revised! }
+  }
+
   // Validate state transition
   const transition = validateCapstoneTransition(existing?.status, 'draft', 'learner')
   if (!transition.allowed) {
-    if (existing) {
-      return { success: true, submission: existing }
-    }
     throw new PublicError(transition.reason || 'Cannot modify capstone in current state.', { status: 409, code: 'INVALID_STATE' })
   }
 
@@ -340,20 +366,30 @@ export async function submitCapstoneAction(
   submission: CapstoneSubmissionRow
   xpEarned: number
   message?: string
+  reflectionSaved?: boolean
 }> {
   // 1. Fetch existing row to preserve or update
-  const { data: existingList } = await supabase
+  const { data: existingList, error: readError } = await supabase
     .from('capstone_submissions')
     .select('*')
     .eq('user_id', userId)
     .eq('module_slug', moduleSlug)
     .order('submitted_at', { ascending: false })
     .limit(1)
+  // An unread row is not a missing row: carrying on would add a second one.
+  if (readError) throw readError
 
   const existing = existingList && existingList.length > 0 ? existingList[0] : null
 
-  // 2. Idempotent duplicate submission protection
+  // 2. Idempotent duplicate submission protection. Only the same text is a repeat: different text
+  // (a second tab) was not submitted, and saying otherwise would lose it.
   if (existing && existing.status === 'submitted') {
+    if (existing.content !== content) {
+      throw new PublicError(
+        'This capstone was already submitted, probably from another tab, with different text. This text was not submitted. It is still on this screen: copy it before you reload.',
+        { status: 409, code: 'INVALID_STATE' }
+      )
+    }
     return {
       success: true,
       submission: existing,
@@ -491,6 +527,7 @@ export async function submitCapstoneAction(
     }
 
     if (isResubmission) {
+      updatePayload.revision_content = null
       const history: Json[] = Array.isArray(existing.review_history) ? [...existing.review_history] : []
       const alreadyInHistory = history.some(
         (h) => (h as Record<string, unknown>)?.reviewed_at === existing.reviewed_at
@@ -543,33 +580,37 @@ export async function submitCapstoneAction(
     result = inserted!
   }
 
-  // 5. Save associated reflection if provided
+  // 5. Save associated reflection if provided. A failure does not undo the submission, but the
+  // learner is told: the row is submitted, so they cannot send the reflection again.
+  let reflectionSaved = true
   if (reflectionContent && reflectionContent.trim().length > 0) {
     const reflectionKey = `capstone-${moduleSlug}`
-    const { data: existingRef } = await supabase
+    const { data: existingRef, error: refReadError } = await supabase
       .from('reflections')
       .select('id')
       .eq('user_id', userId)
       .eq('lesson_id', reflectionKey)
       .limit(1)
 
-    if (existingRef && existingRef.length > 0) {
-      await supabase
-        .from('reflections')
-        .update({
-          content: reflectionContent,
-          is_public: reflectionIsPublic,
-        })
-        .eq('id', existingRef[0].id)
-    } else {
-      await supabase
-        .from('reflections')
-        .insert({
-          user_id: userId,
-          lesson_id: reflectionKey,
-          content: reflectionContent,
-          is_public: reflectionIsPublic,
-        })
+    let refError = refReadError
+    if (!refError) {
+      const write =
+        existingRef && existingRef.length > 0
+          ? await supabase
+              .from('reflections')
+              .update({ content: reflectionContent, is_public: reflectionIsPublic })
+              .eq('id', existingRef[0].id)
+          : await supabase.from('reflections').insert({
+              user_id: userId,
+              lesson_id: reflectionKey,
+              content: reflectionContent,
+              is_public: reflectionIsPublic,
+            })
+      refError = write.error
+    }
+    if (refError) {
+      reflectionSaved = false
+      console.error(`[capstones-db] Failed to save capstone reflection for ${moduleSlug}:`, refError)
     }
   }
 
@@ -621,6 +662,9 @@ export async function submitCapstoneAction(
     success: true,
     submission: result,
     xpEarned,
-    message: alreadyAwarded ? 'Capstone submitted (XP previously awarded).' : `Capstone submitted! ${xpEarned} XP awarded.`,
+    message:
+      (alreadyAwarded ? 'Capstone submitted (XP previously awarded).' : `Capstone submitted! ${xpEarned} XP awarded.`) +
+      (reflectionSaved ? '' : ' Your reflection was not saved. Copy it from the box below if you want to keep it.'),
+    reflectionSaved,
   }
 }
