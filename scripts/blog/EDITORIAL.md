@@ -25,7 +25,7 @@ Rewording what other sites say is not enough. If you have nothing to add, say so
 ## Shape
 - `title`: 90 characters at most. `seoTitle`: 60 at most, aim for 55. `description`: 100 to 160, aim for 140. Count them.
 - `answer`: 40 to 60 words that fully answer the title on their own. Search engines and AI assistants quote this.
-- `body`: Markdown, 1,000 to 2,200 words. Start with a `##` heading or a short paragraph, never a `#` heading. Do not repeat the answer.
+- `body`: Markdown, 1,000 to 2,200 words. Aim for 1,500. Start with a `##` heading or a short paragraph, never a `#` heading. Do not repeat the answer.
 - Use question headings where a reader would ask the question. At least 3 `##` headings.
 - At least one table. Short paragraphs, two to four sentences.
 - At least 3 links to Prodily pages where they help: `/lessons/lesson-001` to `/lessons/lesson-090`, `/frameworks/<slug>`, `/glossary/<slug>`, `/blog/<slug>`, `/curriculum`.

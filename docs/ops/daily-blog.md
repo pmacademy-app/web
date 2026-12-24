@@ -18,8 +18,10 @@ GitHub can start scheduled runs late or drop one, which is why the post is writt
 
 1. **Researcher** searches the web and writes a brief with a link for every fact.
 2. **Writer** writes the post from the brief, the matching lesson, `EDITORIAL.md` and the format for its category in `FORMATS.md`. To change how posts read, edit those two files.
-3. **Checks**: `rules.mjs` (length, links, banned wording, copied text), then a **fact-checker** that did not write the post reopens every source, redoes the maths and scores the post out of 100.
-4. **Rewrite** from the reviewer's notes, then check again. A post that scores 90 with no blocking problem (an unsupported claim, a wrong sum, copied text) is published at once. Otherwise, after four reviews, the best version with 80 or more and no blocking problem is published. If there is none, the topic is marked `"skipped": true` and the next one is tried.
+3. **Checks**: `rules.mjs` (length, links, banned wording, copied text), then a **fact-checker** that did not write the post opens up to five of its sources, redoes the maths and scores the post out of 100.
+4. **Rewrite** from the reviewer's notes, then check again. The first version that scores 80 or more with no blocking problem (an unsupported claim, a wrong sum, copied text) is published. After three reviews without one, the topic is marked `"skipped": true`. Any try that cost money is also marked with its date (`tried`), and the later runs of that day do not pay for another. Reviews after the first check only the changes and open no pages.
+
+**Cost:** the owner's limit is 3 dollars a post. A run starts no new request once it has spent 2.50 (`STOP_AT`), and prints its cost on its summary page. The limits on searches, pages and reviews are at the top of `generate.mjs`. To keep a day free of posts and API cost, add its date to `DAYS_OFF` in `generate.mjs`.
 
 The score, the order in which sources are trusted, the style checks and the post formats are adapted from [claude-blog](https://github.com/AgriciDaniel/claude-blog) (MIT, commit `c513e54`). The plugin itself is not installed: it needs Claude Code, Python packages and a page renderer, and makes HTML and PDF files this site does not use.
 
