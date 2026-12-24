@@ -23,6 +23,7 @@ Rewording what other sites say is not enough. If you have nothing to add, say so
 - About Prodily, say only this: it is a free product management course with 90 lessons in 9 modules, quizzes, flashcards, frameworks, a glossary, capstones and a public portfolio page. When a post compares courses, state plainly that Prodily is ours.
 
 ## Shape
+- `title`: 90 characters at most. `seoTitle`: 60 at most, aim for 55. `description`: 100 to 160, aim for 140. Count them.
 - `answer`: 40 to 60 words that fully answer the title on their own. Search engines and AI assistants quote this.
 - `body`: Markdown, 1,000 to 2,200 words. Start with a `##` heading or a short paragraph, never a `#` heading. Do not repeat the answer.
 - Use question headings where a reader would ask the question. At least 3 `##` headings.

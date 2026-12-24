@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs'
 import { describe, expect, it } from 'vitest'
 import robots from '../../app/robots'
 import sitemap from '../../app/sitemap'
@@ -8,7 +9,7 @@ import { fetchBlogPosts, formatPostDate, publishedPosts, relatedPosts, type Blog
 import { pathOwner } from '../hosts'
 import { getBlogPostingSchema } from '../schema'
 // The daily job's own checker, so CI and the job can never disagree.
-import { checkAll, checkPost, overlap } from '../../../../scripts/blog/rules.mjs'
+import { CATEGORIES, checkAll, checkPost, overlap } from '../../../../scripts/blog/rules.mjs'
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl).replace(/\/$/, '')
 
@@ -17,6 +18,11 @@ const post = (slug: string, publishAt: string, category = 'Guides') => ({ slug, 
 describe('blog content', () => {
   it('every post in content/blog passes the publishing rules', () => {
     expect(checkAll()).toEqual([])
+  })
+
+  it('has a writing format for every category', () => {
+    const formats = readFileSync('../../scripts/blog/FORMATS.md', 'utf8')
+    for (const name of ['Every post', ...CATEGORIES]) expect(formats).toMatch(new RegExp(`^## ${name}\\r?$`, 'm'))
   })
 
   it('the rules reject a bad post', async () => {
@@ -82,6 +88,7 @@ describe('blog discovery', () => {
     const schema = getBlogPostingSchema(first)
     expect(schema.headline).toBe(first.title)
     expect(schema.datePublished).toBe(first.publishAt)
+    expect(schema.author.name).toBe('Aditya Gangwani')
     expect(schema.citation).toHaveLength(first.sources.length)
   })
 })

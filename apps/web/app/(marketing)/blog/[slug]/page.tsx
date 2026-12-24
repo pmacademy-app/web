@@ -48,6 +48,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: post.seoTitle,
     description: post.description,
+    authors: [{ name: 'Aditya Gangwani', url: 'https://adityagangwani.me' }],
     alternates: { canonical: url },
     openGraph: {
       title: post.title,
@@ -106,7 +107,16 @@ export default async function BlogPostPage({ params }: PageProps) {
         <p className="text-body-sm font-semibold text-primary">{post.category}</p>
         <h1 className="text-4xl font-semibold leading-[1.12] tracking-[-0.03em] text-foreground sm:text-5xl">{post.title}</h1>
         <p className="text-body-sm text-ink-muted">
-          By {BRAND.fullName} · <time dateTime={post.publishAt}>{formatPostDate(post.publishAt)}</time>
+          By{' '}
+          <a
+            href="https://adityagangwani.me"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+          >
+            Aditya Gangwani
+          </a>
+          , founder of {BRAND.fullName} · <time dateTime={post.publishAt}>{formatPostDate(post.publishAt)}</time>
           {post.updatedAt && (
             <>
               {' '}· Updated <time dateTime={post.updatedAt}>{formatPostDate(post.updatedAt)}</time>

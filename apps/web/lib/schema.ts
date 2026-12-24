@@ -397,7 +397,12 @@ export function getBlogPostingSchema(post: BlogPost) {
     image: `${siteUrl}${BRAND.assets.ogImage}`,
     datePublished: post.publishAt,
     dateModified: post.updatedAt ?? post.publishAt,
-    author: organization,
+    author: {
+      '@type': 'Person',
+      '@id': `${siteUrl}/#person-aditya`,
+      name: 'Aditya Gangwani',
+      url: 'https://adityagangwani.me',
+    },
     publisher: organization,
     citation: post.sources.map((s) => ({ '@type': 'CreativeWork', name: s.title, url: s.url })),
   }

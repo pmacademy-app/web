@@ -17,11 +17,11 @@ GitHub can start scheduled runs late or drop one, which is why the post is writt
 `scripts/blog/generate.mjs` takes the next unused topic from `scripts/blog/topics.json`, then:
 
 1. **Researcher** searches the web and writes a brief with a link for every fact.
-2. **Writer** writes the post from the brief, the matching lesson and `EDITORIAL.md`.
-3. **Checks**: `rules.mjs` (length, links, banned wording, copied text), then a **fact-checker** that did not write the post reopens every source, redoes the maths and scores the post out of 100. It needs 90 or more and no blocking problem, such as an unsupported claim.
-4. **Rewrite** if anything failed, then check again. After four failed rounds the topic is marked `"skipped": true` and the next one is tried.
+2. **Writer** writes the post from the brief, the matching lesson, `EDITORIAL.md` and the format for its category in `FORMATS.md`. To change how posts read, edit those two files.
+3. **Checks**: `rules.mjs` (length, links, banned wording, copied text), then a **fact-checker** that did not write the post reopens every source, redoes the maths and scores the post out of 100.
+4. **Rewrite** from the reviewer's notes, then check again. A post that scores 90 with no blocking problem (an unsupported claim, a wrong sum, copied text) is published at once. Otherwise, after four reviews, the best version with 80 or more and no blocking problem is published. If there is none, the topic is marked `"skipped": true` and the next one is tried.
 
-The score, the order in which sources are trusted and the style checks are adapted from [claude-blog](https://github.com/AgriciDaniel/claude-blog) (MIT, commit `c513e54`). The plugin itself is not installed: it needs Claude Code, Python packages and a page renderer, and makes HTML and PDF files this site does not use.
+The score, the order in which sources are trusted, the style checks and the post formats are adapted from [claude-blog](https://github.com/AgriciDaniel/claude-blog) (MIT, commit `c513e54`). The plugin itself is not installed: it needs Claude Code, Python packages and a page renderer, and makes HTML and PDF files this site does not use.
 
 The agents can only search and read web pages. They have no shell, no repository access and no secrets.
 

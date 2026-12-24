@@ -3,10 +3,11 @@
 //
 //   researcher (web) -> writer -> rules.mjs + fact-checker (web, fresh eyes) -> rewrite -> check again
 //
-// Nothing is saved unless the rules pass and the fact-checker passes it with 90 or more out
-// of 100. The agents can only search and read web pages: no shell, no repository access, no keys.
+// Nothing is saved unless the rules pass and the fact-checker finds nothing that blocks it. It
+// aims for 90 out of 100 and settles for the best version at 80 or more. The agents can only
+// search and read web pages: no shell, no repository access, no keys.
 //
-// The scoring gate, source order and style checks are adapted from claude-blog, MIT licence,
+// The scoring gate, source order, style checks and post formats are adapted from claude-blog, MIT licence,
 // Copyright (c) 2025-2026 AgriciDaniel, https://github.com/AgriciDaniel/claude-blog
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -14,8 +15,10 @@ import Anthropic from '@anthropic-ai/sdk'
 import { CATEGORIES, POSTS_DIR, ROOT, checkPost, knownPaths, readPosts } from './rules.mjs'
 
 const MODEL = 'claude-sonnet-5-6'
-const MAX_ROUNDS = 4
-const PASS_SCORE = 90
+const MAX_REVIEWS = 4
+const MAX_DRAFTS = 8 // reviewed or not: drafts that fail rules.mjs are fixed without a review
+const GOAL_SCORE = 90
+const MIN_SCORE = 80
 const TOPICS_PER_RUN = 2
 const TOPICS_FILE = path.join(ROOT, 'scripts', 'blog', 'topics.json')
 
@@ -25,6 +28,9 @@ if (!/^20\d\d-\d\d-\d\d$/.test(today)) throw new Error(`POST_DATE must look like
 
 const client = new Anthropic({ maxRetries: 4 })
 const editorial = readFileSync(path.join(ROOT, 'scripts', 'blog', 'EDITORIAL.md'), 'utf8')
+const formats = Object.fromEntries(
+  readFileSync(path.join(ROOT, 'scripts', 'blog', 'FORMATS.md'), 'utf8').split(/^## /m).slice(1).map((s) => [s.split(/\r?\n/, 1)[0].trim(), s])
+)
 const usage = { input: 0, cacheWrite: 0, cacheRead: 0, output: 0, searches: 0 }
 
 const WEB_TOOLS = [
@@ -79,6 +85,7 @@ async function ask({ system, prompt, tools, schema, effort }) {
 }
 
 const describe = (topic) => `Title idea: ${topic.title}\nCategory: ${topic.category}\nWhat this post must add: ${topic.angle}`
+const format = (topic) => `<format>\n## ${formats['Every post']}\n## ${formats[topic.category]}\n</format>`
 
 const research = (topic) => ask({
   effort: 'medium',
@@ -86,9 +93,9 @@ const research = (topic) => ask({
   system: 'You are the researcher for a product management blog. You find what is true and what is missing, and hand a writer everything they need.',
   prompt: `Today is ${today}.\n\n<topic>\n${describe(topic)}\n</topic>
 
-Search for what a reader would type to find this, and for the questions people ask about it on forums. Open the best three to five pages and the original source behind each important fact.
+Search the way real people phrase this, not only with the title: what a reader would type, and the questions and complaints they post on forums. Open the best three to five pages and the original source behind each important fact.
 
-Trust sources in this order: the organisation the fact is about, official and academic pages; then original studies that show their method; then established news sites. Do not use content farms, affiliate pages or lists without sources. Several pages repeating one study are one source: cite the study.
+Trust sources in this order: the organisation the fact is about, official and academic pages; then original studies that show their method; then established news sites. Do not use content farms, affiliate pages or lists without sources. Several pages repeating one study are one source: cite the study. Confirm any fact the post will depend on with a second, independent source, or mark it as resting on one. Look for a credible view that disagrees.
 
 Write a research brief with:
 1. What the reader really wants to know, and the follow-up questions people ask.
@@ -110,16 +117,22 @@ const write = (topic, brief, lesson, posts) => ask({
   system: 'You are the writer for a product management blog. You write the most useful page on the web for one question.',
   prompt: `Today is ${today}. Write the post.\n\n<topic>\n${describe(topic)}\n</topic>\n\n<research_brief>\n${brief}\n</research_brief>
 
-<matching_lesson path="/lessons/${topic.lesson}">\n${lesson}\n</matching_lesson>\n\n${siteMap(posts)}
+<matching_lesson path="/lessons/${topic.lesson}">\n${lesson}\n</matching_lesson>\n\n${format(topic)}
 
-Agree with the lesson, link to it, and do not copy its sentences. Do not repeat what our other posts already cover: link to them. Use only outside facts from the brief, linked to the URL given there. Work out every number in an example before you write it.`,
+${siteMap(posts)}
+
+Follow the format where it fits the topic; what this post must add comes first. Agree with the lesson, link to it, and do not copy its sentences. Do not repeat what our other posts already cover: link to them. Use only outside facts from the brief, linked to the URL given there. Work out every number in an example before you write it.
+
+Before you return the post, compare each conclusion with the fact behind it, redo every sum, and cut any sentence that would not be missed.`,
 })
 
-const review = (topic, post) => ask({
+const review = (topic, post, lastReport) => ask({
   effort: 'medium',
   tools: WEB_TOOLS,
   system: 'You are the fact-checker and editor for a product management blog. You did not write this post and you are hard to please. Your job is to stop wrong, unsupported or pointless posts from being published.',
   prompt: `Today is ${today}.\n\n<topic>\n${describe(topic)}\n</topic>\n\n<post>\n${JSON.stringify(post, null, 2)}\n</post>
+
+${format(topic)}${lastReport ? `\n\n<your_last_report>\n${lastReport}\n</your_last_report>\nThis is the rewrite. Say whether each problem you raised is fixed. Raise a new one only if it is an error or would really hurt a reader, not as a matter of taste.` : ''}
 
 Open every page in "sources". Then check:
 1. Each claim about the outside world is supported by the page it links to, is current, and is no broader or more certain than that page.
@@ -127,7 +140,9 @@ Open every page in "sources". Then check:
 3. The answer box fully answers the title in 40 to 60 words.
 4. The post really delivers what it must add, in full. Generic advice fails.
 5. Nothing is invented: no fake statistics, quotes, experience or user counts. Nothing is copied from a source.
-6. It follows the editorial rules and reads like a careful person wrote it.
+6. Each section keeps the promise of its heading in its first sentence and makes sense on its own. Terms are explained once and used consistently. A newcomer could follow it.
+7. Nothing is padding: no slow introduction, repeated point or conclusion that restates the post.
+8. It follows the format where that fits the topic, follows the editorial rules, and reads like a careful person wrote it.
 
 List each problem with the exact text and the correction, most serious first.
 
@@ -137,12 +152,12 @@ Then score the post out of 100. Be strict: a 75 that deserves a 75 is more usefu
 - Search fit, 20: title, description and headings match what is on the page and what people search for; helpful links to our pages.
 - AI answers, 20: the answer box and key sections make sense when quoted alone; terms are consistent; tables and lists where they help.
 
-Any one of these blocks the post whatever its score: an invented fact, quote or experience; a claim its source does not support; a wrong calculation; an answer box that does not answer the title; copied text.
+The score measures quality. Separately, any one of these blocks the post whatever its score: an invented fact, quote or experience; a claim its source does not support; a wrong calculation; an answer box that does not answer the title; copied text.
 
 End with exactly these two lines and nothing after them:
 SCORE: the total as a number
-VERDICT: PASS if the score is ${PASS_SCORE} or more and nothing blocks it,
-VERDICT: FIX if a rewrite can solve the problems, or
+VERDICT: PASS if nothing on the blocking list is present, even if you listed improvements,
+VERDICT: FIX if something on the blocking list is present and a rewrite can solve it, or
 VERDICT: REJECT if the topic cannot be written truthfully.`,
 })
 
@@ -173,21 +188,29 @@ async function makePost(topic, posts) {
   const brief = await research(topic)
   const finish = (draft) => ({ slug: topic.slug, ...draft, publishAt: `${today}T12:00:00+05:30`, lesson: topic.lesson })
   let post = finish(await write(topic, brief, lesson, posts))
-  for (let round = 1; ; round++) {
-    let problems = [...checkPost(post, posts, paths), ...(await deadSources(post))].join('\n')
-    if (!problems) {
-      const report = await review(topic, post)
-      const [, score, verdict] = report.replaceAll('*', '').match(/SCORE:\s*(\d{1,3})(?:\s*\/\s*100)?\s+VERDICT:\s*(PASS|FIX|REJECT)\W*$/) ?? []
-      console.log(`round ${round}: ${verdict ? `${verdict}, ${score}/100` : 'no verdict'}`)
-      if (verdict === 'PASS' && Number(score) >= PASS_SCORE) return post
-      if (verdict === 'REJECT') throw new TopicRejected(`fact-checker rejected it:\n${report}`)
-      problems = report
+  let best
+  let lastReport
+  let reviews = 0
+  let problems
+  for (let draft = 1; ; draft++) {
+    problems = [...checkPost(post, posts, paths), ...(await deadSources(post))].join('\n')
+    if (problems) {
+      console.log(`draft ${draft}: failed the rules\n${problems}`)
     } else {
-      console.log(`round ${round}: failed the rules\n${problems}`)
+      problems = lastReport = await review(topic, post, lastReport)
+      reviews++
+      const [, score, verdict] = lastReport.replaceAll('*', '').match(/SCORE:\s*(\d{1,3})(?:\s*\/\s*100)?\s+VERDICT:\s*(PASS|FIX|REJECT)\W*$/) ?? []
+      console.log(`draft ${draft}: ${verdict ? `${verdict}, ${score}/100` : 'no verdict'}`)
+      if (verdict === 'REJECT') throw new TopicRejected(`fact-checker rejected it:\n${lastReport}`)
+      if (verdict === 'PASS' && Number(score) >= MIN_SCORE && Number(score) > (best?.score ?? 0)) best = { post, score: Number(score) }
+      if (best?.score >= GOAL_SCORE) break
     }
-    if (round === MAX_ROUNDS) throw new TopicRejected(`still failing after ${MAX_ROUNDS} rounds:\n${problems}`)
+    if (reviews === MAX_REVIEWS || draft === MAX_DRAFTS) break
     post = finish(await rewrite(post, problems, brief))
   }
+  if (!best) throw new TopicRejected(`no version was good enough after ${reviews} reviews:\n${problems}`)
+  report(`Reviewer's score: ${best.score}/100 after ${reviews} reviews.`)
+  return best.post
 }
 
 function report(line) {
