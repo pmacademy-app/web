@@ -113,8 +113,30 @@ export function resolveBriefVersion(
   if (!row) return CURRENT_CAPSTONE_VERSION
   const version = row.brief_version ?? 1
   if (version === CURRENT_CAPSTONE_VERSION || row.status !== 'draft') return version
-  const template = getCapstoneDefinition(moduleSlug, version)?.starterTemplate
-  return calculateCapstoneWordCount(row.content, template).wordCount === 0 ? CURRENT_CAPSTONE_VERSION : version
+  // Compared line by line, not by words: the word count skips code blocks, and work can sit in one.
+  const template = getCapstoneDefinition(moduleSlug, version)?.starterTemplate ?? ''
+  const given = new Set(template.split('\n').map(plainLine))
+  const untouched = row.content.split('\n').every((line) => !plainLine(line) || given.has(plainLine(line)))
+  return untouched ? CURRENT_CAPSTONE_VERSION : version
+}
+
+/**
+ * The edition to store with `text`. A row that has its own edition keeps it. Otherwise the
+ * headings decide: a tab opened before the new briefs came out still sends the old template.
+ */
+export function briefVersionForText(
+  moduleSlug: string,
+  row: Parameters<typeof resolveBriefVersion>[1],
+  text: string
+): number {
+  const version = resolveBriefVersion(moduleSlug, row)
+  if (row && version === (row.brief_version ?? 1)) return version
+  const written = new Set(text.split('\n').map(plainLine))
+  const headingsFrom = (edition: number) =>
+    (getCapstoneDefinition(moduleSlug, edition)?.starterTemplate ?? '')
+      .split('\n')
+      .filter((line) => line.startsWith('#') && written.has(plainLine(line))).length
+  return headingsFrom(1) > headingsFrom(CURRENT_CAPSTONE_VERSION) ? 1 : CURRENT_CAPSTONE_VERSION
 }
 
 /**

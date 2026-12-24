@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { CAPSTONE_DEFINITIONS, CURRENT_CAPSTONE_VERSION, getCapstoneDefinition } from '@/config/capstones'
 import { CAPSTONE_DEFINITIONS_V1 } from '@/config/capstones-v1'
+import { CAPSTONE_BRIEFS_V2 } from '@/config/capstones-v2'
 import {
+  briefVersionForText,
   calculateCapstoneWordCount,
   leftoverGuidance,
   resolveBriefVersion,
@@ -77,6 +79,23 @@ describe('editions', () => {
     expect(getCapstoneDefinition('strategy', 1)?.title).toContain('PRD')
     expect(getCapstoneDefinition('strategy')?.title).toBe('Product Strategy Memo')
     expect(getCapstoneDefinition('strategy', 99)?.title).toBe('Product Strategy Memo')
+  })
+
+  it('keeps an old draft whose only work is inside a code block', () => {
+    const { starterTemplate } = getCapstoneDefinition('discovery', 1)!
+    expect(starterTemplate).toContain('```')
+    const content = starterTemplate.replace('```', '```\nOwners forget to share the link')
+    expect(resolveBriefVersion('discovery', { status: 'draft', brief_version: 1, content })).toBe(1)
+  })
+
+  it.each(Object.keys(CAPSTONE_BRIEFS_V2))('knows which edition of %s a text was typed on', (slug) => {
+    const typed = (edition: number) => `${getCapstoneDefinition(slug, edition)!.starterTemplate}\nMy own words`
+    const untouched = { status: 'draft', brief_version: 1, content: getCapstoneDefinition(slug, 1)!.starterTemplate }
+    for (const row of [null, untouched]) {
+      expect(briefVersionForText(slug, row, typed(1))).toBe(1)
+      expect(briefVersionForText(slug, row, typed(2))).toBe(2)
+    }
+    expect(briefVersionForText(slug, { ...untouched, content: typed(1) }, 'All rewritten')).toBe(1)
   })
 
   it('moves only an untouched draft to the new edition', () => {

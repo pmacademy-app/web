@@ -17,6 +17,7 @@ import {
 import {
   deriveCapstoneStatus,
   getLatestReviewAction,
+  briefVersionForText,
   resolveBriefVersion,
   validateCapstoneSubmission,
   validateCapstoneTransition,
@@ -329,7 +330,7 @@ export async function saveDraftAction(
         content,
         status: 'draft',
         submitted_at: now,
-        brief_version: resolveBriefVersion(moduleSlug, existing),
+        brief_version: briefVersionForText(moduleSlug, existing, content),
       })
       .eq('id', existing.id)
       .select()
@@ -343,7 +344,7 @@ export async function saveDraftAction(
       .insert({
         user_id: userId,
         module_slug: moduleSlug,
-        brief_version: CURRENT_CAPSTONE_VERSION,
+        brief_version: briefVersionForText(moduleSlug, null, content),
         content,
         status: 'draft',
         is_public: false,
@@ -507,7 +508,7 @@ export async function submitCapstoneAction(
   }
 
   // 5. Validate submission content
-  const briefVersion = resolveBriefVersion(moduleSlug, existing)
+  const briefVersion = briefVersionForText(moduleSlug, existing, content)
   const validation = validateCapstoneSubmission(moduleSlug, content, briefVersion)
   if (!validation.isValid) {
     throw new PublicError(validation.reason || 'Submission requirements not met.', { status: 400, code: 'VALIDATION' })
@@ -580,7 +581,7 @@ export async function submitCapstoneAction(
       .insert({
         user_id: userId,
         module_slug: moduleSlug,
-        brief_version: CURRENT_CAPSTONE_VERSION,
+        brief_version: briefVersion,
         content,
         status: 'submitted',
         is_public: effectiveIsPublic,

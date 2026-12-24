@@ -228,6 +228,7 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
     initialContent: isEditingResubmission ? (revisionContent ?? serverContent) : serverContent,
     isLocked,
     revision: submissionStatus === 'reviewed',
+    edition: data.briefVersion,
   })
 
   // Calculate live validation for requirements
@@ -776,6 +777,7 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
         moduleTitle={capstoneDef.moduleTitle}
         selfCheck={capstoneDef.selfCheck}
         replacesApproved={isApproved && isEditingResubmission}
+        currentIsPublic={isApproved ? isPublicSubmission : undefined}
         userProfile={userProfile}
       />
     </div>

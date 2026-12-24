@@ -16,6 +16,8 @@ interface SubmitConfirmationModalProps {
   selfCheck?: string[]
   /** The learner is about to replace work that was already approved. */
   replacesApproved?: boolean
+  /** For work that was sent before: what the learner has now. A new version starts from that. */
+  currentIsPublic?: boolean
   userProfile?: {
     username?: string
     isPortfolioPublic?: boolean
@@ -31,9 +33,10 @@ export function SubmitConfirmationModal({
   moduleTitle,
   selfCheck,
   replacesApproved = false,
+  currentIsPublic,
   userProfile,
 }: SubmitConfirmationModalProps) {
-  const defaultIsPublic = userProfile?.isPortfolioPublic ?? true
+  const defaultIsPublic = (userProfile?.isPortfolioPublic ?? true) && (currentIsPublic ?? true)
   const [overrideIsPublic, setOverrideIsPublic] = useState<boolean | null>(null)
   const isPublic = overrideIsPublic !== null ? overrideIsPublic : defaultIsPublic
 

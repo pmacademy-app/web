@@ -18,6 +18,8 @@ interface UseCapstoneAutosaveOptions {
   isLocked?: boolean
   /** Editing a capstone sent back for changes: the revision has its own local backup. */
   revision?: boolean
+  /** Edition of the brief. Text typed on the first one is never overwritten by a newer one. */
+  edition?: number
   debounceMs?: number
 }
 
@@ -97,6 +99,7 @@ export function useCapstoneAutosave({
   initialContent,
   isLocked = false,
   revision = false,
+  edition = 1,
   debounceMs = 2500,
 }: UseCapstoneAutosaveOptions): UseCapstoneAutosaveReturn {
   // Local storage is read after mount (see the restore effect), never in the initializer,
@@ -108,7 +111,8 @@ export function useCapstoneAutosave({
   const [error, setError] = useState<string | null>(null)
   const [isDirty, setIsDirty] = useState<boolean>(false)
 
-  const draftKey = userId ? capstoneDraftStorageKey(userId, moduleSlug) : null
+  const baseKey = userId ? capstoneDraftStorageKey(userId, moduleSlug) : null
+  const draftKey = baseKey && edition > 1 ? `${baseKey}:v${edition}` : baseKey
   const storageKey = draftKey && revision ? `${draftKey}:revision` : draftKey
 
   const contentRef = useRef(content)
