@@ -543,13 +543,19 @@ export async function updatePortfolioSettings(
   userId: string,
   settings: PortfolioSettingsData
 ): Promise<{ success: boolean; settings: PortfolioSettingsData; previousUsername: string | null }> {
-  // 1. Validate username
-  const usernameCheck = validateUsername(settings.username)
-  if (!usernameCheck.isValid) {
+  const cleanUsername = settings.username.trim().toLowerCase()
+
+  // 1. Validate username. Someone who never claimed one can still save the rest, so nobody has
+  //    to claim a public link just to make their portfolio private. A saved one cannot be emptied.
+  let mayStayEmpty = false
+  if (!cleanUsername) {
+    const { data: current, error } = await supabase.from('users').select('username').eq('id', userId).single()
+    mayStayEmpty = !error && !current.username
+  }
+  const usernameCheck = validateUsername(cleanUsername)
+  if (!usernameCheck.isValid && !mayStayEmpty) {
     throw new PortfolioValidationError(usernameCheck.reason || 'Invalid username.')
   }
-
-  const cleanUsername = settings.username.trim().toLowerCase()
 
   // 2. Validate URLs. https-only on write (N-2); stored http:// values keep
   //    rendering, because the read-side guard is a separate function.
@@ -564,7 +570,7 @@ export async function updatePortfolioSettings(
   }
 
   // 3. Check for unique username collision
-  const { data: existingUsers } = await supabase
+  const { data: existingUsers } = !cleanUsername ? { data: null } : await supabase
     .from('users')
     .select('id')
     // Escaped: `_` is common in usernames and is a single-character wildcard in ILIKE.
@@ -583,7 +589,7 @@ export async function updatePortfolioSettings(
 
   // 4. Update user record
   const updatePayload: TablesUpdate<'users'> = {
-    username: cleanUsername,
+    username: cleanUsername || null,
     name: settings.name.trim() || null,
     bio: settings.bio.trim() || null,
     avatar_url: settings.avatarUrl.trim() || null,
@@ -644,7 +650,7 @@ export async function updatePortfolioSettings(
     throw new Error('Failed to update portfolio settings.')
   }
 
-  if (updatePayload.is_portfolio_public) {
+  if (updatePayload.is_portfolio_public && cleanUsername) {
     try {
       const { data: userRec } = await supabase
         .from('users')

@@ -84,6 +84,9 @@ function saveFailureMessage(err: unknown): { text: string; signIn: boolean } {
   if (status === 429) {
     return { text: 'Your result was not saved: you have reached the hourly limit for quiz saves. Wait a while, then press Save again.', signIn: false };
   }
+  if (status >= 400 && status < 500) {
+    return { text: 'Your result could not be saved. Reload the page and take the quiz again.', signIn: false };
+  }
   return { text: 'Your result was not saved. Check your connection, then press Save again.', signIn: false };
 }
 

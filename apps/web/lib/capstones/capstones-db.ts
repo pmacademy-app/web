@@ -349,6 +349,39 @@ export async function saveDraftAction(
   return { success: true, submission: result }
 }
 
+const REFLECTION_NOT_SAVED =
+  ' Your reflection was not saved. Copy it from the box below if you want to keep it.'
+
+/** Saves the note sent with a capstone. False when there was one and it could not be stored. */
+async function saveCapstoneReflection(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  moduleSlug: string,
+  content: string | undefined,
+  isPublic: boolean
+): Promise<boolean> {
+  if (!content?.trim()) return true
+
+  const lessonId = `capstone-${moduleSlug}`
+  const { data: stored, error: readError } = await supabase
+    .from('reflections')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('lesson_id', lessonId)
+    .limit(1)
+
+  let error = readError
+  if (!error) {
+    const write =
+      stored && stored.length > 0
+        ? await supabase.from('reflections').update({ content, is_public: isPublic }).eq('id', stored[0].id)
+        : await supabase.from('reflections').insert({ user_id: userId, lesson_id: lessonId, content, is_public: isPublic })
+    error = write.error
+  }
+  if (error) console.error(`[capstones-db] Failed to save capstone reflection for ${moduleSlug}:`, error)
+  return !error
+}
+
 /**
  * Submits a capstone, validates requirements, awards 150 XP (idempotently),
  * saves reflection, and locks submission.
@@ -390,11 +423,14 @@ export async function submitCapstoneAction(
         { status: 409, code: 'INVALID_STATE' }
       )
     }
+    // The first answer may have been lost, and the reflection edited since: save it here too.
+    const reflectionSaved = await saveCapstoneReflection(supabase, userId, moduleSlug, reflectionContent, reflectionIsPublic)
     return {
       success: true,
       submission: existing,
       xpEarned: 0,
-      message: 'Capstone already submitted.',
+      message: 'Capstone already submitted.' + (reflectionSaved ? '' : REFLECTION_NOT_SAVED),
+      reflectionSaved,
     }
   }
 
@@ -582,37 +618,7 @@ export async function submitCapstoneAction(
 
   // 5. Save associated reflection if provided. A failure does not undo the submission, but the
   // learner is told: the row is submitted, so they cannot send the reflection again.
-  let reflectionSaved = true
-  if (reflectionContent && reflectionContent.trim().length > 0) {
-    const reflectionKey = `capstone-${moduleSlug}`
-    const { data: existingRef, error: refReadError } = await supabase
-      .from('reflections')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('lesson_id', reflectionKey)
-      .limit(1)
-
-    let refError = refReadError
-    if (!refError) {
-      const write =
-        existingRef && existingRef.length > 0
-          ? await supabase
-              .from('reflections')
-              .update({ content: reflectionContent, is_public: reflectionIsPublic })
-              .eq('id', existingRef[0].id)
-          : await supabase.from('reflections').insert({
-              user_id: userId,
-              lesson_id: reflectionKey,
-              content: reflectionContent,
-              is_public: reflectionIsPublic,
-            })
-      refError = write.error
-    }
-    if (refError) {
-      reflectionSaved = false
-      console.error(`[capstones-db] Failed to save capstone reflection for ${moduleSlug}:`, refError)
-    }
-  }
+  const reflectionSaved = await saveCapstoneReflection(supabase, userId, moduleSlug, reflectionContent, reflectionIsPublic)
 
   // 6. Award capstone XP idempotently via xp_events ledger
   const alreadyAwarded = await hasXpEvent(supabase, userId, 'capstone', moduleSlug)
@@ -664,7 +670,7 @@ export async function submitCapstoneAction(
     xpEarned,
     message:
       (alreadyAwarded ? 'Capstone submitted (XP previously awarded).' : `Capstone submitted! ${xpEarned} XP awarded.`) +
-      (reflectionSaved ? '' : ' Your reflection was not saved. Copy it from the box below if you want to keep it.'),
+      (reflectionSaved ? '' : REFLECTION_NOT_SAVED),
     reflectionSaved,
   }
 }

@@ -227,6 +227,7 @@ describe('PROD-02 / AG-28: Lesson mastery threshold at 70 percent', () => {
 
     expect(result.isPassed).toBe(false)
     expect(result.isCompleted).toBe(true)
-    expect(lessonCompletedFromQuiz(result)).toBe(true)
+    // Stored as completed, but a failed quiz never opens the completion screen.
+    expect(lessonCompletedFromQuiz(result)).toBe(false)
   })
 })
