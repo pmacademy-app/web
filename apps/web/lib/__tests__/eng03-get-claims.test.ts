@@ -142,6 +142,7 @@ describe('ENG-04: Narrowed session proxy matcher', () => {
   it('excludes public marketing and documentation pages that require no session', () => {
     const excludedPages = [
       '/about',
+      '/blog',
       '/contact',
       '/faq',
       '/frameworks',

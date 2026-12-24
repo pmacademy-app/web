@@ -768,13 +768,13 @@ export const config = {
     /*
      * Match all paths except:
      * - API routes that carry their own independent authentication (see above)
-     * - Public marketing pages (about, contact, faq, frameworks, glossary, privacy, reviews, terms, waitlist)
+     * - Public marketing pages (about, blog, contact, faq, frameworks, glossary, privacy, reviews, terms, waitlist)
      * - The conditional public pages (root, curriculum, lessons, maintenance, verify, p),
      *   which the entries below match only when the proxy has work to do
      * - static files (css, js, images, robots, sitemap)
      * - favicon.ico
      */
-    '/((?!(?:_next/static|_next/image|content|brand|api/auth/callback|api/cron|api/internal|api/health|api/og|api/email/webhooks|api/email/unsubscribe|about|contact|faq|frameworks|glossary|privacy|reviews|terms|waitlist)(?:/|$)|(?:favicon\\.ico|robots\\.txt|sitemap\\.xml|maintenance|curriculum)$|verify/|p/|lessons/|$|[^/]*\\.[^/]*$).*)',
+    '/((?!(?:_next/static|_next/image|content|brand|api/auth/callback|api/cron|api/internal|api/health|api/og|api/email/webhooks|api/email/unsubscribe|about|blog|contact|faq|frameworks|glossary|privacy|reviews|terms|waitlist)(?:/|$)|(?:favicon\\.ico|robots\\.txt|sitemap\\.xml|maintenance|curriculum)$|verify/|p/|lessons/|$|[^/]*\\.[^/]*$).*)',
     // Every page on the dashboard address (lib/hosts.ts), so main-site pages there can
     // be sent back to prodily.app. The literal host must match APP_HOSTNAME.
     {

@@ -6,6 +6,11 @@ All notable changes to **Prodily** (`prodily-monorepo`) are documented in this f
 
 Not pushed yet. `6d3b91b`: the self-check blocks in the held `20261024000003_schedule_cron_jobs_pg_cron.sql` and `20261030000001_cron_heartbeat_deadman.sql` failed in the Supabase SQL editor with `42P01 relation "v_job" does not exist`, which rolled back the whole run. Each job is now checked with one `EXISTS` query on `cron.job` (name, schedule, command, active) and no record variable. Same checks, same failure behaviour.
 
+## [Blog and daily post job] (2026-12-24)
+
+- `/blog`, `/blog/[slug]` and an RSS feed, with `BlogPosting`, FAQ and breadcrumb data, in the sitemap, `robots.txt`, `llms.txt` and footer. Posts are JSON files in `content/blog`.
+- `daily-blog.yml` writes, checks and commits one post a day to `main` ([`ops/daily-blog.md`](ops/daily-blog.md)). `ci.yml` accepts a manual run with `deploy` that also deploys.
+
 ## [Dependencies and Dependabot] (2026-11-19 to 2026-11-20)
 
 PRs #115 to #118 and `6b71a03`, `d4dbd95`.

@@ -31,6 +31,8 @@ Background jobs, queue processing, broadcasts, and periodic maintenance are sche
 
 `workflow_dispatch` accepts `job_to_run` = `queue`, `broadcasts`, `retry`, `daily`, `weekly`, `lifecycle`, `cleanup` or `all` (`all` skips `retry`).
 
+One schedule runs in GitHub Actions instead: `.github/workflows/daily-blog.yml` writes the daily blog post. It calls no cron endpoint. See [`ops/daily-blog.md`](ops/daily-blog.md).
+
 The table must stay in step with `CRON_JOB_DEFINITIONS` in `apps/web/lib/monitoring/cron-heartbeat.ts`; `eng01-cron-heartbeat.test.ts` fails if the definitions and the held pg_cron and dead-man migrations drift apart.
 
 ---

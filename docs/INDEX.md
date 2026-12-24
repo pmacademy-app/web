@@ -69,6 +69,7 @@ All primary architectural documentation lives directly under `docs/`:
 | **Baseline Queries** | [`BASELINE_QUERIES.md`](BASELINE_QUERIES.md) | Read-only SQL behind the Phase 0.B activation baseline, run by `npm run baseline:report` | 🟢 Current |
 | **Security & RBAC** | [`SECURITY.md`](SECURITY.md) | Threat model, RBAC authorization, webhook HMAC signatures, secret safety | 🟢 Current |
 | **Cron & Scheduling** | [`CRON_AND_SCHEDULING.md`](CRON_AND_SCHEDULING.md) | GitHub Actions workflows (`notification-scheduler.yml`), `CRON_SECRET` endpoints | 🟢 Current |
+| **Daily Blog** | [`ops/daily-blog.md`](ops/daily-blog.md) | Daily AI-written post: schedule, agents, checks, setup, how to add topics or pause | 🟢 Current |
 | **Design System** | [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) | Prodily palette, typography, glassmorphism, responsive viewports, header feedback | 🟢 Current |
 | **API Contract** | [`API_CONTRACT.md`](API_CONTRACT.md) | B13-B: the list pagination contract (`limit`/`offset`, envelope, server-side caps as an abuse control) and the API versioning policy: why `/api/v2` is not a version boundary and why versioning defers to D-04/D-01 | 🟢 Current |
 | **Content Pipeline** | [`CONTENT_SYSTEM.md`](CONTENT_SYSTEM.md) | Markdown source, Compiler v2, build-time Mermaid SVGs, and the compiler-built JSON search index served by `/api/search-index` | 🟢 Current |

@@ -129,6 +129,13 @@ const nextConfig = {
     root: path.resolve(process.cwd(), process.cwd().includes('apps') ? '../..' : '.'),
   },
 
+  // Blog pages re-read content/blog at runtime when they revalidate, so the files must ship
+  // with their functions.
+  outputFileTracingIncludes: {
+    '/blog': ['../../content/blog/*.json'],
+    '/blog/**': ['../../content/blog/*.json'],
+  },
+
   // Security headers & static asset CORS rules
   async headers() {
     return [
