@@ -9,7 +9,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Json } from '@/lib/supabase'
 import {
-  CURRENT_CAPSTONE_VERSION,
   getAllCapstoneDefinitions,
   getCapstoneDefinition,
   getCurriculumModuleForCapstone,
