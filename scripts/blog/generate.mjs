@@ -3,8 +3,11 @@
 //
 //   researcher (web) -> writer -> rules.mjs + fact-checker (web, fresh eyes) -> rewrite -> check again
 //
-// Nothing is saved unless both the rules and the fact-checker pass. The agents can only
-// search and read web pages: no shell, no repository access, no keys.
+// Nothing is saved unless the rules pass and the fact-checker passes it with 90 or more out
+// of 100. The agents can only search and read web pages: no shell, no repository access, no keys.
+//
+// The scoring gate, source order and style checks are adapted from claude-blog, MIT licence,
+// Copyright (c) 2025-2026 AgriciDaniel, https://github.com/AgriciDaniel/claude-blog
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import Anthropic from '@anthropic-ai/sdk'
@@ -12,6 +15,7 @@ import { CATEGORIES, POSTS_DIR, ROOT, checkPost, knownPaths, readPosts } from '.
 
 const MODEL = 'claude-sonnet-5-6'
 const MAX_ROUNDS = 4
+const PASS_SCORE = 90
 const TOPICS_PER_RUN = 2
 const TOPICS_FILE = path.join(ROOT, 'scripts', 'blog', 'topics.json')
 
@@ -82,12 +86,14 @@ const research = (topic) => ask({
   system: 'You are the researcher for a product management blog. You find what is true and what is missing, and hand a writer everything they need.',
   prompt: `Today is ${today}.\n\n<topic>\n${describe(topic)}\n</topic>
 
-Search for what a reader would type to find this. Open the best three to five pages and the original source behind each important fact.
+Search for what a reader would type to find this, and for the questions people ask about it on forums. Open the best three to five pages and the original source behind each important fact.
+
+Trust sources in this order: the organisation the fact is about, official and academic pages; then original studies that show their method; then established news sites. Do not use content farms, affiliate pages or lists without sources. Several pages repeating one study are one source: cite the study.
 
 Write a research brief with:
 1. What the reader really wants to know, and the follow-up questions people ask.
 2. What the pages ranking now cover, and what they leave out or get wrong.
-3. Every fact worth using, each with the exact URL you opened and what that page says, in your own words.
+3. Every fact worth using, each with the exact URL you opened, its date, and what that page says in your own words, including any condition or limit it states.
 4. Facts you could not confirm, marked as not to be used.
 5. A suggested outline built around the thing this post must add.
 List only URLs you opened successfully.`,
@@ -116,15 +122,26 @@ const review = (topic, post) => ask({
   prompt: `Today is ${today}.\n\n<topic>\n${describe(topic)}\n</topic>\n\n<post>\n${JSON.stringify(post, null, 2)}\n</post>
 
 Open every page in "sources". Then check:
-1. Each claim about the outside world is supported by the page it links to, and is current.
+1. Each claim about the outside world is supported by the page it links to, is current, and is no broader or more certain than that page.
 2. Every calculation and table is right, and examples match from start to finish.
 3. The answer box fully answers the title in 40 to 60 words.
 4. The post really delivers what it must add, in full. Generic advice fails.
 5. Nothing is invented: no fake statistics, quotes, experience or user counts. Nothing is copied from a source.
 6. It follows the editorial rules and reads like a careful person wrote it.
 
-List each problem with the exact text and the correction. Then end with one line and nothing after it:
-VERDICT: PASS if a reader could rely on it as it is,
+List each problem with the exact text and the correction, most serious first.
+
+Then score the post out of 100. Be strict: a 75 that deserves a 75 is more useful than a generous 90.
+- Usefulness, 35: does the whole job the reader came for, adds something the ranking pages lack, clear examples, easy to read.
+- Evidence, 25: claims traceable to strong sources, nothing overstated, calculations shown and right.
+- Search fit, 20: title, description and headings match what is on the page and what people search for; helpful links to our pages.
+- AI answers, 20: the answer box and key sections make sense when quoted alone; terms are consistent; tables and lists where they help.
+
+Any one of these blocks the post whatever its score: an invented fact, quote or experience; a claim its source does not support; a wrong calculation; an answer box that does not answer the title; copied text.
+
+End with exactly these two lines and nothing after them:
+SCORE: the total as a number
+VERDICT: PASS if the score is ${PASS_SCORE} or more and nothing blocks it,
 VERDICT: FIX if a rewrite can solve the problems, or
 VERDICT: REJECT if the topic cannot be written truthfully.`,
 })
@@ -160,9 +177,9 @@ async function makePost(topic, posts) {
     let problems = [...checkPost(post, posts, paths), ...(await deadSources(post))].join('\n')
     if (!problems) {
       const report = await review(topic, post)
-      const verdict = report.replaceAll('*', '').match(/VERDICT:\s*(PASS|FIX|REJECT)\W*$/)?.[1]
-      console.log(`round ${round}: ${verdict ?? 'no verdict'}`)
-      if (verdict === 'PASS') return post
+      const [, score, verdict] = report.replaceAll('*', '').match(/SCORE:\s*(\d{1,3})(?:\s*\/\s*100)?\s+VERDICT:\s*(PASS|FIX|REJECT)\W*$/) ?? []
+      console.log(`round ${round}: ${verdict ? `${verdict}, ${score}/100` : 'no verdict'}`)
+      if (verdict === 'PASS' && Number(score) >= PASS_SCORE) return post
       if (verdict === 'REJECT') throw new TopicRejected(`fact-checker rejected it:\n${report}`)
       problems = report
     } else {

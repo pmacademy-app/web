@@ -15,9 +15,10 @@ Rewording what other sites say is not enough. If you have nothing to add, say so
 
 ## Truth
 - State a fact about the outside world only if a source you opened says it. Link that source where you state it, and list it in `sources`.
-- Prefer the original: the company's own page, the framework's author, a published survey. Avoid content farms.
+- Prefer the original: the company's own page, the framework's author, a published survey. Avoid content farms. Use the source's real title, not one you made up.
 - Dates, salaries, fees, programme names and eligibility change. Give the source and say when it was checked. If you cannot confirm one, leave it out and tell the reader where to look.
 - Never invent statistics, quotes, testimonials, learner counts, user stories or personal experience. Never write "I" or claim someone tested something.
+- Keep a source's limits. If it says "may", "in 2025" or "for US applicants", so do you. A thing that is possible is not a thing that is promised.
 - Credit frameworks to their authors. Paraphrase sources; do not copy sentences.
 - About Prodily, say only this: it is a free product management course with 90 lessons in 9 modules, quizzes, flashcards, frameworks, a glossary, capstones and a public portfolio page. When a post compares courses, state plainly that Prodily is ours.
 
@@ -35,5 +36,8 @@ Rewording what other sites say is not enough. If you have nothing to add, say so
 - Plain, short sentences. Active voice. Talk to the reader as "you".
 - Specific over vague. Show the number, the field, the sentence to say.
 - No em-dashes. Use a comma, colon, full stop or parentheses.
+- Write about the subject, not about the article. Cut lines that announce what is coming or that something matters, and make the point instead.
+- Vary the rhythm. Avoid runs of three-part sentences, "not X but Y" contrasts, stacked hedges (may, often, typically), and list items that are all the same length.
+- Do not start several paragraphs the same way, and do not end sections with a question like "Why does this matter?"
 - No filler openings ("In today's fast-paced world"), no hype, no emoji, no exclamation marks.
 - British or Indian spelling is fine; be consistent within a post.

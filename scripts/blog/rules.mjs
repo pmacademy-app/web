@@ -15,6 +15,7 @@ const PLAIN_PAGES = ['/', '/curriculum', '/frameworks', '/glossary', '/faq', '/a
 const BANNED = [
   /\u2014/, /PM Academy/i, /\bdelve/i, /fast-paced/i, /game.chang/i, /\bunlock(s|ing)? (the|your)/i, /ever-evolving/i,
   /in conclusion/i, /\btestament to\b/i, /as an ai\b/i, /!{2,}/,
+  /important to note/i, /cutting.edge/i, /\bseamless/i, /\btapestry\b/i, /harness the power/i, /\bdive into\b/i,
 ]
 
 export const words = (text) => (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’%.,-]*/gu) ?? []).length
