@@ -201,6 +201,17 @@ describe('#10 usernames with _ match exactly', () => {
     expect(result.settings.username).toBe('john_doe')
   })
 
+  it('someone without a username can still save, and gets none', async () => {
+    const db = fakeDb({ users: [{ id: 'me', username: null }, { id: 'other', username: 'x' }] })
+    const result = await updatePortfolioSettings(db, 'me', { ...SETTINGS, username: '' })
+    expect(result.settings).toMatchObject({ username: '', isPortfolioPublic: false })
+  })
+
+  it('a saved username cannot be emptied', async () => {
+    const db = fakeDb({ users: [{ id: 'me', username: 'old' }] })
+    await expect(updatePortfolioSettings(db, 'me', { ...SETTINGS, username: '' })).rejects.toThrow(/cannot be empty/)
+  })
+
   it('saving john_doe is refused when john_doe is really taken', async () => {
     const db = fakeDb({
       users: [

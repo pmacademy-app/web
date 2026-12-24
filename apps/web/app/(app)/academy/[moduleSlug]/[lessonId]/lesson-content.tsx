@@ -154,8 +154,8 @@ export function isTabUnlocked(tab: TabType, prog: LessonProgressV2 | null | unde
 // ─── Phase 3 first-session helpers (exported for unit testing) ───────────────
 
 /**
- * Phase 3 (3.2): whether a quiz submission response means the lesson is now complete. The
- * stored status (isCompleted) wins over the score.
+ * Phase 3 (3.2): whether a quiz submission response means the lesson is now complete. A score
+ * below 70 never does, even on a lesson that is already completed: the result stays on screen.
  * When true, the lesson shell renders the completion screen directly on quiz
  * completion, so the learner is never stranded on the quiz tab after skipping the
  * optional reflection.
@@ -164,8 +164,8 @@ export function lessonCompletedFromQuiz(
   res: { isCompleted?: boolean; success?: boolean; isPassed?: boolean } | null | undefined
 ): boolean {
   if (!res) return false
-  if (typeof res.isCompleted === 'boolean') return res.isCompleted
   if (res.isPassed === false) return false
+  if (typeof res.isCompleted === 'boolean') return res.isCompleted
   return res.isPassed === true || res.success === true
 }
 
@@ -674,9 +674,7 @@ export default function LessonPageContent({
       const res = await recordQuizAttempt(attempts, proof)
       if (res) {
         trackQuizCompleted(lesson.id, res.score)
-        // A below-70 retake of a lesson completed earlier stays on the quiz result.
-        const lowRetake = progress?.status === 'completed' && res.isPassed === false
-        if (lessonCompletedFromQuiz(res) && !lowRetake) {
+        if (lessonCompletedFromQuiz(res)) {
           setCourseCompleted((res.totalCompletedLessons ?? 0) >= CURRICULUM_LESSON_COUNT)
           trackLessonCompleted(lesson.id, lesson.title, res.xpEarned)
 
@@ -702,7 +700,7 @@ export default function LessonPageContent({
       }
       return res
     },
-    [lesson.id, lesson.title, progress?.status, recordQuizAttempt]
+    [lesson.id, lesson.title, recordQuizAttempt]
   )
 
   // Loading state

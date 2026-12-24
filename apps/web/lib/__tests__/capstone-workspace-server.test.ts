@@ -161,6 +161,15 @@ describe('submitCapstoneAction', () => {
     expect(db.updates).toHaveLength(0)
   })
 
+  it('does not call a repeat saved when its reflection is not', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const db = createDb({ id: 's1', status: 'submitted', content: CONTENT }, { reflection: { code: '57014' } })
+    const res = await submitCapstoneAction(db.client, 'u1', 'foundations', CONTENT, 'edited note')
+    expect(res).toMatchObject({ success: true, reflectionSaved: false })
+    expect(res.message).toContain('reflection was not saved')
+    log.mockRestore()
+  })
+
   it('submits but says so when the reflection is not saved, and logs it', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const db = createDb({ id: 's1', status: 'draft', content: '' }, { reflection: { code: '23514' } })
