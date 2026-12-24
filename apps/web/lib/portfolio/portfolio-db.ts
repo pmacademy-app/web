@@ -176,7 +176,7 @@ export async function getPublicPortfolioData(
     // Public submitted capstones (respecting individual is_public opt-out and admin moderation unpublish)
     supabase
       .from('capstone_submissions')
-      .select('id, module_slug, content, submitted_at, status')
+      .select('id, module_slug, brief_version, content, submitted_at, status')
       .eq('user_id', userId)
       .in('status', ['submitted', 'reviewed'])
       .neq('is_public', false)
@@ -213,7 +213,7 @@ export async function getPublicPortfolioData(
 
   // Format capstone cards
   const capstones: PublicCapstoneItem[] = (submissions ?? []).map((sub) => {
-    const def = getCapstoneDefinition(sub.module_slug)
+    const def = getCapstoneDefinition(sub.module_slug, sub.brief_version)
     const reflectionKey = `capstone-${sub.module_slug}`
     const ref = publicReflectionMap.get(reflectionKey)
     const wordCount = (sub.content || '').trim().split(/\s+/).filter(Boolean).length
@@ -450,13 +450,13 @@ export async function getLearnerSubmittedCapstones(
 ): Promise<LearnerSubmittedCapstoneSummary[]> {
   const { data: rows } = await supabase
     .from('capstone_submissions')
-    .select('id, module_slug, is_public, submitted_at, status')
+    .select('id, module_slug, brief_version, is_public, submitted_at, status')
     .eq('user_id', userId)
     .in('status', ['submitted', 'reviewed'])
     .order('submitted_at', { ascending: false })
 
   return (rows ?? []).map((row) => {
-    const def = getCapstoneDefinition(row.module_slug)
+    const def = getCapstoneDefinition(row.module_slug, row.brief_version)
     return {
       id: row.id,
       moduleSlug: row.module_slug,

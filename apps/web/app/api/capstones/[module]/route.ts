@@ -4,7 +4,7 @@ import { getCapstoneDefinition } from '@/config/capstones'
 import { requireUserId } from '@/lib/api/actor'
 import { RouteError, withRoute } from '@/lib/api/with-route'
 import { getLearnerDbForRequest } from '@/lib/auth'
-import { getLatestReviewAction } from '@/lib/capstones/capstones'
+import { getLatestReviewAction, resolveBriefVersion } from '@/lib/capstones/capstones'
 import { loadCapstoneSubmission } from '@/lib/capstones/capstones-db'
 
 export const GET = withRoute(
@@ -15,12 +15,11 @@ export const GET = withRoute(
   },
   async ({ request, actor, params }) => {
     const moduleSlug = params.module
-    const capstoneDef = getCapstoneDefinition(moduleSlug)
 
     // The slug check now runs after authentication rather than before it. The
     // wrapper resolves the actor first by design, which also stops an unauthenticated
     // caller from enumerating valid module slugs off the 404/401 split.
-    if (!capstoneDef) {
+    if (!getCapstoneDefinition(moduleSlug)) {
       throw new RouteError(404, 'NOT_FOUND', 'Invalid module capstone slug.')
     }
 
@@ -40,12 +39,21 @@ export const GET = withRoute(
       isPortfolioPublic: userProfileRes.data?.is_portfolio_public ?? true,
     }
 
+    const briefVersion = resolveBriefVersion(moduleSlug, result.submission)
+    // A draft that is still only the old template starts again on the current one.
+    const untouched = result.submission && briefVersion !== (result.submission.brief_version ?? 1)
+    const definition = getCapstoneDefinition(moduleSlug, briefVersion)
+
     return NextResponse.json({
       success: true,
       // The workspace keys its local draft backup on this (CQ-08). It is the caller's own id.
       userId,
-      definition: capstoneDef,
-      submission: result.submission,
+      definition,
+      briefVersion,
+      submission:
+        result.submission && untouched
+          ? { ...result.submission, brief_version: briefVersion, content: definition?.starterTemplate ?? '' }
+          : result.submission,
       // Whether it was approved. `is_public` does not say: a learner can keep an approved one private.
       reviewAction:
         result.submission?.status === 'reviewed' ? getLatestReviewAction(result.submission) : null,

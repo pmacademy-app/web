@@ -197,16 +197,14 @@ describe('PROD-03 / AG-26 Capstone Review and Resubmission', () => {
       expect(resObj.allowed).toBe(true)
     })
 
-    it('Resubmit after approve refused', () => {
+    it('Resubmit after approve allowed, to improve approved work', () => {
       const resString = validateCapstoneTransition('reviewed', 'submitted', 'learner', 'approve')
-      expect(resString.allowed).toBe(false)
-      expect(resString.reason).toBe('Cannot resubmit an approved capstone.')
+      expect(resString.allowed).toBe(true)
 
       const resObj = validateCapstoneTransition('reviewed', 'submitted', 'learner', {
         lastReviewAction: 'approve',
       })
-      expect(resObj.allowed).toBe(false)
-      expect(resObj.reason).toBe('Cannot resubmit an approved capstone.')
+      expect(resObj.allowed).toBe(true)
     })
 
     it('Resubmit without review action info defaults to refused', () => {

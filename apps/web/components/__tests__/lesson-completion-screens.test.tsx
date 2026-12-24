@@ -29,13 +29,13 @@ vi.mock('@/hooks/use-lesson-progress-v2', () => ({
 }))
 // Stands in for the lazily loaded QuizBlock: one button that submits.
 vi.mock('next/dynamic', async () => {
+  const { Button } = await import('@/components/ui/button')
   const { useLessonContextSafe } = await import('@/contexts/lesson-context')
   return {
     default: () =>
       function Submit() {
         const ctx = useLessonContextSafe()
-        // eslint-disable-next-line prodily/no-raw-button -- a test stub
-        return <button onClick={() => void ctx?.onQuizComplete?.([])}>submit quiz</button>
+        return <Button onClick={() => void ctx?.onQuizComplete?.([])}>submit quiz</Button>
       },
   }
 })

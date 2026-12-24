@@ -19,6 +19,7 @@ vi.mock('@/lib/xp/xp', async (importOriginal) => ({
 }))
 vi.mock('@/lib/streaks/streaks-db', () => ({ updateUserStreak: vi.fn(async () => {}) }))
 
+import { CURRENT_CAPSTONE_VERSION, getCapstoneDefinition } from '@/config/capstones'
 import { saveDraftAction, submitCapstoneAction } from '@/lib/capstones/capstones-db'
 
 const CONTENT = 'problem statement jobs done target persona success metrics guardrails '.repeat(40)
@@ -84,23 +85,13 @@ const reviewed = (action: string) => ({
 beforeEach(() => vi.clearAllMocks())
 
 describe('saveDraftAction on a reviewed or submitted capstone', () => {
-  it.each(['request_changes', 'reject'])('saves a revision after %s and touches nothing else', async (action) => {
+  it.each(['request_changes', 'reject', 'approve'])('saves a revision after %s and touches nothing else', async (action) => {
     const db = createDb(reviewed(action))
     const res = await saveDraftAction(db.client, 'u1', 'foundations', 'better text')
 
     expect(res.success).toBe(true)
     expect(db.updates).toEqual([{ revision_content: 'better text' }])
     expect(db.row.content).toBe('reviewed text')
-  })
-
-  it('refuses an approved capstone', async () => {
-    const db = createDb(reviewed('approve'))
-    await expect(saveDraftAction(db.client, 'u1', 'foundations', 'x')).rejects.toMatchObject({
-      status: 409,
-      code: 'INVALID_STATE',
-      message: expect.stringContaining('approved'),
-    })
-    expect(db.updates).toHaveLength(0)
   })
 
   it('refuses a submitted capstone', async () => {
@@ -122,6 +113,29 @@ describe('saveDraftAction on a reviewed or submitted capstone', () => {
     const db = createDb({}, { read: { code: '57014' } })
     await expect(saveDraftAction(db.client, 'u1', 'foundations', 'x')).rejects.toEqual({ code: '57014' })
     await expect(submitCapstoneAction(db.client, 'u1', 'foundations', CONTENT)).rejects.toEqual({ code: '57014' })
+  })
+})
+
+describe('the brief edition', () => {
+  const template = getCapstoneDefinition('foundations', 1)!.starterTemplate
+
+  it('moves an untouched old draft to the current brief', async () => {
+    const db = createDb({ id: 's1', status: 'draft', brief_version: 1, content: template })
+    await saveDraftAction(db.client, 'u1', 'foundations', 'my words')
+    expect(db.row.brief_version).toBe(CURRENT_CAPSTONE_VERSION)
+  })
+
+  it('keeps a started draft on the brief it was started with', async () => {
+    const db = createDb({ id: 's1', status: 'draft', brief_version: 1, content: 'Owners stop at the share step.' })
+    await saveDraftAction(db.client, 'u1', 'foundations', 'Owners stop at the share step, I think.')
+    expect(db.row.brief_version).toBe(1)
+  })
+
+  it('accepts an improved version of approved work and keeps its brief', async () => {
+    const db = createDb({ ...reviewed('approve'), brief_version: 1 })
+    await submitCapstoneAction(db.client, 'u1', 'foundations', CONTENT)
+    expect(db.row).toMatchObject({ status: 'submitted', content: CONTENT, brief_version: 1, reviewed_at: null })
+    expect(db.row.review_history).toHaveLength(1)
   })
 })
 

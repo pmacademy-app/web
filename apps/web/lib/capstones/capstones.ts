@@ -5,7 +5,7 @@
  * Independent of database and UI state.
  */
 
-import { getCapstoneDefinition } from '@/config/capstones'
+import { CURRENT_CAPSTONE_VERSION, getCapstoneDefinition, type CapstoneDefinition } from '@/config/capstones'
 
 export type CapstoneStatus = 'locked' | 'unlocked' | 'draft' | 'submitted' | 'reviewed'
 
@@ -26,13 +26,13 @@ export const CAPSTONE_REVIEW_EXPECTATION = {
   heading: 'What happens after you submit',
   /** The reassurance that submission stands on its own. */
   outcome:
-    'Your deliverable is saved to your portfolio and your XP is awarded the moment you submit — nothing else is required for it to count.',
+    'Your deliverable is saved to your portfolio and your XP is awarded the moment you submit. Nothing else is required for it to count.',
   /** The honest turnaround statement — deliberately no guaranteed window. */
   reviewNote:
-    'Capstone reviews are done manually by the Prodily team. We read every submission, but review timing is best-effort and not guaranteed — so there is no need to wait on feedback before moving to the next module.',
+    'Capstone reviews are done manually by the Prodily team. We read every submission, but review timing is best-effort and not guaranteed, so there is no need to wait on feedback before moving to the next module.',
   /** Compact one-liner for tight surfaces. */
   short:
-    'Saved to your portfolio and XP awarded immediately. Reviews are manual and best-effort — no need to wait to keep learning.',
+    'Saved to your portfolio and XP awarded immediately. Reviews are manual and best-effort, so there is no need to wait to keep learning.',
 } as const
 
 export interface CapstoneValidationResult {
@@ -44,26 +44,77 @@ export interface CapstoneValidationResult {
   reason?: string
 }
 
+/** A line without its markdown marks, so a restyled template line still matches. */
+function plainLine(line: string): string {
+  return line
+    .trim()
+    .replace(/^(?:[-*+]|\d+\.)\s+/, '')
+    .replace(/[*_\\`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** Drops the lines that are still exactly as the template had them. */
+function withoutTemplate(content: string, template: string): string {
+  const given = new Set(template.split('\n').map(plainLine))
+  return content
+    .split('\n')
+    // Code fences stay, or the block they close would run on.
+    .filter((line) => line.trim().startsWith('```') || !given.has(plainLine(line)))
+    .join('\n')
+}
+
 /**
- * Calculates word count and character count from text or markdown string.
+ * Counts the words in a markdown text. With `template`, only the learner's own: lines that are
+ * still as the template had them do not count.
  */
-export function calculateCapstoneWordCount(content: string): { wordCount: number; characterCount: number } {
+export function calculateCapstoneWordCount(
+  content: string,
+  template?: string
+): { wordCount: number; characterCount: number } {
   if (!content) return { wordCount: 0, characterCount: 0 }
-  
+
   // Strip markdown formatting symbols for accurate word count
-  const plainText = content
+  const plainText = (template ? withoutTemplate(content, template) : content)
     .replace(/#+\s+/g, '') // headers
     .replace(/\*+/g, '') // bold/italic
     .replace(/`{1,3}[^`]*`{1,3}/g, '') // code blocks
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // links
-    .replace(/>\s+/g, '') // quotes
-    .trim()
+    .replace(/\|/g, ' ') // table cells
 
-  const words = plainText ? plainText.split(/\s+/).filter(Boolean) : []
   return {
-    wordCount: words.length,
+    // A word has a letter or a digit in it, so table rules and lone dashes are not words.
+    wordCount: plainText.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length,
     characterCount: content.length,
   }
+}
+
+/** Template lines that ask for something: a whole line in italics, or a [placeholder] (edition 1). */
+const isGuidance = (line: string) => /^(?:-\s+)?\*[^*].*\*$/.test(line.trim()) || /\[[^\]]+\]/.test(line)
+
+/** Guidance the learner has neither deleted nor replaced, as plain text. */
+export function leftoverGuidance(content: string, definition: Pick<CapstoneDefinition, 'starterTemplate'>): string[] {
+  const written = new Set(content.split('\n').map(plainLine))
+  return definition.starterTemplate
+    .split('\n')
+    .filter(isGuidance)
+    .map(plainLine)
+    .filter((line) => written.has(line))
+}
+
+/**
+ * The edition a capstone is written against. A row keeps its own, except a draft that is still
+ * only the old template: nobody has worked on that, so it gets the current brief.
+ */
+export function resolveBriefVersion(
+  moduleSlug: string,
+  row: { status: string; brief_version?: number | null; content: string } | null | undefined
+): number {
+  if (!row) return CURRENT_CAPSTONE_VERSION
+  const version = row.brief_version ?? 1
+  if (version === CURRENT_CAPSTONE_VERSION || row.status !== 'draft') return version
+  const template = getCapstoneDefinition(moduleSlug, version)?.starterTemplate
+  return calculateCapstoneWordCount(row.content, template).wordCount === 0 ? CURRENT_CAPSTONE_VERSION : version
 }
 
 /**
@@ -71,16 +122,26 @@ export function calculateCapstoneWordCount(content: string): { wordCount: number
  */
 export function validateCapstoneSubmission(
   moduleSlug: string,
-  content: string
+  content: string,
+  briefVersion: number = CURRENT_CAPSTONE_VERSION
 ): CapstoneValidationResult {
-  const def = getCapstoneDefinition(moduleSlug)
+  const def = getCapstoneDefinition(moduleSlug, briefVersion)
   const minWords = def?.minWordCount ?? 250
 
-  const { wordCount, characterCount } = calculateCapstoneWordCount(content)
+  const { wordCount, characterCount } = calculateCapstoneWordCount(content, def?.starterTemplate)
   const missingRequirements: string[] = []
 
   if (wordCount < minWords) {
-    missingRequirements.push(`Minimum ${minWords} words required (currently ${wordCount} words).`)
+    missingRequirements.push(`Minimum ${minWords} words required (currently ${wordCount} words of your own).`)
+  }
+
+  const leftover = def ? leftoverGuidance(content, def) : []
+  if (leftover.length > 0) {
+    const shown = leftover.slice(0, 3).map((line) => `"${line.length > 80 ? `${line.slice(0, 77)}...` : line}"`)
+    const more = leftover.length - shown.length
+    missingRequirements.push(
+      `Template guidance is still in your work: ${shown.join(', ')}${more > 0 ? ` and ${more} more` : ''}. Delete each line or replace it with your own words.`
+    )
   }
 
   // Check key headings if defined in starter template
@@ -178,8 +239,8 @@ export function getLatestReviewAction(submission: {
  * Prevents illegal state transitions such as reverting submitted capstones to draft
  * or non-admins marking submissions as reviewed.
  *
- * PROD-03 / AG-26: Allows resubmission from 'reviewed' to 'submitted' when the review
- * action was 'request_changes' or 'reject'. Approved submissions remain final.
+ * A reviewed capstone can always be sent again: after changes were asked for, after a rejection,
+ * and to improve work that was approved. One whose review is unknown cannot.
  */
 export function validateCapstoneTransition(
   currentStatus: string | null | undefined,
@@ -209,16 +270,9 @@ export function validateCapstoneTransition(
 
     if (normTarget === 'submitted') {
       if (normCurrent === 'reviewed') {
-        if (reviewAction === 'request_changes' || reviewAction === 'reject') {
-          return { allowed: true }
-        }
-        return {
-          allowed: false,
-          reason:
-            reviewAction === 'approve'
-              ? 'Cannot resubmit an approved capstone.'
-              : 'Cannot resubmit an already reviewed capstone.',
-        }
+        return reviewAction
+          ? { allowed: true }
+          : { allowed: false, reason: 'Cannot resubmit an already reviewed capstone.' }
       }
       return { allowed: true }
     }

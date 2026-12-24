@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import { AlertTriangle, Award, CheckCircle2, Clock, Globe, Lock, X } from 'lucide-react'
 import { CAPSTONE_REVIEW_EXPECTATION, type CapstoneValidationResult } from '@/lib/capstones/capstones'
+import { CapstoneScoreScale } from './CapstoneBrief'
 
 interface SubmitConfirmationModalProps {
   isOpen: boolean
@@ -11,6 +12,10 @@ interface SubmitConfirmationModalProps {
   validation: CapstoneValidationResult
   isSubmitting: boolean
   moduleTitle: string
+  /** Questions from the brief to ask yourself before submitting. */
+  selfCheck?: string[]
+  /** The learner is about to replace work that was already approved. */
+  replacesApproved?: boolean
   userProfile?: {
     username?: string
     isPortfolioPublic?: boolean
@@ -24,6 +29,8 @@ export function SubmitConfirmationModal({
   validation,
   isSubmitting,
   moduleTitle,
+  selfCheck,
+  replacesApproved = false,
   userProfile,
 }: SubmitConfirmationModalProps) {
   const defaultIsPublic = userProfile?.isPortfolioPublic ?? true
@@ -42,7 +49,7 @@ export function SubmitConfirmationModal({
       />
 
       {/* Modal Container */}
-      <div className="relative w-full max-w-md bg-card border border-border rounded-xl shadow-2xl p-6 space-y-5 animate-in fade-in zoom-in-95 duration-200 z-10">
+      <div className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto bg-card border border-border rounded-xl shadow-2xl p-6 space-y-5 animate-in fade-in zoom-in-95 duration-200 z-10">
         {/* Header */}
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
@@ -91,6 +98,32 @@ export function SubmitConfirmationModal({
           </div>
         )}
 
+        {validation.isValid && replacesApproved && (
+          <p className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-4 text-xs leading-relaxed text-foreground">
+            This replaces the version we approved. The new version goes back for review, and is not approved until that is done.
+          </p>
+        )}
+
+        {validation.isValid && (
+          <div className="rounded-xl border border-border/70 bg-background/70 p-4 space-y-3">
+            {selfCheck && (
+              <>
+                <h4 className="text-xs font-bold text-foreground">Check your work first</h4>
+                <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
+                  {selfCheck.map((question) => (
+                    <li key={question}>{question}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <h4 className="text-xs font-bold text-foreground">How it is scored</h4>
+            <CapstoneScoreScale />
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              It is approved when every part gets a 2 or more.
+            </p>
+          </div>
+        )}
+
         {/* Portfolio Visibility Context (Phase 4 Direct-to-Portfolio) */}
         {validation.isValid && (
           <div className="rounded-xl border border-border/80 bg-background/70 p-4 space-y-2.5">
@@ -120,7 +153,14 @@ export function SubmitConfirmationModal({
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               {userProfile?.isPortfolioPublic !== false ? (
                 <>
-                  Your portfolio at <strong className="text-foreground font-mono">/p/{userProfile?.username || 'you'}</strong> is public. This deliverable will be showcased directly on your portfolio as an applied project.
+                  {userProfile?.username ? (
+                    <>
+                      Your portfolio at <strong className="text-foreground font-mono">/p/{userProfile.username}</strong> is public.
+                    </>
+                  ) : (
+                    'Your portfolio has no link yet. Claim one in Settings to share it.'
+                  )}{' '}
+                  This deliverable will be showcased directly on your portfolio as an applied project.
                 </>
               ) : (
                 <>

@@ -8,10 +8,16 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Json } from '@/lib/supabase'
-import { getAllCapstoneDefinitions, getCapstoneDefinition, getCurriculumModuleForCapstone } from '@/config/capstones'
+import {
+  CURRENT_CAPSTONE_VERSION,
+  getAllCapstoneDefinitions,
+  getCapstoneDefinition,
+  getCurriculumModuleForCapstone,
+} from '@/config/capstones'
 import {
   deriveCapstoneStatus,
   getLatestReviewAction,
+  resolveBriefVersion,
   validateCapstoneSubmission,
   validateCapstoneTransition,
   type CapstoneStatus,
@@ -134,7 +140,9 @@ export async function getModuleCapstonesOverview(
 
   return definitions.map((def) => {
     const sub = submissionMap.get(def.moduleSlug) ?? null
-    
+    // The edition the work was written against names it.
+    const brief = getCapstoneDefinition(def.moduleSlug, resolveBriefVersion(def.moduleSlug, sub)) ?? def
+
     const moduleLessonIds = getLessonIdsForModule(getCurriculumModuleForCapstone(def.moduleSlug))
     const totalLessons = moduleLessonIds.length > 0 ? moduleLessonIds.length : 10
     const lessonsCompleted = moduleLessonIds.length > 0
@@ -154,9 +162,9 @@ export async function getModuleCapstonesOverview(
       moduleSlug: def.moduleSlug,
       moduleNumber: def.moduleNumber,
       moduleTitle: def.moduleTitle,
-      capstoneTitle: def.title,
-      deliverableType: def.deliverableType,
-      estimatedHours: def.estimatedHours,
+      capstoneTitle: brief.title,
+      deliverableType: brief.deliverableType,
+      estimatedHours: brief.estimatedHours,
       status,
       submission: sub,
       lessonsCompleted,
@@ -236,8 +244,9 @@ export async function loadCapstoneSubmission(
 }
 
 /**
- * Saves or updates a draft capstone submission. On a capstone sent back for changes the text goes
- * to `revision_content`, so the reviewed version stays as it is until the learner resubmits.
+ * Saves or updates a draft capstone submission. On a reviewed capstone the text goes to
+ * `revision_content`, so the reviewed (or approved) version stays as it is until the learner sends
+ * the new one.
  */
 export async function saveDraftAction(
   supabase: SupabaseClient<Database>,
@@ -287,10 +296,9 @@ export async function saveDraftAction(
   }
 
   if (existing?.status === 'reviewed') {
-    const lastAction = getLatestReviewAction(existing)
-    if (lastAction !== 'request_changes' && lastAction !== 'reject') {
+    if (!getLatestReviewAction(existing)) {
       throw new PublicError(
-        `This capstone ${lastAction === 'approve' ? 'was approved' : 'was already reviewed'} and can no longer be edited. This text was not saved to your account. Copy anything you want to keep, then reload.`,
+        'This capstone was already reviewed and can no longer be edited. This text was not saved to your account. Copy anything you want to keep, then reload.',
         { status: 409, code: 'INVALID_STATE' }
       )
     }
@@ -321,6 +329,7 @@ export async function saveDraftAction(
         content,
         status: 'draft',
         submitted_at: now,
+        brief_version: resolveBriefVersion(moduleSlug, existing),
       })
       .eq('id', existing.id)
       .select()
@@ -334,6 +343,7 @@ export async function saveDraftAction(
       .insert({
         user_id: userId,
         module_slug: moduleSlug,
+        brief_version: CURRENT_CAPSTONE_VERSION,
         content,
         status: 'draft',
         is_public: false,
@@ -497,7 +507,8 @@ export async function submitCapstoneAction(
   }
 
   // 5. Validate submission content
-  const validation = validateCapstoneSubmission(moduleSlug, content)
+  const briefVersion = resolveBriefVersion(moduleSlug, existing)
+  const validation = validateCapstoneSubmission(moduleSlug, content, briefVersion)
   if (!validation.isValid) {
     throw new PublicError(validation.reason || 'Submission requirements not met.', { status: 400, code: 'VALIDATION' })
   }
@@ -524,6 +535,7 @@ export async function submitCapstoneAction(
       is_public: effectiveIsPublic,
       submitted_at: now,
       revision_count: nextRevisionCount,
+      brief_version: briefVersion,
     }
 
     if (isResubmission) {
@@ -568,6 +580,7 @@ export async function submitCapstoneAction(
       .insert({
         user_id: userId,
         module_slug: moduleSlug,
+        brief_version: CURRENT_CAPSTONE_VERSION,
         content,
         status: 'submitted',
         is_public: effectiveIsPublic,

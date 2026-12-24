@@ -80,6 +80,6 @@ describe('a reviewed capstone on the learner page', () => {
   it('sent back for changes: offers to resubmit', async () => {
     const text = await show({ is_public: false, reviewAction: 'request_changes' })
     expect(text).toContain('Edit and resubmit')
-    expect(text).not.toContain('approved')
+    expect(text).not.toContain('Your capstone was approved')
   })
 })

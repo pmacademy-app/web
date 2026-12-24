@@ -31,7 +31,9 @@ import {
   writeLocalBackup,
   removeLocalBackup,
 } from '@/hooks/useCapstoneAutosave'
+import { CapstoneBrief } from '@/components/capstones/CapstoneBrief'
 import { RichEditor } from '@/components/capstones/RichEditor'
+import { CAPSTONE_SCORE_LEVELS } from '@/lib/capstones/rubric'
 import { CapstoneReflection } from '@/components/capstones/CapstoneReflection'
 import { SubmitConfirmationModal } from '@/components/capstones/SubmitConfirmationModal'
 import { apiGet, apiPost } from '@/lib/api/client'
@@ -56,6 +58,8 @@ interface CapstoneData {
     review_feedback?: string | null
     is_public?: boolean | null
   }
+  /** The edition the server works with for this capstone. */
+  briefVersion?: number
   reviewAction?: 'approve' | 'reject' | 'request_changes' | null
   reflection?: { content?: string; is_public?: boolean }
   userProfile?: { username: string; isPortfolioPublic: boolean } | null
@@ -66,9 +70,7 @@ interface CapstoneData {
 
 export default function CapstoneWorkspacePage({ params }: PageProps) {
   const { module: moduleSlug } = use(params)
-  const capstoneDef = getCapstoneDefinition(moduleSlug)
-
-  if (!capstoneDef) {
+  if (!getCapstoneDefinition(moduleSlug)) {
     return (
       <div className="container mx-auto px-4 py-16 text-center space-y-4">
         <AlertCircle className="w-10 h-10 text-destructive mx-auto" />
@@ -81,7 +83,7 @@ export default function CapstoneWorkspacePage({ params }: PageProps) {
     )
   }
 
-  return <CapstoneLoader key={moduleSlug} moduleSlug={moduleSlug} capstoneDef={capstoneDef} />
+  return <CapstoneLoader key={moduleSlug} moduleSlug={moduleSlug} />
 }
 
 interface WorkspaceProps {
@@ -90,7 +92,7 @@ interface WorkspaceProps {
 }
 
 /** No editor until the server copy is known: an empty one could be autosaved over a real draft. */
-function CapstoneLoader({ moduleSlug, capstoneDef }: WorkspaceProps) {
+function CapstoneLoader({ moduleSlug }: { moduleSlug: string }) {
   const [data, setData] = useState<CapstoneData | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -114,7 +116,8 @@ function CapstoneLoader({ moduleSlug, capstoneDef }: WorkspaceProps) {
     }
   }, [moduleSlug, attempt])
 
-  if (data) {
+  const capstoneDef = getCapstoneDefinition(moduleSlug, data?.briefVersion)
+  if (data && capstoneDef) {
     return <CapstoneWorkspace moduleSlug={moduleSlug} capstoneDef={capstoneDef} data={data} />
   }
 
@@ -151,8 +154,8 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
   const userId = data.userId || null
   const userProfile = data.userProfile ?? null
   const isApproved = data.reviewAction === 'approve'
-  // The server only takes a revision after these two.
-  const canRevise = data.reviewAction === 'request_changes' || data.reviewAction === 'reject'
+  // Approved work can be improved; the approved version stays until the new one is sent.
+  const canRevise = Boolean(data.reviewAction)
 
   // Local component states
   const [submissionStatus, setSubmissionStatus] = useState<CapstoneStatus>(
@@ -168,7 +171,7 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
   const reflectionKey = userId ? capstoneReflectionStorageKey(userId, moduleSlug) : null
   const serverReflection = data.reflection?.content || ''
   const [reflection, setReflection] = useState(() => {
-    const canStillSubmit = data.status !== 'submitted' && !isApproved
+    const canStillSubmit = data.status !== 'submitted'
     const backup = reflectionKey && canStillSubmit ? readLocalBackup(reflectionKey) : null
     return backup?.known?.includes(serverReflection)
       ? { content: backup.text, isPublic: backup.isPublic === true }
@@ -228,7 +231,7 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
   })
 
   // Calculate live validation for requirements
-  const validation = validateCapstoneSubmission(moduleSlug, content)
+  const validation = validateCapstoneSubmission(moduleSlug, content, data.briefVersion)
 
   // Handle Submission Confirm (Phase 4 Direct-to-Portfolio)
   const handleConfirmSubmit = async (isPublic: boolean) => {
@@ -520,7 +523,7 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
       )}
 
       {/* Reviewer Feedback & Rubric Scores (AG-27) */}
-      {(reviewScores || reviewFeedback) && (
+      {(reviewScores || reviewFeedback || (canRevise && submissionStatus === 'reviewed')) && (
         <div className="rounded-2xl border border-border bg-card p-6 space-y-4 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
             <div>
@@ -531,8 +534,8 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
                 {!isApproved
                   ? 'Review feedback and detailed rubric scores from the reviewer.'
                   : isPublicSubmission
-                    ? 'Your capstone was approved and is published on your public portfolio.'
-                    : 'Your capstone was approved. It is private, so only you can see it.'}
+                    ? 'Your capstone was approved and is published on your public portfolio. You can still improve it.'
+                    : 'Your capstone was approved. It is private, so only you can see it. You can still improve it.'}
               </p>
             </div>
             {canRevise && !isEditingResubmission && (
@@ -541,7 +544,7 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
                 onClick={() => setIsEditingResubmission(true)}
                 className="px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors cursor-pointer self-start sm:self-auto"
               >
-                Edit and resubmit
+                {isApproved ? 'Improve this work' : 'Edit and resubmit'}
               </button>
             )}
           </div>
@@ -559,16 +562,8 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {capstoneDef.requirements.map((req) => {
                   const score = reviewScores[req.id]
-                  const scoreLabel =
-                    score === 3
-                      ? 'Exemplary (3/3)'
-                      : score === 2
-                      ? 'Proficient (2/3)'
-                      : score === 1
-                      ? 'Developing (1/3)'
-                      : score === 0
-                      ? 'Missing (0/3)'
-                      : 'Not scored'
+                  const level = CAPSTONE_SCORE_LEVELS.find(({ value }) => value === score)
+                  const scoreLabel = level ? `${level.label} (${level.value}/3)` : 'Not scored'
                   return (
                     <div key={req.id} className="p-3 rounded-lg border border-border bg-background space-y-1">
                       <div className="flex items-center justify-between gap-2">
@@ -615,11 +610,13 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
                     </>
                   ) : !isPublicSubmission ? (
                     <>Saved to your learning record. It is not shown on your public portfolio.</>
+                  ) : !userProfile?.username ? (
+                    <>Saved. Claim your portfolio link in Settings to share it.</>
                   ) : (
                     <>
                       Live and showcased on your public portfolio at{' '}
                       <span className="font-mono text-foreground font-semibold">
-                        /p/{userProfile?.username || 'you'}#capstones
+                        /p/{userProfile.username}#capstones
                       </span>
                     </>
                   )}
@@ -682,6 +679,7 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
         <button
           type="button"
           onClick={() => setIsInstructionsCollapsed(!isInstructionsCollapsed)}
+          aria-expanded={!isInstructionsCollapsed}
           className="w-full px-6 py-4 flex items-center justify-between bg-card hover:bg-secondary/30 transition-colors text-left"
         >
           <div className="flex items-center gap-3">
@@ -690,13 +688,13 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
             </div>
             <div>
               <h2 className="text-sm font-bold font-serif text-foreground">
-                Capstone Scenario & Submission Guidelines
+                Your brief
               </h2>
               <p className="text-xs text-muted-foreground">{capstoneDef.tagline}</p>
             </div>
           </div>
           <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-            <span>{isInstructionsCollapsed ? 'Expand Guidelines' : 'Collapse Guidelines'}</span>
+            <span>{isInstructionsCollapsed ? 'Show brief' : 'Hide brief'}</span>
             {isInstructionsCollapsed ? (
               <ChevronDown className="w-4 h-4" />
             ) : (
@@ -706,51 +704,8 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
         </button>
 
         {!isInstructionsCollapsed && (
-          <div className="px-6 pb-6 border-t border-border/60 pt-4 space-y-5 text-xs text-foreground">
-            {/* Scenario Description */}
-            <div className="space-y-1.5">
-              <h3 className="font-bold uppercase tracking-wider text-[11px] text-primary">
-                Product Scenario Context
-              </h3>
-              <p className="text-muted-foreground leading-relaxed text-xs md:text-sm">
-                {capstoneDef.scenario}
-              </p>
-            </div>
-
-            {/* Grid: Instructions & Requirements */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-              {/* Instructions */}
-              <div className="space-y-2">
-                <h3 className="font-bold text-foreground text-xs flex items-center gap-1.5">
-                  <Award className="w-3.5 h-3.5 text-primary" /> Core Instructions
-                </h3>
-                <ul className="list-disc list-inside space-y-1.5 text-muted-foreground leading-relaxed">
-                  {capstoneDef.instructions.map((inst, i) => (
-                    <li key={i}>{inst}</li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Requirements Checklist */}
-              <div className="space-y-2">
-                <h3 className="font-bold text-foreground text-xs flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> Submission Checklist
-                </h3>
-                <div className="space-y-2">
-                  {capstoneDef.requirements.map((req) => (
-                    <div
-                      key={req.id}
-                      className="p-2.5 rounded-lg border border-border/60 bg-background/60 space-y-0.5"
-                    >
-                      <span className="font-bold text-foreground block">{req.label}</span>
-                      <span className="text-muted-foreground/80 text-[11px] leading-tight block">
-                        {req.description}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+          <div className="px-6 pb-6 border-t border-border/60 pt-4">
+            <CapstoneBrief definition={capstoneDef} />
           </div>
         )}
       </div>
@@ -787,7 +742,7 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
             Deliverable Workspace (Notion-Style Editor)
           </label>
           <span className="text-[11px] text-muted-foreground font-mono">
-            {validation.wordCount} words (Min {capstoneDef.minWordCount})
+            {validation.wordCount} of your own words (Min {capstoneDef.minWordCount})
           </span>
         </div>
 
@@ -798,6 +753,7 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
           onChange={setContent}
           isLocked={isLocked}
           minWordCount={capstoneDef.minWordCount}
+          wordCount={validation.wordCount}
         />
       </div>
 
@@ -818,6 +774,8 @@ function CapstoneWorkspace({ moduleSlug, capstoneDef, data }: WorkspaceProps & {
         validation={validation}
         isSubmitting={isSubmitting}
         moduleTitle={capstoneDef.moduleTitle}
+        selfCheck={capstoneDef.selfCheck}
+        replacesApproved={isApproved && isEditingResubmission}
         userProfile={userProfile}
       />
     </div>

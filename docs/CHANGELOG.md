@@ -6,6 +6,16 @@ All notable changes to **Prodily** (`prodily-monorepo`) are documented in this f
 
 Not pushed yet. `6d3b91b`: the self-check blocks in the held `20261024000003_schedule_cron_jobs_pg_cron.sql` and `20261030000001_cron_heartbeat_deadman.sql` failed in the Supabase SQL editor with `42P01 relation "v_job" does not exist`, which rolled back the whole run. Each job is now checked with one `EXISTS` query on `cron.job` (name, schedule, command, active) and no record variable. Same checks, same failure behaviour.
 
+## [Capstone briefs, second edition] (local branch `feat/capstone-briefs-v2`)
+
+Not pushed yet. Needs `20261225000001_capstone_workspace.sql` applied first.
+
+- Nine rewritten briefs about one made-up product (`config/capstones-v2.ts`), each with a data pack. Foundations and Discovery also have a weak and a strong example and a self-check.
+- `capstone_submissions.brief_version` records the edition. Started work stays on the first edition (`config/capstones-v1.ts`); an untouched old draft moves to the current one.
+- Template text no longer counts as words, and leftover template lines block submission.
+- The 0 to 3 scale is shown before submission. Approval needs at least 2 on every requirement (`requirementsBelowPass`).
+- Approved work can be improved and sent again.
+
 ## [Blog and daily post job] (2026-12-24)
 
 - `/blog`, `/blog/[slug]` and an RSS feed, with `BlogPosting`, FAQ and breadcrumb data, in the sitemap, `robots.txt`, `llms.txt` and footer. Posts are JSON files in `content/blog`.

@@ -20,6 +20,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
   apiPost: (...args: unknown[]) => apiPost(...args),
 }))
 
+import { getCapstoneDefinition } from '@/config/capstones'
 import CapstonePage from '@/app/(app)/capstones/[module]/page'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -145,5 +146,44 @@ describe('revisions and unsubmitted work', () => {
     expect(container.textContent).not.toContain('Saved Locally')
     expect(button('Reload')).toBeTruthy()
     expect(editor()?.value).toBe('Newer text')
+  })
+})
+
+describe('the brief', () => {
+  it('shows the facts, the score scale, the examples and the self-check of the current brief', async () => {
+    apiGet.mockResolvedValue(ok({ status: 'draft', briefVersion: 2, submission: null }))
+    await mount()
+
+    expect(container.querySelector('details table')).not.toBeNull()
+    for (const text of ['How it is scored', 'A weak and a strong example', 'Check before you submit', 'a 2 or more']) {
+      expect(container.textContent).toContain(text)
+    }
+  })
+
+  it('keeps work written on the old brief with the old brief', async () => {
+    apiGet.mockResolvedValue(ok({ status: 'draft', briefVersion: 1, submission: { content: 'My draft' } }))
+    await mount()
+
+    expect(container.textContent).toContain(getCapstoneDefinition('foundations', 1)!.scenario)
+    expect(container.textContent).not.toContain('Data pack')
+  })
+
+  it('lets a learner improve approved work, starting from the approved version', async () => {
+    apiGet.mockResolvedValue(
+      ok({ status: 'reviewed', reviewAction: 'approve', briefVersion: 1, submission: { content: 'Approved text' } })
+    )
+    await mount()
+    await click('Improve this work')
+
+    expect(editor()?.value).toBe('Approved text')
+  })
+
+  it('never shows a made-up portfolio link', async () => {
+    apiGet.mockResolvedValue(
+      ok({ status: 'submitted', submission: { content: 'Sent', is_public: true }, userProfile: { isPortfolioPublic: true } })
+    )
+    await mount()
+
+    expect(container.textContent).not.toContain('/p/you')
   })
 })
