@@ -158,7 +158,7 @@ function ChangeEmailCard() {
         return
       }
 
-      const successText = result.data.message || `Confirmation link sent to ${newEmail}.`
+      const successText = result.data.message || `Check ${newEmail} and your current inbox for a confirmation link.`
       setEmailSuccessMsg(successText)
       showClientToast('Confirmation Sent', successText, 'success')
       setEmailPassword('')
@@ -181,7 +181,7 @@ function ChangeEmailCard() {
             Change Email
           </h2>
           <p className="text-xs text-muted-foreground">
-            Update the email address used to sign in. You&apos;ll need to confirm the change from your new inbox.
+            Update the email address used to sign in. Confirm from your new inbox, and from your current one too if we send a link there.
           </p>
         </div>
       </div>

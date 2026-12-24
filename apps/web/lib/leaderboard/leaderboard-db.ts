@@ -14,7 +14,7 @@ import { calculateLevel } from '@/lib/xp/xp'
 import { calculateWeekStart, calculateRankings, type LeaderboardEntry, type RawLeaderboardUserMetric } from '@/lib/leaderboard/leaderboard'
 import * as db from '@/lib/db/leaderboard'
 import type { LeaderboardUserRow } from '@/lib/db/leaderboard'
-import { fetchAllRows } from '@/lib/db'
+import { fetchAllRows, isUniqueViolation } from '@/lib/db'
 import { PublicError } from '@/lib/errors/public-error'
 import { log } from '@/lib/monitoring/log'
 
@@ -353,6 +353,20 @@ async function buildWeeklyRawMetrics(
       throw optOutError
     }
 
+    // The RPC does not return visibility. A failed read drops the links and is not cached.
+    let publicIds = new Set<string>()
+    let linksDegraded = false
+    try {
+      publicIds = new Set((await db.selectPublicPortfolioUserIds(supabase)).map((u) => u.id))
+    } catch (publicError) {
+      linksDegraded = true
+      await reportLeaderboardQueryFailure(
+        'leaderboard.weekly_public_portfolios',
+        'Weekly leaderboard portfolio visibility query failed',
+        publicError
+      )
+    }
+
     const rawMetrics: RawLeaderboardUserMetric[] = rpcRows.map((row) => {
       const levelInfo = calculateLevel(row.total_xp || 0)
       return {
@@ -367,13 +381,14 @@ async function buildWeeklyRawMetrics(
         xpEarned: row.xp_earned ?? 0,
         currentStreak: row.current_streak ?? 0,
         totalXp: row.total_xp ?? 0,
+        hasPortfolio: Boolean(row.username) && publicIds.has(row.user_id),
       }
     })
 
     return {
       optedOutUserIds: optedOutRows.map((r) => r.user_id),
       rawMetrics,
-      degraded: false,
+      degraded: linksDegraded,
     }
   }
 
@@ -505,6 +520,7 @@ async function buildWeeklyRawMetrics(
       xpEarned,
       currentStreak: u.current_streak || 0,
       totalXp: u.total_xp || 0,
+      hasPortfolio: Boolean(u.username) && u.is_portfolio_public !== false,
     }
   })
 
@@ -555,8 +571,18 @@ async function ensureUserPresent(
       xpEarned: 0,
       currentStreak: currentUser.current_streak || 0,
       totalXp: currentUser.total_xp || 0,
+      hasPortfolio: Boolean(currentUser.username) && currentUser.is_portfolio_public !== false,
     },
   ]
+}
+
+/** The learners the viewer may see: everyone who has not opted out, and the viewer. */
+function listedFor(
+  rawMetrics: RawLeaderboardUserMetric[],
+  userId: string,
+  optedOutUserIds: ReadonlySet<string>
+): RawLeaderboardUserMetric[] {
+  return rawMetrics.filter((m) => m.userId === userId || !optedOutUserIds.has(m.userId))
 }
 
 /**
@@ -582,10 +608,9 @@ export async function getWeeklyLeaderboard(
 
   const rawMetrics = await ensureUserPresent(supabase, cached.rawMetrics, userId, cached.optedOutUserIds)
 
-  // Calculate final rankings
-  const rankedEntries = calculateRankings(rawMetrics, userId)
-  const publicEntries = rankedEntries.filter((e) => e.isCurrentUser || !cached.optedOutUserIds.has(e.userId))
-  const personalEntry = rankedEntries.find((e) => e.isCurrentUser) ?? null
+  // Ranked after the opt-outs leave, so ranks and the gap refer to the list that is shown.
+  const publicEntries = calculateRankings(listedFor(rawMetrics, userId, cached.optedOutUserIds), userId)
+  const personalEntry = publicEntries.find((e) => e.isCurrentUser) ?? null
 
   return {
     weekStart,
@@ -633,9 +658,8 @@ export async function getCohortLeaderboard(
     rawMetrics = await ensureUserPresent(supabase, rawMetrics, userId, cached.optedOutUserIds)
   }
 
-  const rankedEntries = calculateRankings(rawMetrics, userId)
-  const publicEntries = rankedEntries.filter((e) => e.isCurrentUser || !cached.optedOutUserIds.has(e.userId))
-  const personalEntry = rankedEntries.find((e) => e.isCurrentUser) ?? null
+  const publicEntries = calculateRankings(listedFor(rawMetrics, userId, cached.optedOutUserIds), userId)
+  const personalEntry = publicEntries.find((e) => e.isCurrentUser) ?? null
 
   return {
     weekStart,
@@ -667,7 +691,8 @@ export async function getFriendLeaderboard(
   }
 
   const entries = existingEntries ?? (await getWeeklyLeaderboard(supabase, userId)).entries
-  return entries.filter((e) => friendIds.has(e.userId))
+  // Ranked among friends here, so the first load and the client refetch agree.
+  return calculateRankings(entries.filter((e) => friendIds.has(e.userId)), userId)
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -712,8 +737,9 @@ export async function addFriend(
 
   const { error } = await db.insertFriendEdge(supabase, userId, targetUser.id)
 
-  if (error && !error.toString().includes('duplicate')) {
-    throw error
+  if (error) {
+    if (!isUniqueViolation(error)) throw error
+    return { success: true, message: `@${targetUser.username || 'friend'} is already on your friends list.` }
   }
 
   return { success: true, message: `Added @${targetUser.username || 'friend'} to your learning friends!` }

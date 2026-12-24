@@ -62,7 +62,7 @@ export function LeaderboardTable({ entries }: LeaderboardTableProps) {
                     {entry.levelTitle} • Level {entry.level}
                   </span>
                 </div>
-                {entry.username && (
+                {entry.hasPortfolio && (
                   <Link
                     href={`/p/${entry.username}`}
                     target="_blank"
@@ -210,7 +210,7 @@ export function LeaderboardTable({ entries }: LeaderboardTableProps) {
                   {/* Actions */}
                   <td className="py-3 px-4 text-right">
                     <div className="flex items-center justify-end gap-2">
-                      {entry.username && (
+                      {entry.hasPortfolio && (
                         <Link
                           href={`/p/${entry.username}`}
                           target="_blank"

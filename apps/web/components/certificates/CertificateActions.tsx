@@ -135,15 +135,17 @@ export function CertificateActions({
           )}
         </Button>
 
-        <Link
-          href={portfolioUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline border-l border-border/80 pl-3"
-        >
-          <span>View Public Portfolio</span>
-          <ExternalLink className="w-3.5 h-3.5" />
-        </Link>
+        {portfolioUrl && (
+          <Link
+            href={portfolioUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline border-l border-border/80 pl-3"
+          >
+            <span>View Public Portfolio</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
+        )}
       </div>
     </div>
   )

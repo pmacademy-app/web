@@ -434,7 +434,8 @@ export async function verifyCertificate(
     .eq('id', cert.user_id)
     .single()
 
-  const username = user?.username || `user_${cert.user_id.substring(0, 8)}`
+  // Empty without a saved username: there is no portfolio page to link to.
+  const username = user?.username || ''
   const learnerName = user?.name || cert.learner_name
   const avatarUrl = user?.avatar_url || null
   const levelInfo = calculateLevel(cert.total_xp)
@@ -464,7 +465,7 @@ export async function verifyCertificate(
     issuedAt: cert.issued_at,
     isValid: true,
     verificationUrl: `${origin}/verify/${encodeURIComponent(cert.certificate_code)}`,
-    portfolioUrl: `${origin}/p/${encodeURIComponent(username)}`,
+    portfolioUrl: username ? `${origin}/p/${encodeURIComponent(username)}` : '',
   }
 }
 

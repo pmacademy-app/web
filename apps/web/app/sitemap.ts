@@ -18,13 +18,16 @@ const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl).replace(/\/$
  *  - All 10 detailed framework pages (/frameworks/[slug])
  *  - The comprehensive product management glossary hub (/glossary) and one page per indexable term (/glossary/[slug])
  *  - All 90 public lesson preview pages (/lessons/lesson-001 ... /lessons/lesson-090) with real updatedAt
- *  - The blog and every post published when the site was built
+ *  - The blog and every published post
  *  - All publicly accessible user portfolios (/p/[username]) and public capstone case studies (/p/[username]/capstones/[moduleSlug])
  *
  * Excludes:
  *  - All private/unconfigured user portfolios (is_portfolio_public: false)
  *  - All authenticated/admin app routes (/dashboard, /settings, /admin, /academy, etc.)
  */
+// Rebuilt hourly: a build without the service key must not freeze an empty portfolio list.
+export const revalidate = 3600
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const marketingRoutes: MetadataRoute.Sitemap = [
     {
@@ -119,8 +122,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
     }))
 
-  // shortcut: built once per deploy, so a post scheduled for later today is listed from the
-  // next deploy (the daily job makes one every day). /blog and its RSS feed list it at once.
   const posts = await fetchBlogPosts()
   const blogRoutes: MetadataRoute.Sitemap = [
     {
@@ -141,6 +142,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const supabase = createServiceRoleClient()
     const publicPortfolios = await getPublicPortfolioSitemapEntries(supabase)
+    if (publicPortfolios.length === 0) {
+      // The helper returns [] on a failed read too, and this site always has public portfolios.
+      console.error('[sitemap] No public portfolios to list: check SUPABASE_SERVICE_ROLE_KEY and the users read.')
+    }
     for (const entry of publicPortfolios) {
       portfolioRoutes.push({
         url: `${siteUrl}/p/${encodeURIComponent(entry.username.toLowerCase())}`,

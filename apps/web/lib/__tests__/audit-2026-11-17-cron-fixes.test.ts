@@ -1,10 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // Code audit 2026-11-17, findings 3, 5, 9, 16 and the fetchAllRows merge:
 // - a failed users read or a caught exception makes weekly-recap and daily-reminder answer 500,
 //   so withCronHeartbeat records the run as failed;
 // - weekly-recap skips a page when the XP or lesson read fails, and pages the lesson read;
-// - weekly-recap falls back to the profile timezone when there is no preferences row;
+// - weekly-recap follows the admin day and hour (replaced finding 9, audit 2026-12);
 // - daily-reminder reads due-card counts once per page, not once per learner.
 
 const hoisted = vi.hoisted(() => ({ afterCallbacks: [] as Array<() => unknown> }))
@@ -53,10 +53,6 @@ vi.mock('@/lib/notifications/send-window', async (importOriginal) => ({
   findQueuedIdempotencyKeys: vi.fn(async () => new Set<string>()),
 }))
 
-vi.mock('@/lib/notifications/timezone', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/lib/notifications/timezone')>()
-  return { ...real, getUserLocalTime: vi.fn(real.getUserLocalTime) }
-})
 
 vi.mock('@/lib/flashcards-due-counts', () => ({
   getDueCardsCounts: vi.fn(async (_s: unknown, ids: readonly string[]) => new Map(ids.map((id) => [id, 4]))),
@@ -79,10 +75,10 @@ import * as supabaseModule from '@/lib/supabase'
 import { enqueueNotificationItem } from '@/lib/notifications/queue/processor'
 import { getBatchUserNotificationPreferences } from '@/lib/notifications/preferences/defaults'
 import { findQueuedIdempotencyKeys } from '@/lib/notifications/send-window'
-import { getUserLocalTime } from '@/lib/notifications/timezone'
 import { getDueCardsCounts } from '@/lib/flashcards-due-counts'
 import { logSystemError } from '@/lib/monitoring/logger'
 import { POST as handleDailyReminder } from '../../app/api/cron/daily-reminder/route'
+import { EmailAutomationsService } from '@/lib/notifications/automations/service'
 import { POST as handleWeeklyRecap } from '../../app/api/cron/weekly-recap/route'
 
 const TEST_CRON_SECRET = 'test-cron-secret'
@@ -171,7 +167,6 @@ beforeEach(() => {
   hoisted.afterCallbacks.length = 0
   vi.mocked(enqueueNotificationItem).mockClear()
   vi.mocked(logSystemError).mockClear()
-  vi.mocked(getUserLocalTime).mockClear()
   vi.mocked(getDueCardsCounts).mockClear()
   vi.mocked(getBatchUserNotificationPreferences).mockReset().mockResolvedValue(new Map())
   vi.mocked(findQueuedIdempotencyKeys).mockReset().mockResolvedValue(new Set())
@@ -279,23 +274,62 @@ describe('audit #5: weekly-recap checks the XP and lesson reads', () => {
   })
 })
 
-describe('audit #9: weekly-recap timezone fallback', () => {
-  function run(prefs: Map<string, unknown>) {
-    vi.mocked(getBatchUserNotificationPreferences).mockResolvedValue(prefs as never)
-    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(
-      fakeSupabase({ users: [learner(1, { timezone: 'Asia/Kolkata' })], heartbeats: [] }) as never
+// Audit 2026-12: learners cannot choose a recap day or time, so the admin schedule (UTC) decides.
+// This replaced the audit #9 tests, which read the schedule in the learner's local time.
+describe('weekly-recap follows the admin schedule', () => {
+  afterEach(() => vi.useRealTimers())
+
+  async function runAt(iso: string, dayOfWeek: number, hourUtc: number) {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(iso))
+    vi.mocked(EmailAutomationsService.getDigestSchedules).mockResolvedValueOnce({
+      dailyReminder: { enabled: true, hourUtc: 9 },
+      weeklyRecap: { enabled: true, dayOfWeek, hourUtc },
+    } as never)
+    // The defaults every learner carries (Sunday 18:00) must not override the admin.
+    vi.mocked(getBatchUserNotificationPreferences).mockResolvedValue(
+      new Map([['u-0001', { preferredRecapDay: 0, preferredRecapHour: 18, timezone: 'Asia/Kolkata' }]]) as never
     )
-    return handleWeeklyRecap(req('weekly-recap', false))
+    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(
+      fakeSupabase({
+        users: [learner(1, { timezone: 'Asia/Kolkata' })],
+        tables: { xp_events: { data: [{ user_id: 'u-0001', xp_amount: 10, created_at: iso }], error: null } },
+        heartbeats: [],
+      }) as never
+    )
+    return (await handleWeeklyRecap(req('weekly-recap', false))).json()
   }
 
-  it('uses users.timezone when there is no preferences row', async () => {
-    await run(new Map())
-    expect(vi.mocked(getUserLocalTime).mock.calls.map((c) => c[0])).toEqual(['Asia/Kolkata'])
+  // The weekly goal columns come from a held migration: naming them would fail the whole read.
+  it('reads users without naming the held weekly goal columns', async () => {
+    const selected: string[] = []
+    const fake = fakeSupabase({ users: [], heartbeats: [] })
+    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue({
+      from: (table: string) => {
+        const builder = fake.from(table)
+        if (table === 'users') builder.select = (columns: string) => (selected.push(columns), builder)
+        return builder
+      },
+    } as never)
+
+    await handleWeeklyRecap(req('weekly-recap'))
+
+    expect(selected).toEqual(['*'])
   })
 
-  it('the preferences row timezone still wins', async () => {
-    await run(new Map([['u-0001', { timezone: 'America/New_York' }]]))
-    expect(vi.mocked(getUserLocalTime).mock.calls.map((c) => c[0])).toEqual(['America/New_York'])
+  // 2026-12-23 is a Wednesday.
+  it('sends on the admin day from the admin hour, keyed once per ISO week', async () => {
+    expect((await runAt('2026-12-23T07:30:00Z', 3, 7)).recapsQueued).toBe(1)
+    expect(vi.mocked(enqueueNotificationItem).mock.calls[0][0].idempotencyKey).toBe('weekly-recap-u-0001-2026-W52')
+  })
+
+  it('waits before the admin hour', async () => {
+    expect((await runAt('2026-12-23T06:30:00Z', 3, 7)).recapsQueued).toBe(0)
+  })
+
+  // 2026-12-27 is a Sunday; 13:00 UTC is 18:30 in India, the old default.
+  it('does not send on the old Sunday default when the admin chose Monday at 15:00', async () => {
+    expect((await runAt('2026-12-21T13:00:00Z', 1, 15)).recapsQueued).toBe(0)
   })
 })
 

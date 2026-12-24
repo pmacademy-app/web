@@ -72,7 +72,7 @@ export function calculatePortfolioReadiness(input: PortfolioReadinessInput): Por
     {
       id: 'username',
       label: 'Portfolio Handle',
-      description: 'A clean vanity handle for your public /p/[username] link.',
+      description: 'Claim your link: save a username for your public portfolio page.',
       isComplete: hasUsername,
       importance: 'essential',
       actionAnchor: 'setting-username',
@@ -210,7 +210,7 @@ export function calculatePortfolioVerification(
   return { isAutoEligible, isVerified: isAutoEligible, source: 'auto', linkCount }
 }
 
-/** The username Settings shows (and readiness counts) when the learner has not chosen one. */
+/** The username Settings suggests when the learner has not saved one. */
 export function portfolioFallbackUsername(name: string | null | undefined, userId: string): string {
   return name ? name.toLowerCase().replace(/[^a-z0-9]/g, '') : `user_${userId.substring(0, 8)}`
 }
@@ -235,7 +235,7 @@ export function portfolioReadinessInputFromUserRow(
 ): PortfolioReadinessInput {
   return {
     name: user.name || '',
-    username: user.username || portfolioFallbackUsername(user.name, userId),
+    username: user.username || '',
     bio: user.bio || '',
     avatarUrl: user.avatar_url || '',
     linkedinUrl: user.linkedin_url || '',

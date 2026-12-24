@@ -21,7 +21,7 @@ import { fetchAllRows, type Db, type Row, type Selected } from '@/lib/db'
 /** The user columns the weekly board renders. */
 export type LeaderboardUserRow = Selected<
   'users',
-  'id' | 'username' | 'name' | 'avatar_url' | 'total_xp' | 'current_streak' | 'level'
+  'id' | 'username' | 'name' | 'avatar_url' | 'total_xp' | 'current_streak' | 'level' | 'is_portfolio_public'
 >
 
 export type WeeklyLessonRow = Selected<'user_lesson_progress', 'user_id' | 'status' | 'completed_at'>
@@ -38,10 +38,17 @@ export function selectRankedUsers(db: Db): Promise<LeaderboardUserRow[]> {
   return fetchAllRows<LeaderboardUserRow>((from, to) =>
     db
       .from('users')
-      .select('id, username, name, avatar_url, total_xp, current_streak, level')
+      .select('id, username, name, avatar_url, total_xp, current_streak, level, is_portfolio_public')
       .gt('total_xp', 0)
       .order('id', { ascending: true })
       .range(from, to)
+  )
+}
+
+/** The users whose portfolio is public, for the name links on the board. */
+export function selectPublicPortfolioUserIds(db: Db): Promise<Selected<'users', 'id'>[]> {
+  return fetchAllRows<Selected<'users', 'id'>>((from, to) =>
+    db.from('users').select('id').eq('is_portfolio_public', true).order('id', { ascending: true }).range(from, to)
   )
 }
 
@@ -145,7 +152,7 @@ export async function selectSingleRankedUser(
 ): Promise<LeaderboardUserRow | null> {
   const { data } = await db
     .from('users')
-    .select('id, username, name, avatar_url, total_xp, current_streak, level')
+    .select('id, username, name, avatar_url, total_xp, current_streak, level, is_portfolio_public')
     .eq('id', userId)
     .maybeSingle()
 

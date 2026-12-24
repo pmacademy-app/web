@@ -89,6 +89,9 @@ async function performUnsubscribe(supabase: ServiceClient, userId: string): Prom
       marketing_email: false,
       marketing_in_app: false,
       learning_email: false,
+      achievements_email: false,
+      certificates_email: false,
+      portfolio_email: false,
       product_updates_email: false,
       updated_at: new Date().toISOString(),
     })
@@ -97,11 +100,12 @@ async function performUnsubscribe(supabase: ServiceClient, userId: string): Prom
 
   if (email) {
     type DBUpsertChain = {
-      upsert: (data: Record<string, unknown>, opts: { onConflict: string }) => PromiseLike<{ error: { message: string } | null }>
+      upsert: (data: Record<string, unknown>, opts: { onConflict: string; ignoreDuplicates: boolean }) => PromiseLike<{ error: { message: string } | null }>
     }
     const { error: suppressError } = await (supabase.from('email_suppressions') as unknown as DBUpsertChain).upsert(
       { email, reason: 'user_unsubscribe', suppressed_at: new Date().toISOString() },
-      { onConflict: 'email' }
+      // A bounce or spam complaint already on file keeps its reason: that one is never lifted.
+      { onConflict: 'email', ignoreDuplicates: true }
     )
     if (suppressError) throw new Error(`unsubscribe suppression upsert failed: ${suppressError.message}`)
   }

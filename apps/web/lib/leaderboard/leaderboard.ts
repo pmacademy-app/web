@@ -25,6 +25,8 @@ export interface RawLeaderboardUserMetric {
   currentStreak: number
   totalXp?: number
   previousRank?: number | null
+  /** True when the name may link to /p/<username>: public portfolio and a saved username. */
+  hasPortfolio?: boolean
 }
 
 export interface LeaderboardEntry extends RawLeaderboardUserMetric {
@@ -98,13 +100,11 @@ export function calculateRankings(
     const positionChange = previousRank - rank
     const tierInfo = getLeaderboardTier(item.level, item.totalXp ?? item.xpEarned)
 
-    // Calculate gap to next rank
+    // XP decides the order only when days and lessons are level, so only then is there a gap to show.
     let pointsToNextRank: number | null = null
-    if (index > 0) {
-      const aheadUser = sorted[index - 1]
-      // Calculate XP gap if days and lessons are equal, or estimate XP needed
-      const xpGap = (aheadUser.xpEarned || 0) - (item.xpEarned || 0) + 1
-      pointsToNextRank = xpGap > 0 ? xpGap : 10
+    const ahead = sorted[index - 1]
+    if (ahead && ahead.daysStudied === item.daysStudied && ahead.lessonsCompleted === item.lessonsCompleted) {
+      pointsToNextRank = ahead.xpEarned - item.xpEarned || null
     }
 
     return {

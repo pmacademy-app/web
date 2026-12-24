@@ -138,7 +138,7 @@ describe('Leaderboard & Consistency Ranking Unit Test Suite', () => {
       expect(ranked[0].pointsToNextRank).toBeNull()
 
       expect(ranked[1].tier).toBe('Bronze')
-      expect(ranked[1].pointsToNextRank).toBe(51) // 500 - 450 + 1
+      expect(ranked[1].pointsToNextRank).toBe(50) // 500 - 450, the real gap (audit 2026-12)
     })
   })
 })

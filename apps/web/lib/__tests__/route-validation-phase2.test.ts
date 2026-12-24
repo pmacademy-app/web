@@ -262,7 +262,6 @@ describe('route validation phase 2: routes use the schemas', () => {
     ['settings/delete-account/route.ts', 'parseBody(destructiveReauthBodySchema'],
     ['settings/reset/flashcards/route.ts', 'parseBody(destructiveReauthBodySchema'],
     ['settings/reset/progress/route.ts', 'parseBody(resetProgressBodySchema'],
-    ['settings/reset/skill-radar/route.ts', 'parseBody(destructiveReauthBodySchema'],
     ['settings/reset/streak/route.ts', 'parseBody(destructiveReauthBodySchema'],
     ['settings/reset/xp/route.ts', 'parseBody(destructiveReauthBodySchema'],
     ['settings/security/route.ts', 'parseBody(changePasswordBodySchema'],

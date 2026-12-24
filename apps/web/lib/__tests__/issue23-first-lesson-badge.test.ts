@@ -68,7 +68,7 @@ function seedDb(
       id: USER,
       email: 'learner@example.com',
       name: 'Learner',
-      username: 'learner',
+      username: null,
       level: 1,
       total_xp: 25,
       current_streak: 1,
@@ -233,7 +233,7 @@ describe('the other badges earned by studying (ISSUE-23)', () => {
     )
   })
 
-  it('never awards the two badges whose rules are met without earning them', async () => {
+  it('never awards a badge for holding a freeze or for the public-by-default portfolio', async () => {
     const db = seedDb({ user: { streak_freezes_available: 2, is_portfolio_public: true } })
 
     await completeLesson(db)

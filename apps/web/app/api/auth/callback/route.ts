@@ -497,6 +497,12 @@ export async function GET(request: NextRequest) {
         : createServiceRoleClient()
       const { data, error } = await authClient.auth.verifyOtp({ token_hash, type })
 
+      // With secure email change on, the first of the two links changes nothing yet:
+      // GoTrue answers with a message and no user.
+      if (!error && type === 'email_change' && !data.session && (!data.user?.id || data.user.new_email)) {
+        return NextResponse.redirect(new URL('/email-verified?status=pending', requestUrl.origin))
+      }
+
       if (!error && data.user) {
         // Recovery writes nothing to the database (the user already exists), so it
         // never gets a service-role database client.

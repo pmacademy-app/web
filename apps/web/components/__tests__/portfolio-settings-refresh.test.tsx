@@ -126,18 +126,17 @@ describe('PortfolioSettingsForm — share card preview link', () => {
   const previewLink = (el: HTMLElement) =>
     Array.from(el.querySelectorAll('a')).find((a) => a.textContent?.includes('Social Preview Card'))
 
-  it('points at the canonical card path, whatever is typed in the username box', () => {
+  it('points at the card of the saved username, not at what is typed in the box', () => {
     const el = renderForm()
     expect(previewLink(el)?.getAttribute('href')).toBe('/api/og/portfolio/ada')
 
-    // The card route serves one lowercase, trimmed, encoded path per learner; a raw form value
-    // would open a redirect at best and a broken URL at worst.
+    // An unsaved handle has no card yet.
     const input = el.querySelector('#setting-username') as HTMLInputElement
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
     act(() => {
       setValue.call(input, ' Ada L/x ')
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
-    expect(previewLink(el)?.getAttribute('href')).toBe('/api/og/portfolio/ada%20l%2Fx')
+    expect(previewLink(el)?.getAttribute('href')).toBe('/api/og/portfolio/ada')
   })
 })

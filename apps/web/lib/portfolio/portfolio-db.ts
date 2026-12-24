@@ -114,6 +114,8 @@ export interface PortfolioSettingsData {
   portfolioLayout?: PortfolioSectionId[]
   featuredCapstoneId?: string | null
   portfolioViewCount?: number
+  /** Read only: offered to a learner who has not saved a username. Never used in a link. */
+  suggestedUsername?: string
   /** Admin override for automatic Portfolio Verification, if any (null = automatic). */
   verificationOverride?: PortfolioVerificationOverride
 }
@@ -516,7 +518,9 @@ export async function getPortfolioSettings(
     : DEFAULT_PORTFOLIO_LAYOUT
 
   return {
-    username: user.username || fallbackUsername,
+    // No saved username, no link: portfolios are public by default, so none is assigned here.
+    username: user.username || '',
+    ...(!user.username && validateUsername(fallbackUsername).isValid ? { suggestedUsername: fallbackUsername } : {}),
     name: user.name || '',
     bio: user.bio || '',
     avatarUrl: user.avatar_url || '',

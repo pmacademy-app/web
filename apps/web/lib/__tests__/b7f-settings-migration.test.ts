@@ -7,6 +7,7 @@ import { validateOptionalUrl, validateWritableUrl } from '@/lib/portfolio/portfo
 const getAuthenticatedUserFromRequest = vi.fn()
 const updateChain = vi.fn()
 
+vi.mock('@/lib/badges/evaluate-after-xp', () => ({ evaluateBadgesAfterXp: vi.fn() }))
 vi.mock('@/lib/auth', () => ({
   getAuthenticatedUserFromRequest: (req: Request) => getAuthenticatedUserFromRequest(req),
 }))
@@ -215,7 +216,6 @@ describe('B7-F — migration scope', () => {
       'settings/profile/route.ts',
       'settings/reset/flashcards/route.ts',
       'settings/reset/progress/route.ts',
-      'settings/reset/skill-radar/route.ts',
       'settings/reset/streak/route.ts',
       'settings/reset/xp/route.ts',
       'settings/security/change-email/route.ts',

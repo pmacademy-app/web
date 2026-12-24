@@ -219,9 +219,10 @@ describe('B7-H — the repository satisfies the rule it just adopted', () => {
   // and `progress/route.ts`, all on `withRoute`.
   // 79 since the dashboard address added `auth/handoff/route.ts` (session handoff, on `withRoute`).
   // 80 since the Product Hunt launch bar added `launch-banner/route.ts` (public yes or no, on `withRoute`).
-  it('accounts for all 80 routes', () => {
-    expect(files).toHaveLength(80)
-    expect(migrated).toHaveLength(77)
+  // 79 since the Skill Radar reset went: the radar is computed from lesson progress alone.
+  it('accounts for all 79 routes', () => {
+    expect(files).toHaveLength(79)
+    expect(migrated).toHaveLength(76)
   })
 
   it('allows a route.tsx handler only for the listed OG image routes', () => {
@@ -243,7 +244,7 @@ describe('B7-H — the repository satisfies the rule it just adopted', () => {
     // 10 since the dashboard address added auth/handoff.
     expect(inGroup('auth/')).toBe(10)
     // 13 since the avatar frame picker added settings/avatar-frame.
-    expect(inGroup('settings/')).toBe(13)
+    expect(inGroup('settings/')).toBe(12)
     // 0 since the admin routes moved to the admin console repository.
     expect(inGroup('admin/')).toBe(0)
     expect(inGroup('internal/')).toBe(1)

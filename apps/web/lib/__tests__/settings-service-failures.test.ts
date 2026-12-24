@@ -195,36 +195,9 @@ describe('#13 resetProgress and resetXp throw on the first failed write', () => 
     expect(fake.getTableRows('quiz_attempts')).toHaveLength(1)
   })
 
-  it('module reset throws when the capstone delete fails', async () => {
-    failWritesTo('capstone_submissions')
-    await expect(resetProgress(client, 'usr_del', 'not-a-real-module')).rejects.toThrow(/capstones/)
-  })
-
   it('module reset (legacy slug path) throws when the progress delete fails', async () => {
     failWritesTo('user_lesson_progress')
     await expect(resetProgress(client, 'usr_del', 'not-a-real-module')).rejects.toThrow(/lesson progress/)
-  })
-
-  // Growth's capstone is stored under the slug `metrics`.
-  it.each([
-    ['growth', 'metrics'],
-    ['strategy', 'strategy'],
-  ])('resetting the module %s removes its own capstone (%s) and no other', async (moduleSlug, capstoneSlug) => {
-    const slugs = ['metrics', 'strategy']
-    fake.seed(
-      'capstone_submissions',
-      slugs.map((slug) => ({ id: `cap-${slug}`, user_id: 'usr_del', module_slug: slug, status: 'submitted' }))
-    )
-    fake.seed(
-      'reflections',
-      slugs.map((slug) => ({ id: `ref-${slug}`, user_id: 'usr_del', lesson_id: `capstone-${slug}` }))
-    )
-
-    await resetProgress(client, 'usr_del', moduleSlug)
-
-    const kept = slugs.filter((slug) => slug !== capstoneSlug)
-    expect(fake.getTableRows('capstone_submissions').map((row) => row.module_slug)).toEqual(kept)
-    expect(fake.getTableRows('reflections').map((row) => row.lesson_id)).toEqual(kept.map((slug) => `capstone-${slug}`))
   })
 
   describe('badges', () => {
@@ -243,7 +216,7 @@ describe('#13 resetProgress and resetXp throw on the first failed write', () => 
       async (table) => {
         failReadsOf(table)
         await expect(resetProgress(client, 'usr_del', 'growth')).rejects.toMatchObject({
-          cleared: ['lesson progress', 'quiz attempts', 'flashcards', 'reflections', 'capstones'],
+          cleared: ['lesson progress', 'quiz attempts'],
           notCleared: ['badges'],
         })
         expect(badges()).toEqual(['b-first_lesson', 'b-first_capstone', 'b-streak_7'])
@@ -257,7 +230,7 @@ describe('#13 resetProgress and resetXp throw on the first failed write', () => 
       fake.clearError('user_badges')
 
       await resetProgress(client, 'usr_del', 'all')
-      expect(badges()).toEqual(['b-streak_7'])
+      expect(badges()).toEqual(['b-first_capstone', 'b-streak_7'])
     })
   })
 

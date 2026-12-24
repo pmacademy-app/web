@@ -236,14 +236,16 @@ export default async function CertificateVerificationPage({ params }: PageProps)
               </div>
             </div>
 
-            <Link
-              href={cert.portfolioUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs font-bold text-primary hover:underline"
-            >
-              View Full Portfolio →
-            </Link>
+            {cert.portfolioUrl && (
+              <Link
+                href={cert.portfolioUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-bold text-primary hover:underline"
+              >
+                View Full Portfolio →
+              </Link>
+            )}
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -252,7 +254,9 @@ export default async function CertificateVerificationPage({ params }: PageProps)
                 <User className="w-3.5 h-3.5 text-primary" /> Credential Holder
               </span>
               <div className="text-base font-bold text-foreground truncate">{cert.learnerName}</div>
-              <span className="text-[10px] text-muted-foreground font-mono">@{cert.username}</span>
+              {cert.username && (
+                <span className="text-[10px] text-muted-foreground font-mono">@{cert.username}</span>
+              )}
             </div>
 
             <div className="rounded-xl border border-border/80 bg-card/60 p-4 space-y-1">

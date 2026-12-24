@@ -16,6 +16,18 @@ Not pushed yet. Needs `20261225000001_capstone_workspace.sql` applied first.
 - The 0 to 3 scale is shown before submission. Approval needs at least 2 on every requirement (`requirementsBelowPass`).
 - Approved work can be improved and sent again.
 
+## [App audit fixes] (local branch `fix/app-audit-dec-2026`)
+
+Not pushed yet. Needs `20261225000001_capstone_workspace.sql` applied first. The 70 percent lesson rule and the weekly goal also wait for `20261113000005` and `20261113000006`.
+
+- Capstones: revisions and reflections are saved, and a failed load no longer opens an empty editor.
+- Lessons: a failed quiz save says so, the skill radar reads the right lessons, and the course has an ending.
+- Resets delete lesson progress only. Capstones, reflections and flashcards stay. The Skill Radar reset is gone.
+- Account: a profile save keeps the photo, an email change mails both addresses, and an unsubscribe can be undone in Settings.
+- Portfolio: no link until a username is saved.
+- Badges show as earned only once awarded. Leaderboard ranks, gaps and links are corrected.
+- The sitemap is rebuilt hourly and lists public portfolios. The weekly recap follows the admin day and hour (UTC).
+
 ## [Blog and daily post job] (2026-12-24)
 
 - `/blog`, `/blog/[slug]` and an RSS feed, with `BlogPosting`, FAQ and breadcrumb data, in the sitemap, `robots.txt`, `llms.txt` and footer. Posts are JSON files in `content/blog`.
