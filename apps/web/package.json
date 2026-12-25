@@ -58,9 +58,13 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@astryxdesign/cli": "^0.7.17",
+    "@astryxdesign/core": "^0.7.17",
+    "@astryxdesign/theme-neutral": "^0.7.17",
     "@base-ui/react": "^1.9.0",
     "@hookform/resolvers": "^5.5.7",
     "@next/third-parties": "^16.4.6",
+    "@stylexjs/stylex": "^0.19.2",
     "@supabase/supabase-js": "^2.119.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "2.1.0",
