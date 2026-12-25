@@ -2,23 +2,20 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { fetchCompiledLesson, fetchCurriculumData, resolveSlugToId } from '@/lib/lesson-loader'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { Model, moduleModel } from '@/components/marketing/site/art'
-import { CtaCard, Eyebrow, PageHeader } from '@/components/marketing/site/page-parts'
+import { ArrowLeft } from 'lucide-react'
+import { Breadcrumb } from '@/components/marketing/breadcrumb'
 import {
-  ARROW_NUDGE,
-  BUTTON_ACCENT,
   BUTTON_PRIMARY,
-  BUTTON_SECONDARY,
   CARD_TITLE,
-  EYEBROW,
+  CONTAINER,
   LINK_TEXT,
-  SECTION_TITLE,
-  SHADOW_PAPER,
+  PAGE_TITLE,
+  SCROLL_OFFSET,
+  SECTION_END,
+  TINT_PANEL,
   skillAccent,
 } from '@/components/marketing/styles'
 import { HOME_CAPSTONES } from '@/config/marketing'
-import { SignupLink } from '@/hooks/use-session-cta'
 import { BlockTreeServerRenderer } from '@/renderer/block-tree-server'
 import { BRAND } from '@/lib/brand'
 import { getModuleTitle } from '@/lib/curriculum/module-meta'
@@ -159,6 +156,19 @@ export default async function PublicLessonPage({ params }: PageProps) {
   const moduleLessons = (curriculum?.lessons ?? []).filter((l) => l.module === lesson.module)
   const capstone = HOME_CAPSTONES[position.moduleNumber - 1] ?? HOME_CAPSTONES[0]
 
+  // Theory blocks only wrap their children, so they are unwrapped to give each heading
+  // an id for the table of contents.
+  const bodyBlocks = previewBlocks.flatMap((b) => (b.type === 'theory' && b.children?.length ? b.children : [b]))
+  const toc = [
+    ...(lesson.inShort ? [{ id: 'in-short', label: 'In short' }] : []),
+    ...bodyBlocks
+      .filter((b) => b.type === 'heading')
+      .map((b) => ({ id: b.blockId, label: String(b.text ?? '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '') })),
+    { id: 'quiz', label: 'Check yourself' },
+  ]
+  const tocLink =
+    'flex min-h-11 items-center rounded-[0.625rem] px-3.5 py-2 text-[0.9375rem] leading-snug text-ink-muted hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+
   return (
     <article style={skillAccent(capstone.skill)}>
       <script
@@ -170,70 +180,67 @@ export default async function PublicLessonPage({ params }: PageProps) {
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbSchema) }}
       />
 
-      <PageHeader
-        model={moduleModel(position.moduleNumber)}
-        eyebrow={`Lesson ${position.lessonNumber} of ${lesson.totalInModule}, ${lesson.estimatedReadingTime} min read`}
-        title={lesson.title}
-        above={
-          <nav aria-label="Breadcrumb">
-            <ol className="flex flex-wrap items-center gap-x-2 text-body-sm text-ink-muted [&_a]:inline-flex [&_a]:min-h-9 [&_li]:flex [&_li]:min-h-9 [&_li]:items-center max-sm:[&_li:first-child]:hidden max-sm:[&_li:nth-child(2)]:before:hidden [&_a]:items-center [&_a]:rounded-sm [&_a]:text-primary-text [&_a]:underline-offset-4 [&_a:focus-visible]:outline-none [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-focus [&_a:hover]:underline [&_li+li]:before:mr-2 [&_li+li]:before:text-ink-muted [&_li+li]:before:content-['/']">
-              <li>
-                <Link href="/">Home</Link>
-              </li>
-              <li>
-                <Link href="/curriculum">Curriculum</Link>
-              </li>
-              <li>
-                <Link href={`/curriculum#module-${lesson.module}`}>{moduleTitle}</Link>
-              </li>
-              <li aria-current="page">{position.label}</li>
-            </ol>
-          </nav>
-        }
-      >
-        <p className="text-[0.9375rem] text-ink-muted">
-          Written by{' '}
-          <a href="https://adityagangwani.me" target="_blank" rel="noopener noreferrer" className={LINK_TEXT}>
-            Aditya Gangwani
-          </a>
-          . Updated {formattedDate}
-        </p>
-      </PageHeader>
+      <div className="px-5 pt-[6.5rem] md:px-10 md:pt-[8.25rem]">
+        <div className="mx-auto max-w-[1200px]">
+          <p className="pb-3 text-[0.875rem] text-ink-muted">
+            Module {position.moduleNumber}, lesson {position.lessonNumber} of {lesson.totalInModule}
+          </p>
+          <div aria-hidden="true" className="h-[3px] bg-border">
+            <div className="h-full bg-brand" style={{ width: `${(position.lessonNumber / lesson.totalInModule) * 100}%` }} />
+          </div>
+        </div>
+      </div>
 
-      <div className="mx-auto grid max-w-[1200px] gap-x-[4.5rem] gap-y-12 px-5 pt-12 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_21rem] lg:px-6">
-        <div className="min-w-0">
+      <div className={cn(CONTAINER, SECTION_END, 'grid gap-x-[5.5rem] gap-y-14 pt-10 md:pt-16 lg:grid-cols-[13rem_minmax(0,46rem)]')}>
+        <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+          <Breadcrumb
+            items={[
+              { label: 'Home', href: '/' },
+              { label: 'Curriculum', href: '/curriculum' },
+              { label: moduleTitle, href: `/curriculum#module-${lesson.module}` },
+              { label: position.label },
+            ]}
+          />
+          <h1 className={cn(PAGE_TITLE, 'mt-3 break-words text-[clamp(2.25rem,4.4vw,3.875rem)] leading-[1.06]')}>{lesson.title}</h1>
+          <p className="mt-[1.125rem] text-ink-muted">
+            Written by{' '}
+            <a href="https://adityagangwani.me" target="_blank" rel="noopener noreferrer" className={LINK_TEXT}>
+              Aditya Gangwani
+            </a>
+            . {lesson.estimatedReadingTime} min read, updated {formattedDate}.
+          </p>
+
           {lesson.inShort && (
-            <aside aria-label="In short" className="mb-10">
-              <h2 className={cn(EYEBROW, 'text-tint')}>In short</h2>
-              <p className="mt-3 font-display text-[1.25rem] font-bold leading-[1.45] tracking-[-0.02em] text-foreground text-pretty sm:text-[1.5rem]">
-                {lesson.inShort}
-              </p>
+            <aside id="in-short" aria-label="In short" className={cn(TINT_PANEL, SCROLL_OFFSET, 'mt-10 px-6 py-6 md:px-8')}>
+              <h2 className="mb-1.5 text-[0.875rem] font-semibold text-primary">In short</h2>
+              <p className="text-[1.125rem] text-foreground text-pretty">{lesson.inShort}</p>
             </aside>
           )}
 
           {/* Lesson preview, rendered on the server. The last lines fade into the card below. */}
-          <div className="site-lesson [mask-image:linear-gradient(to_top,transparent,black_7rem)]">
-            <BlockTreeServerRenderer blocks={previewBlocks} lessonId={lesson.id} />
+          <div className="site-lesson mt-8 [mask-image:linear-gradient(to_top,transparent,black_7rem)]">
+            {bodyBlocks.map((block) =>
+              block.type === 'heading' ? (
+                <div key={block.blockId} id={block.blockId} className={SCROLL_OFFSET}>
+                  <BlockTreeServerRenderer blocks={[block]} lessonId={lesson.id} />
+                </div>
+              ) : (
+                <BlockTreeServerRenderer key={block.blockId} blocks={[block]} lessonId={lesson.id} />
+              ),
+            )}
           </div>
 
-          <section
-            aria-labelledby="lesson-quiz-heading"
-            className="bg-tint mt-6 grid gap-6 rounded-[1.75rem] p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:rounded-[2.5rem] sm:p-10"
-          >
-            <div>
-              <Eyebrow>Practice quiz</Eyebrow>
-              <h2 id="lesson-quiz-heading" className={cn(SECTION_TITLE, 'mt-4 text-[1.75rem] leading-[1.08] sm:text-[2.25rem]')}>
-                Ready to test your product judgment?
-              </h2>
-              <p className="mt-3 max-w-[46ch] text-body leading-relaxed text-foreground/80">
-                Finish the lesson, take the quiz for {position.label} and see your skill radar grow.
-              </p>
-              <Link href={signupHref} className={cn(BUTTON_PRIMARY, 'mt-6')}>
-                <span>Start {position.label} free</span>
-                <ArrowRight size={17} aria-hidden="true" className={ARROW_NUDGE} />
-              </Link>
-            </div>
-            <Model name="model-cards" size={176} className={cn('max-sm:hidden', SHADOW_PAPER)} />
+          <section id="quiz" aria-labelledby="lesson-quiz-heading" className={cn(SCROLL_OFFSET, 'mt-10 rounded-3xl border border-border p-6 md:p-9')}>
+            <p className="text-[0.875rem] text-ink-muted">Check yourself</p>
+            <h2 id="lesson-quiz-heading" className={cn(CARD_TITLE, 'mt-1.5')}>
+              Ready to test your product judgment?
+            </h2>
+            <p className="mt-3 max-w-[46ch] text-ink-body">
+              Finish the lesson, take the quiz for {position.label} and see your skill radar grow.
+            </p>
+            <Link href={signupHref} className={cn(BUTTON_PRIMARY, 'mt-6 max-w-full whitespace-normal text-center')}>
+              <span>Start {position.label} free</span>
+            </Link>
           </section>
 
           {publicReferenceBlocks.length > 0 && (
@@ -242,30 +249,31 @@ export default async function PublicLessonPage({ params }: PageProps) {
             </section>
           )}
 
-          <section aria-label="Prerequisites and progression" className="mt-10 grid gap-3 sm:grid-cols-2">
+          <section aria-label="Prerequisites and progression" className="mt-10 grid gap-8 sm:grid-cols-2">
             <LessonLinks title="Before this" lessons={prereqLessons} empty="None (foundational lesson)" />
             <LessonLinks title="Builds toward" lessons={buildsTowardLessons} empty="Advanced synthesis" />
           </section>
 
-          <nav aria-label="Lessons" className="mt-3 grid gap-3">
-            {nextLesson ? (
-              <Link
-                href={`/lessons/${nextLesson.slug}`}
-                className="group flex items-center gap-5 rounded-[1.75rem] bg-surface-muted p-4 transition-colors duration-200 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:rounded-[2.5rem] sm:p-5"
-              >
-                <Model name="model-lesson" size={88} className="max-sm:!size-16" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-body-sm text-ink-muted">Next lesson</span>
-                  <span className={cn(CARD_TITLE, 'mt-0.5 block text-[1.25rem] font-extrabold leading-tight sm:text-[1.625rem]')}>
-                    {nextLesson.title}
-                  </span>
-                </span>
-                <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-[0.875rem] bg-surface text-foreground">
-                  <ArrowRight size={19} className={ARROW_NUDGE} />
-                </span>
+          <nav aria-label="Lessons" className="mt-14 border-t border-border pt-7">
+            <div className="flex flex-wrap items-center justify-between gap-5">
+              <div className="min-w-0">
+                {nextLesson ? (
+                  <>
+                    <p className="text-[0.875rem] text-ink-muted">Next lesson</p>
+                    <Link
+                      href={`/lessons/${nextLesson.slug}`}
+                      className={cn(CARD_TITLE, 'inline-flex min-h-11 items-center rounded-sm hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus')}
+                    >
+                      {nextLesson.title}
+                    </Link>
+                  </>
+                ) : null}
+              </div>
+              <Link href={signupHref} className={BUTTON_PRIMARY}>
+                Save your progress, free
               </Link>
-            ) : null}
-            <div className="flex flex-wrap items-center justify-between gap-x-6">
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6">
               {prevLesson ? (
                 <Link href={`/lessons/${prevLesson.slug}`} className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center gap-2')}>
                   <ArrowLeft size={16} aria-hidden="true" />
@@ -279,58 +287,52 @@ export default async function PublicLessonPage({ params }: PageProps) {
           </nav>
         </div>
 
-        {/* The module, lesson by lesson */}
-        <aside aria-label={`Lessons in module ${position.moduleNumber}`} className="self-start rounded-[1.75rem] bg-surface-muted p-6 sm:rounded-[2.25rem] sm:p-7 lg:sticky lg:top-[calc(var(--launch-banner-h,0px)+7rem)]">
-          <p className="text-body-sm text-ink-muted">Module {position.moduleNumber}</p>
-          <p className="mt-0.5 font-display text-[1.25rem] font-extrabold leading-tight tracking-[-0.03em] text-foreground">{moduleTitle}</p>
-          <ol className="mt-4">
-            {moduleLessons.map((item) => {
-              const current = item.id === lesson.id
-              return (
-                <li
-                  key={item.id}
-                  className="relative before:absolute before:left-[0.5625rem] before:top-0 before:h-full before:w-px before:bg-border-strong first:before:top-1/2 last:before:h-1/2"
-                >
+        {/* Table of contents and the module, lesson by lesson. After the article on phones. */}
+        <div className="min-w-0 self-start lg:sticky lg:top-[calc(var(--launch-banner-h,0px)+1.5rem)] lg:col-start-1 lg:row-start-1 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+          <nav aria-label="In this lesson" className="hidden lg:block">
+            <ol className="grid gap-0.5">
+              {toc.map((item) => (
+                <li key={item.id}>
+                  <a href={`#${item.id}`} className={tocLink}>
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <Link href="/curriculum" className={cn(tocLink, 'font-semibold text-primary lg:mt-4')}>
+            All {curriculum?.lessons.length} lessons
+          </Link>
+          <details>
+            <summary className={cn(tocLink, 'cursor-pointer')}>Lessons in module {position.moduleNumber}</summary>
+            <ol aria-label={`Lessons in module ${position.moduleNumber}`}>
+              {moduleLessons.map((item) => (
+                <li key={item.id}>
                   <Link
                     href={`/lessons/${item.slug}`}
                     prefetch={false}
-                    aria-current={current ? 'page' : undefined}
-                    className="relative flex min-h-11 items-center gap-4 rounded-lg text-[0.9375rem] leading-snug text-ink-muted transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-[current=page]:font-bold aria-[current=page]:text-foreground"
+                    aria-current={item.id === lesson.id ? 'page' : undefined}
+                    className={cn(tocLink, 'aria-[current=page]:bg-surface-muted aria-[current=page]:font-semibold aria-[current=page]:text-foreground')}
                   >
-                    <span
-                      aria-hidden="true"
-                      className={cn('size-[1.1875rem] shrink-0 rounded-full border-2', current ? 'border-[var(--skill)] bg-[var(--skill)]' : 'border-border-strong bg-surface')}
-                    />
                     {item.title}
                   </Link>
                 </li>
-              )
-            })}
-          </ol>
-          <p className="mt-4 border-t border-border pt-4 text-[0.9375rem] leading-relaxed text-ink-muted">
+              ))}
+            </ol>
+          </details>
+          <p className="mt-3 px-3.5 text-[0.875rem] text-ink-muted">
             Ends in a capstone: <span className="font-semibold text-foreground">{capstone.title}</span>
           </p>
-        </aside>
+        </div>
       </div>
-
-      <CtaCard title="Keep your place on the path" text="Create a free account to save progress, take quizzes and write the capstone.">
-        <SignupLink className={BUTTON_SECONDARY}>
-          Start learning free
-          <ArrowRight size={17} aria-hidden="true" className={ARROW_NUDGE} />
-        </SignupLink>
-        <Link href="/curriculum" className={BUTTON_ACCENT}>
-          See the curriculum
-          <ArrowRight size={17} aria-hidden="true" className={ARROW_NUDGE} />
-        </Link>
-      </CtaCard>
     </article>
   )
 }
 
 function LessonLinks({ title, lessons, empty }: { title: string; lessons: { id: string; slug: string; title: string }[]; empty: string }) {
   return (
-    <div className="rounded-[1.75rem] border border-border bg-surface p-5 sm:p-7">
-      <h2 className="font-display text-[1.125rem] font-extrabold tracking-[-0.02em] text-foreground">{title}</h2>
+    <div className="border-t border-border pt-4">
+      <h2 className="font-display text-[1.125rem] font-bold tracking-[-0.022em] text-foreground">{title}</h2>
       {lessons.length > 0 ? (
         <ul className="mt-2">
           {lessons.map((item) => (

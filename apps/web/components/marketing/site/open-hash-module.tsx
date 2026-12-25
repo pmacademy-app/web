@@ -7,7 +7,8 @@ export function OpenHashModule() {
   useEffect(() => {
     const open = () => {
       const target = document.getElementById(window.location.hash.slice(1))
-      const details = target?.querySelector('details')
+      // The id may sit on the module's section or on its numbered marker inside it.
+      const details = target?.closest('section')?.querySelector('details')
       if (!target || !details) return
       details.open = true
       target.scrollIntoView()

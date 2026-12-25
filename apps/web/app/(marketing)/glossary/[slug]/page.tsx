@@ -1,21 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowRight, ChevronRight } from 'lucide-react'
-import { Model, moduleModel } from '@/components/marketing/site/art'
-import { CtaCard, PageHeader } from '@/components/marketing/site/page-parts'
-import {
-  ARROW_NUDGE,
-  BOX,
-  BOX_WRAP,
-  BUTTON_ACCENT,
-  BUTTON_SECONDARY,
-  CARD,
-  CARD_INTERACTIVE,
-  CARD_TITLE,
-  EYEBROW,
-} from '@/components/marketing/styles'
-import { cn } from '@/lib/utils'
+import { Breadcrumb } from '@/components/marketing/breadcrumb'
+import { CtaCard, PageHead, SplitSection } from '@/components/marketing/site/page-parts'
+import { BUTTON_GLASS, BUTTON_WHITE, HAIRLINE_ROWS, SECTION_END } from '@/components/marketing/styles'
+import { getFrameworkBySlug } from '@/config/frameworks'
+import { MODULE_META_LIST } from '@/lib/curriculum/module-meta'
 import { BRAND } from '@/lib/brand'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
 import { getBreadcrumbSchema, getGlossaryTermSchema } from '@/lib/schema'
@@ -106,106 +96,52 @@ export default async function GlossaryTermPage({ params }: PageProps) {
   ])
 
   const name = plainGlossaryText(item.displayName)
-  const crumb = 'inline-flex min-h-11 items-center rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+  const badge = item.badge && item.displayName === item.name ? item.badge : null
+  const lessonModule = MODULE_META_LIST[Math.ceil(item.firstTaughtLesson / 10) - 1]
+  const framework = getFrameworkBySlug(item.slug)
+
+  const rows = [
+    { href: `/lessons/${item.lessonSlug}`, title: `First taught in lesson ${item.firstTaughtLesson}`, note: lessonModule?.title },
+    ...related.map((r) => ({ href: glossaryTermPath(r.slug), title: r.name, note: 'Related term' })),
+    ...(framework ? [{ href: `/frameworks/${framework.slug}`, title: framework.title, note: 'Framework' }] : []),
+  ]
 
   return (
     <article>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(termSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbSchema) }} />
 
-      <PageHeader
-        skill="strategy"
-        eyebrow="Glossary"
+      <PageHead
         title={name}
-        above={
-          <nav aria-label="Breadcrumb" className="text-[0.9375rem] font-semibold text-ink-muted">
-            <ol className="flex flex-wrap items-center gap-x-1">
-              <li>
-                <Link href="/" className={crumb}>
-                  Home
-                </Link>
-              </li>
-              <li aria-hidden="true">
-                <ChevronRight size={14} />
-              </li>
-              <li>
-                <Link href="/glossary" className={crumb}>
-                  Glossary
-                </Link>
-              </li>
-              <li aria-hidden="true">
-                <ChevronRight size={14} />
-              </li>
-              <li aria-current="page" className="min-h-11 content-center text-foreground">
-                {name}
-              </li>
-            </ol>
-          </nav>
-        }
+        above={<Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Glossary', href: '/glossary' }, { label: name }]} />}
       >
-        {(item.badge && item.displayName === item.name) || difficulty ? (
-          <ul className="flex flex-wrap gap-2">
-            {item.badge && item.displayName === item.name && (
-              <li className="rounded-full bg-surface px-3 py-1 text-[0.8125rem] font-semibold text-foreground/80">{item.badge}</li>
-            )}
-            {difficulty && <li className="rounded-full bg-surface px-3 py-1 text-[0.8125rem] font-semibold text-foreground/80">{difficulty}</li>}
-          </ul>
-        ) : null}
-      </PageHeader>
+        <p className="max-w-[26em] font-display text-[clamp(1.4375rem,2.3vw,2rem)] font-medium leading-[1.34] tracking-[-0.022em] text-foreground text-pretty">
+          {definition}
+        </p>
+        {(badge || difficulty) && <p className="mt-7 text-ink-muted">{[badge, difficulty].filter(Boolean).join('. ')}.</p>}
+      </PageHead>
 
-      <div className={cn(BOX_WRAP, 'mt-2 sm:mt-3')}>
-        <div className={cn(BOX, 'p-6 sm:p-10 lg:p-14')}>
-          <p className={EYEBROW}>Definition</p>
-          <p className="mt-4 max-w-[34ch] font-display text-[clamp(1.5rem,2.8vw,2.375rem)] font-bold leading-[1.22] tracking-[-0.03em] text-foreground text-pretty">
-            {definition}
-          </p>
-        </div>
-
-        <div className="mt-3 grid gap-3 lg:grid-cols-2">
-          <section aria-labelledby="first-taught">
-            <Link
-              href={`/lessons/${item.lessonSlug}`}
-              className={cn(CARD, CARD_INTERACTIVE, 'group flex h-full items-center gap-5 p-5 sm:p-7')}
-            >
-              <Model name={moduleModel(Math.min(9, Math.max(1, Math.ceil(item.firstTaughtLesson / 10))))} size={72} />
-              <span className="min-w-0 flex-1">
-                <h2 id="first-taught" className={EYEBROW}>
-                  First taught in
-                </h2>
-                <span className={cn(CARD_TITLE, 'mt-1.5 block text-[1.5rem]')}>Lesson {item.firstTaughtLesson}</span>
-              </span>
-              <ArrowRight size={20} aria-hidden="true" className={cn('shrink-0 text-ink-muted', ARROW_NUDGE)} />
-            </Link>
-          </section>
-
-          {related.length > 0 && (
-            <section aria-labelledby="related-terms" className={cn(CARD, 'p-5 sm:p-7')}>
-              <h2 id="related-terms" className={EYEBROW}>
-                Related terms
-              </h2>
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {related.map((r) => (
-                  <li key={r.slug}>
-                    <Link
-                      href={glossaryTermPath(r.slug)}
-                      className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface-muted px-4 text-[1rem] font-semibold text-foreground transition-colors duration-200 hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                    >
-                      {r.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
-      </div>
+      <SplitSection title="Where to go next" headingId="where-next" className={SECTION_END}>
+        <ul className={HAIRLINE_ROWS}>
+          {rows.map((row) => (
+            <li key={row.href}>
+              <Link
+                href={row.href}
+                className="group flex min-h-11 flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-[1.375rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              >
+                <span className="font-display text-[1.25rem] font-semibold leading-snug text-foreground group-hover:text-primary">{row.title}</span>
+                <span className="text-ink-muted">{row.note}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </SplitSection>
 
       <CtaCard title={`Put ${plainGlossaryText(item.name)} into practice`} text="Learn it in context with interactive lessons, quizzes, and real product assignments.">
-        <Link href={glossarySignupHref(item.slug)} className={BUTTON_SECONDARY}>
+        <Link href={glossarySignupHref(item.slug)} className={BUTTON_WHITE}>
           Start learning free
-          <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
         </Link>
-        <Link href="/glossary" className={BUTTON_ACCENT}>
+        <Link href="/glossary" className={BUTTON_GLASS}>
           Back to the full glossary
         </Link>
       </CtaCard>

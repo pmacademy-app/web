@@ -2,192 +2,154 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
 
-import { Model, moduleModel } from '@/components/marketing/site/art'
-import { PageHeader } from '@/components/marketing/site/page-parts'
+import { PageHead } from '@/components/marketing/site/page-parts'
 import { SearchField } from '@/components/marketing/site/search-field'
+import { Button } from '@/components/ui/button'
 import {
-  ARROW_NUDGE,
-  BOX_WRAP,
   BUTTON_PRIMARY,
-  CARD,
-  CARD_INTERACTIVE,
-  CARD_TITLE,
   CONTAINER,
-  LINK_QUIET,
-  SECTION_GAP,
-  SECTION_LEAD,
-  SECTION_TITLE,
-  skillAccent,
+  HAIRLINE_ROWS,
+  LINK_TEXT,
+  SECTION_END,
+  SHEET,
+  SPLIT_TITLE,
 } from '@/components/marketing/styles'
+import type { FrameworkDetail } from '@/config/frameworks'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { useRevealOnScroll } from '@/hooks/use-reveal-on-scroll'
-import { MODULE_META, MODULE_SLUGS } from '@/lib/curriculum/module-meta'
 import type { FrameworkItem } from '@/lib/frameworks'
 import { cn } from '@/lib/utils'
 
 interface FrameworksExplorerProps {
+  /** The teaching models from the lessons. */
   frameworks: FrameworkItem[]
+  /** The established frameworks that have their own page. */
+  details?: FrameworkDetail[]
   /** Drawn here so the search field can sit in it. */
-  header: { title: string; eyebrow: string; lead: string }
+  header: { title: string; lead: string }
 }
 
-/** Skill colour of a module: its first competency cluster. */
-function moduleSkill(moduleNumber: number): string {
-  const slug = MODULE_SLUGS[moduleNumber - 1]
-  return slug ? MODULE_META[slug].skills[0] : 'strategy'
-}
-
-/** The featured framework's drawing: three corners, one decision. Tokens only. */
-function TriangleDrawing() {
-  return (
-    <svg viewBox="0 0 360 300" role="img" aria-label="A triangle with Desirability at the top, Feasibility bottom left and Viability bottom right" className="h-auto w-full max-w-[26rem]">
-      <polygon points="180,52 62,248 298,248" className="fill-surface stroke-primary" strokeWidth="2.5" strokeLinejoin="round" />
-      <text x="180" y="186" textAnchor="middle" className="fill-ink-muted text-[13px]">
-        A sound decision
-      </text>
-      <text x="180" y="206" textAnchor="middle" className="fill-ink-muted text-[13px]">
-        holds all three
-      </text>
-      <circle cx="180" cy="52" r="11" className="fill-skill-leadership" />
-      <circle cx="62" cy="248" r="11" className="fill-skill-discovery" />
-      <circle cx="298" cy="248" r="11" className="fill-skill-strategy" />
-      <text x="180" y="26" textAnchor="middle" className="fill-foreground text-[15px] font-semibold">
-        Desirability
-      </text>
-      <text x="62" y="283" textAnchor="middle" className="fill-foreground text-[15px] font-semibold">
-        Feasibility
-      </text>
-      <text x="298" y="283" textAnchor="middle" className="fill-foreground text-[15px] font-semibold">
-        Viability
-      </text>
-    </svg>
-  )
-}
-
-export function FrameworksExplorer({ frameworks, header }: FrameworksExplorerProps) {
+export function FrameworksExplorer({ frameworks, details = [], header }: FrameworksExplorerProps) {
   const prefersReducedMotion = useReducedMotion()
-  // Cards are visible in the server HTML (the SEO audit flagged the old opacity: 0
-  // start). Only cards still off screen after hydration are hidden, then revealed.
+  // Rows are visible in the server HTML (the SEO audit flagged the old opacity: 0
+  // start). Only rows still off screen after hydration are hidden, then revealed.
   const revealRef = useRevealOnScroll(prefersReducedMotion)
   const [query, setQuery] = useState('')
+  const [picked, setPicked] = useState(details[0]?.slug)
 
   const needle = query.trim().toLowerCase()
-  const searching = needle.length > 0
-  const featured = searching ? undefined : (frameworks.find((fw) => fw.slug === 'accountability-triangle') ?? frameworks[0])
-  const list = frameworks.filter((fw) => {
-    if (fw === featured) return false
-    if (!searching) return true
-    return `${fw.name} ${fw.summary} ${fw.definition}`.toLowerCase().includes(needle)
-  })
+  const matches = (text: string) => text.toLowerCase().includes(needle)
+  const tabs = details.filter((fw) => matches(`${fw.title} ${fw.summary}`))
+  const list = frameworks.filter((fw) => matches(`${fw.name} ${fw.summary} ${fw.definition}`))
+  const selected = tabs.find((fw) => fw.slug === picked)?.slug ?? tabs[0]?.slug
+  const found = tabs.length + list.length
 
   return (
     <>
-      <PageHeader eyebrow={header.eyebrow} title={header.title} lead={header.lead} model="model-nodes" skill="discovery">
+      <PageHead title={header.title} lead={header.lead}>
         <SearchField label="Search frameworks" value={query} onChange={setQuery} />
-      </PageHeader>
+        <p role="status" className="mt-3 text-[0.9375rem] text-ink-muted empty:hidden">
+          {needle ? (found === 0 ? `No frameworks match "${query.trim()}".` : `${found} ${found === 1 ? 'framework' : 'frameworks'} found.`) : ''}
+        </p>
+      </PageHead>
 
-      {featured ? (
-        <section aria-label="Featured framework" className={cn(BOX_WRAP, 'mt-2 sm:mt-3')}>
-          <article
-            id={featured.slug}
-            ref={revealRef}
-            style={skillAccent(moduleSkill(featured.moduleNumber))}
-            className="grid gap-2 rounded-[1.75rem] border border-border bg-surface-muted p-2 sm:gap-3 sm:rounded-[2.5rem] sm:p-3 lg:grid-cols-2"
-          >
-            <div className="flex flex-col items-start gap-6 p-5 sm:p-9 lg:p-12">
-              <div className="flex items-center gap-3.5">
-                <Model name={moduleModel(featured.moduleNumber)} size={56} />
-                <p className="text-[0.9375rem] font-semibold text-ink-muted">
-                  Module {featured.moduleNumber}, Lesson {featured.lessonNumber}. Start here
-                </p>
-              </div>
-              <h2 className={cn(SECTION_TITLE, 'max-w-[14ch]')}>
-                <dfn className="not-italic">{featured.name}</dfn>
-              </h2>
-              <p className="max-w-[48ch] text-[1.125rem] leading-relaxed text-foreground/85 text-pretty">{featured.definition}</p>
-              <p className="max-w-[48ch] text-[1rem] leading-relaxed text-ink-muted text-pretty">{featured.keyTakeaway}</p>
-              <Link
-                href={`/lessons/${featured.lessonSlug}`}
-                className={BUTTON_PRIMARY}
+      {details.length > 0 && (
+        <div
+          hidden={tabs.length === 0}
+          className={cn(CONTAINER, 'relative -mt-5 grid gap-4 md:-mt-9 lg:grid-cols-[21.25rem_minmax(0,1fr)] lg:items-start lg:gap-10')}
+        >
+          <div role="group" aria-label="Choose a framework" className="flex min-w-0 gap-1.5 overflow-x-auto p-1 pt-8 lg:grid lg:gap-0.5 lg:pt-[4.5rem]">
+            {tabs.map((fw) => (
+              <Button
+                key={fw.slug}
+                type="button"
+                variant="ghost"
+                aria-pressed={fw.slug === selected}
+                onClick={() => setPicked(fw.slug)}
+                className="h-auto min-h-12 shrink-0 justify-start rounded-xl px-4 py-2 text-left text-[1rem] font-normal text-ink-body max-lg:bg-surface-muted lg:whitespace-normal aria-pressed:bg-surface-muted aria-pressed:font-semibold aria-pressed:text-foreground max-lg:aria-pressed:bg-foreground max-lg:aria-pressed:text-background"
               >
-                Open the lesson
-                <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
-              </Link>
-            </div>
-            <div className="flex min-h-[18rem] items-center justify-center rounded-[1.375rem] bg-tint p-6 sm:rounded-[2rem] sm:p-10">
-              {featured.slug === 'accountability-triangle' ? (
-                <TriangleDrawing />
-              ) : (
-                <Model name={moduleModel(featured.moduleNumber)} size={176} />
-              )}
-            </div>
-          </article>
-        </section>
-      ) : null}
-
-      {list.length > 0 || searching ? (
-        <section aria-labelledby="frameworks-list-heading" className={cn(SECTION_GAP, CONTAINER)}>
-          <div className="flex flex-wrap items-end justify-between gap-x-14 gap-y-4">
-            <h2 id="frameworks-list-heading" className={cn(SECTION_TITLE, 'max-w-[16ch]')}>
-              Tools to reason with, not tips to memorize
-            </h2>
-            <p className={cn(SECTION_LEAD, 'max-w-[36ch] text-[0.9375rem] sm:text-[1rem]')}>
-              Some are Prodily&apos;s own teaching models. Many build on well-known industry frameworks, credited below.
-            </p>
+                {fw.title}
+              </Button>
+            ))}
           </div>
 
-          {searching ? (
-            <p role="status" className="mt-6 text-[1rem] text-ink-muted">
-              {list.length === 0 ? `No frameworks match "${query.trim()}".` : `${list.length} ${list.length === 1 ? 'framework' : 'frameworks'} found.`}
-            </p>
-          ) : null}
+          {/* Every panel is in the HTML, so each framework page stays linked. */}
+          {details.map((fw) => (
+            <article key={fw.slug} hidden={fw.slug !== selected} className={cn(SHEET, 'min-w-0 px-6 py-7 md:min-h-[35rem] md:px-14 md:py-14 lg:col-start-2 lg:row-start-1')}>
+              <p className="text-[0.875rem] text-ink-muted">
+                {fw.citation.author}
+                {fw.citation.year ? `, ${fw.citation.year}` : ''}
+              </p>
+              <h2 className={cn(SPLIT_TITLE, 'mb-4 mt-2')}>{fw.title}</h2>
+              <p className="text-[1.1875rem] leading-normal text-foreground">{fw.whenToUse}</p>
+              <dl className={cn(HAIRLINE_ROWS, 'my-8')}>
+                <div className="grid gap-1 py-4 md:grid-cols-[7.5rem_minmax(0,1fr)] md:gap-4">
+                  <dt className="font-semibold text-primary">Example</dt>
+                  <dd className="text-ink-body">{fw.workedExample.scenario}</dd>
+                </div>
+                <div className="grid gap-1 py-4 md:grid-cols-[7.5rem_minmax(0,1fr)] md:gap-4">
+                  <dt className="font-semibold text-primary">Outcome</dt>
+                  <dd className="text-ink-body">{fw.workedExample.outcome}</dd>
+                </div>
+                <div className="grid gap-1 py-4 md:grid-cols-[7.5rem_minmax(0,1fr)] md:gap-4">
+                  <dt className="font-semibold text-primary">Taught in</dt>
+                  <dd>
+                    {fw.relatedLessons.map((lesson) => (
+                      <Link key={lesson.slug} href={`/lessons/${lesson.slug}`} prefetch={false} className={cn(LINK_TEXT, 'block py-1 no-underline')}>
+                        Lesson {lesson.lessonNumber}, {lesson.title}
+                      </Link>
+                    ))}
+                  </dd>
+                </div>
+              </dl>
+              <Link href={`/frameworks/${fw.slug}`} className={BUTTON_PRIMARY}>
+                See the worked example
+                <span className="sr-only">: {fw.title}</span>
+              </Link>
+            </article>
+          ))}
+        </div>
+      )}
 
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {list.map((fw) => (
-              <li key={fw.slug} className="min-w-0">
-                <article
-                  id={fw.slug}
-                  ref={revealRef}
-                  style={skillAccent(moduleSkill(fw.moduleNumber))}
-                  className={cn(CARD, CARD_INTERACTIVE, 'flex h-full flex-col gap-5 p-5 sm:p-6')}
+      <section
+        aria-labelledby="frameworks-list-heading"
+        className={cn(CONTAINER, SECTION_END, 'grid gap-6 pt-20 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-[clamp(2rem,6vw,5.5rem)] md:pt-[clamp(5rem,8vw,7.5rem)]')}
+      >
+        <div>
+          <h2 id="frameworks-list-heading" className={SPLIT_TITLE}>
+            Models from the lessons
+          </h2>
+          <p className="mt-3.5 text-ink-muted">
+            {frameworks.length} teaching models used across the curriculum. Some are Prodily&apos;s own, many build on established work.
+          </p>
+          <p className="mt-4 text-[0.9375rem] text-ink-muted">
+            Looking for quick definitions of individual terms?{' '}
+            <Link href="/glossary" className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center')}>
+              Browse the A to Z glossary
+            </Link>
+          </p>
+        </div>
+        <ul className={cn(HAIRLINE_ROWS, 'min-w-0 self-start')}>
+          {frameworks.map((fw) => (
+            <li key={fw.slug} hidden={!list.includes(fw)}>
+              <article id={fw.slug} ref={revealRef} className="scroll-mt-24">
+                <Link
+                  href={`/lessons/${fw.lessonSlug}`}
+                  prefetch={false}
+                  className="group grid gap-1 py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_5rem] lg:items-baseline lg:gap-7"
                 >
-                  <div className="flex items-center gap-3.5">
-                    <Model name={moduleModel(fw.moduleNumber)} size={52} />
-                    <p className="text-[0.8125rem] font-semibold leading-snug text-ink-muted">
-                      Module {fw.moduleNumber}
-                      <br />
-                      Lesson {fw.lessonNumber}
-                    </p>
-                  </div>
-                  <h3 className={CARD_TITLE}>
+                  <h3 className="font-display text-[1.125rem] font-semibold leading-snug text-foreground group-hover:text-primary">
                     <dfn className="not-italic">{fw.name}</dfn>
                   </h3>
-                  <p className="text-[0.9375rem] leading-relaxed text-ink-muted text-pretty">{fw.summary}</p>
-                  <Link href={`/lessons/${fw.lessonSlug}`} className={cn(LINK_QUIET, 'mt-auto self-start')}>
-                    Open the lesson
-                    <ArrowRight size={15} aria-hidden="true" className={ARROW_NUDGE} />
-                  </Link>
-                </article>
-              </li>
-            ))}
-
-            {searching ? null : (
-              <li
-                style={skillAccent('leadership')}
-                className="flex min-h-[15rem] min-w-0 flex-col justify-between gap-8 rounded-[1.25rem] bg-tint p-5 sm:p-6"
-              >
-                <h3 className={cn(CARD_TITLE, 'max-w-[16ch] text-[1.375rem]')}>Looking for quick definitions of individual terms?</h3>
-                <Link href="/glossary" className={cn(LINK_QUIET, 'self-start')}>
-                  Browse the A to Z glossary
-                  <ArrowRight size={15} aria-hidden="true" className={ARROW_NUDGE} />
+                  <span className="text-[0.96875rem] text-ink-muted">{fw.summary}</span>
+                  <span className="whitespace-nowrap text-ink-muted lg:text-right">Lesson {fw.lessonNumber}</span>
                 </Link>
-              </li>
-            )}
-          </ul>
-        </section>
-      ) : null}
+              </article>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   )
 }
