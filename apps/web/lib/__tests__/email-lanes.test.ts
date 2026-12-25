@@ -13,6 +13,7 @@ import {
   regularPriority,
   resendTransactionalReserve,
   totalDailyCapacity,
+  usableLaneProviders,
 } from '@/lib/notifications/email-lanes'
 import { providerFromEmail } from '@/lib/email'
 
@@ -53,6 +54,7 @@ describe('lanes', () => {
     ['achievement.certificate', null],
     ['achievement.fellow_granted', null],
     ['learning.capstone_reviewed', null],
+    ['achievement.capstone_published', null], // carries the reviewer's feedback
     ['admin.direct_message', null],
     ['lifecycle.streak_at_risk', 11],
     ['lifecycle.freeze_used', 11],
@@ -60,7 +62,6 @@ describe('lanes', () => {
     ['achievement.level_up', 12],
     ['learning.module_complete', 12],
     ['achievement.portfolio_published', 12],
-    ['achievement.capstone_published', 12],
     ['lifecycle.d1_never_started', 13],
     ['lifecycle.d3_never_started', 13],
     ['lifecycle.d3_started_not_finished', 13],
@@ -84,6 +85,12 @@ describe('lanes', () => {
   ])('%s has regular priority %s', (templateKey, priority) => {
     expect(regularPriority(templateKey)).toBe(priority)
     expect(laneFor({ templateKey })).toBe(priority === null ? 'transactional' : 'marketing')
+  })
+
+  it('a broadcast waits when only Resend has a key, and everything runs when no provider has one', () => {
+    expect(usableLaneProviders('marketing', (p) => p === 'resend', 17)).toEqual([])
+    expect(usableLaneProviders('marketing', (p) => p === 'resend', 12)).toEqual([{ provider: 'resend', limit: 70 }])
+    expect(usableLaneProviders('marketing', () => false, 17)).toEqual([{ provider: 'brevo', limit: 280 }])
   })
 
   it('a broadcast is priority 17 whatever its template', () => {

@@ -29,8 +29,8 @@ The rules are in `lib/notifications/email-lanes.ts`.
 
 | Lane | What | Providers and daily ceiling |
 |---|---|---|
-| Transactional (important) | Auth, welcome, certificate, capstone review, Fellow granted, admin messages | Resend first, up to 100. Then Brevo, up to 300 |
-| Marketing (regular) | Broadcasts, reminders, recaps, lifecycle, proof nudges, badge, level up, module complete, portfolio and capstone published | Brevo up to 280, then Resend up to 70 (350 a day). Broadcasts and the weekly digest use Brevo only |
+| Transactional (important) | Auth, welcome, certificate, capstone review (including the one that publishes it), Fellow granted, admin messages | Resend first, up to 100. Then Brevo, up to 300 |
+| Marketing (regular) | Broadcasts, reminders, recaps, lifecycle, proof nudges, badge, level up, module complete, portfolio published | Brevo up to 280, then Resend up to 70 (350 a day). Broadcasts and the weekly digest use Brevo only |
 
 - Both lanes share one `email_provider_quota` counter per provider per UTC day. 20 Brevo and 30 Resend sends a day stay free for important mail.
 - Tune with `RESEND_DAILY_LIMIT`, `BREVO_DAILY_LIMIT`, `BREVO_TRANSACTIONAL_RESERVE`, `RESEND_TRANSACTIONAL_RESERVE`, `MARKETING_SENDS_PER_RUN` (default 12 per queue run) and `MARKETING_SEND_GAP_MS` (default 2000). Rows over the spacing limit wait 60 seconds.

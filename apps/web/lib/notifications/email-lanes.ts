@@ -3,11 +3,12 @@ import type { EmailProviderName } from './config'
 /**
  * Two email lanes, each with its own providers and daily allowance.
  *
- *   transactional  important mail: auth, welcome, certificate, capstone review, Fellow
+ *   transactional  important mail: auth, welcome, certificate, capstone review (also when
+ *                  it publishes the capstone: that email carries the feedback), Fellow
  *                  granted, admin messages. Resend first (100/day), then Brevo, and may
  *                  use both providers' whole allowance.
  *   marketing      "regular" mail: broadcasts, reminders, recaps, lifecycle, proof nudges,
- *                  badge, level up, module complete and published notices. Brevo up to 280,
+ *                  badge, level up, module complete and portfolio notices. Brevo up to 280,
  *                  then Resend up to 70 (350 a day), so 20 + 30 = 50 sends a day stay free
  *                  for important mail. Broadcasts and the weekly digest use Brevo only.
  *
@@ -76,9 +77,10 @@ export function laneProviders(lane: EmailLane, priority?: number): LaneStep[] {
 }
 
 /**
- * The lane's steps limited to providers that have credentials. With none configured
- * (local development, tests, simulated sends) the lane's normal order is kept, so the
- * simulated transport still runs instead of every send being refused.
+ * The lane's steps limited to providers that have credentials. With no provider configured
+ * at all (local development, tests, simulated sends) the lane's normal order is kept, so the
+ * simulated transport still runs instead of every send being refused. When only the other
+ * provider is configured the list is empty: sending through it anyway would pass its ceiling.
  */
 export function usableLaneProviders(
   lane: EmailLane,
@@ -87,7 +89,7 @@ export function usableLaneProviders(
 ): LaneStep[] {
   const steps = laneProviders(lane, priority)
   const configured = steps.filter((s) => isConfigured(s.provider))
-  return configured.length > 0 ? configured : steps
+  return isConfigured('brevo') || isConfigured('resend') ? configured : steps
 }
 
 const BROADCAST_PRIORITY = 17
@@ -105,7 +107,6 @@ const REGULAR_PRIORITIES: Record<string, number> = {
   'achievement.level_up': 12,
   'learning.module_complete': 12,
   'achievement.portfolio_published': 12,
-  'achievement.capstone_published': 12,
   'lifecycle.d1_never_started': 13,
   'lifecycle.d3_never_started': 13,
   'lifecycle.d3_started_not_finished': 13,

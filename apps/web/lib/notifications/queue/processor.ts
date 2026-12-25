@@ -1051,12 +1051,14 @@ async function processSingleBatch(
           return 'skipped'
         }
         // No await between this check and the add: parallel rows of one learner see each other.
-        const capped = isFrequencyCapped(history, new Date(), {
-          deliveredOnly: true,
-          excludeId: queueId,
-          handledToday: run.learnersHandled.has(userId),
-        })
-        if (capped) {
+        const isOverLimit = (handledToday: boolean) =>
+          isFrequencyCapped(history, new Date(), { deliveredOnly: true, excludeId: queueId, handledToday })
+        // Another email to this learner is on its way but may still fail, so this one waits.
+        if (run.learnersHandled.has(userId) && !isOverLimit(false) && isOverLimit(true)) {
+          await deferQueueItem(supabase, queueId, attemptCount, 'Another email to this learner is being sent', CONTROL_UNAVAILABLE_RETRY_MS)
+          return 'skipped'
+        }
+        if (isOverLimit(false)) {
           const waited = Date.now() - Date.parse(String(rawItem.created_at ?? ''))
           if (SKIP_WHEN_CAPPED.has(priority) || waited > MAX_FREQUENCY_WAIT_MS) {
             await updateItemSkipped(supabase, queueId, 'frequency_capped')
@@ -1123,7 +1125,9 @@ async function processSingleBatch(
       //     accepted the message, exactly as the governed gateway does. The queue used
       //     to dispatch without touching this counter, so queued and direct mail each
       //     believed they had the whole provider allowance to themselves.
-      const needsGlobalQuota = !isCritical && attemptCount <= 1
+      // Regular mail only: a counter that failed sends can fill must never hold back important
+      // mail, which the provider counters already limit.
+      const needsGlobalQuota = lane === 'marketing' && !isCritical && attemptCount <= 1
       if (needsGlobalQuota && quotaGateUnavailable) {
         returnSlot()
         await deferQueueItem(supabase, queueId, attemptCount, 'Daily quota check unavailable', CONTROL_UNAVAILABLE_RETRY_MS)
@@ -1139,7 +1143,7 @@ async function processSingleBatch(
         return 'skipped'
       }
 
-      // E1. Global daily send quota (optional email), checked BEFORE dispatch.
+      // E1. Global daily send quota (regular email), checked BEFORE dispatch.
       //
       // Fails closed. It used to treat an RPC error (`hasQuota` undefined) and a thrown
       // exception as "quota available", so a database fault turned the daily cap off.

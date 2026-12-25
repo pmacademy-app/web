@@ -111,12 +111,27 @@ describe('order, expiry and the per-learner limit at send', () => {
     expect(h.counter).not.toHaveBeenCalled()
   })
 
-  it('a badge and a level up queued together: one sends, one is skipped', async () => {
+  it('a badge and a level up queued together: one sends, the other waits and is then skipped', async () => {
     setUp([row(1), row(2, { user_id: uuid(1), template_key: 'achievement.level_up' })])
     await processEmailQueue(50)
     expect(h.send).toHaveBeenCalledTimes(1)
-    expect(queue().map((r) => r.status).sort()).toEqual(['delivered', 'skipped'])
-    expect(queue().find((r) => r.status === 'skipped')?.skipped_reason).toBe('frequency_capped')
+    expect(queue().map((r) => r.status).sort()).toEqual(['delivered', 'retrying'])
+    const waiting = queue().find((r) => r.status === 'retrying')!
+    expect(waiting).toMatchObject({ attempt_count: 0, next_retry_at: new Date(NOW.getTime() + 5 * 60_000).toISOString() })
+
+    vi.setSystemTime(NOW.getTime() + 6 * 60_000)
+    await processEmailQueue(50)
+    expect(h.send).toHaveBeenCalledTimes(1)
+    expect(waiting).toMatchObject({ status: 'skipped', skipped_reason: 'frequency_capped' })
+  })
+
+  it('the waiting email still goes out when the one it waited for failed', async () => {
+    h.send.mockResolvedValueOnce({ success: false, error: 'timeout', attempts: [] })
+    setUp([row(1), row(2, { user_id: uuid(1) })])
+    await processEmailQueue(50)
+    vi.setSystemTime(NOW.getTime() + 6 * 60_000)
+    await processEmailQueue(50)
+    expect(queue().filter((r) => r.status === 'delivered')).toHaveLength(1)
   })
 
   it('a failed send does not use up the learner day', async () => {
@@ -190,6 +205,14 @@ describe('spacing and daily limits', () => {
     expect(h.counter).not.toHaveBeenCalled()
     expect(queue().map((r) => r.error_message)).toEqual(Array(5).fill('Marketing daily cap reached'))
     expect(String(queue()[0].next_retry_at) >= '2026-12-26T03:00:00').toBe(true)
+  })
+
+  it('important mail never touches the global counter', async () => {
+    h.counter.mockResolvedValue({ data: false, error: null })
+    setUp([row(1, { template_key: 'achievement.capstone_published', priority: 5 })])
+    await processEmailQueue(50)
+    expect(h.counter).not.toHaveBeenCalled()
+    expect(sentTo()).toEqual(['person1@example.com'])
   })
 
   it('important mail still sends after regular mail stops at 280 and 70', async () => {
