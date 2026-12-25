@@ -632,10 +632,6 @@ body:has(.site-root) {
   background-color: color-mix(in srgb, var(--skill, var(--color-primary)) 10%, var(--color-surface));
 }
 
-@utility bg-tint-strong {
-  background-color: color-mix(in srgb, var(--skill, var(--color-primary)) 20%, var(--color-surface));
-}
-
 @utility text-tint {
   color: color-mix(in srgb, var(--skill, var(--color-primary)) 60%, var(--color-foreground));
 }
@@ -711,61 +707,6 @@ body:has(.site-root) {
   }
   & .rounded-xl p.text-xs {
     font-size: 0.8125rem;
-  }
-}
-
-/* Fades a scrolling strip out at both ends. */
-@utility mask-fade-x {
-  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
-}
-
-/* Progress line under a self-switching panel. The duration is set inline from
-   AUTO_SWITCH_MS, so the line and the timer cannot drift apart. */
-@keyframes switch-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-@utility animate-switch-progress {
-  animation: switch-progress 2000ms linear forwards;
-}
-
-/* Module strip: right to left. It holds on hover, on focus and while its pause box is
-   ticked. Under reduced motion it is a plain scrollable row with one copy of the list. */
-@utility module-strip {
-  & > nav {
-    overflow: hidden;
-  }
-
-  & > nav > div {
-    display: flex;
-    width: max-content;
-    animation: marquee 60s linear infinite;
-  }
-
-  &:has(> label :checked) > nav > div,
-  & > nav:hover > div,
-  & > nav:focus-within > div {
-    animation-play-state: paused;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    & > nav {
-      overflow-x: auto;
-    }
-
-    & > nav > div {
-      animation: none;
-    }
-
-    & > label,
-    & > nav [aria-hidden='true'] {
-      display: none;
-    }
   }
 }
 

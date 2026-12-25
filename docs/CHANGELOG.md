@@ -2,6 +2,17 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
+## [Website redesign] (2026-12-26, branch `redesign/marketing-site`)
+
+No SQL. Public website, sign-in and onboarding only. The signed-in app keeps its look.
+
+- **New look:** white pages, navy and brand green, a framed cloud sky, new header and footer.
+- **Home:** five sections, with a product window that shows a lesson, a quiz, a capstone and a portfolio.
+- **All other public pages** rebuilt: curriculum, lessons, frameworks, glossary, blog, FAQ, about, contact, privacy, terms, 404, maintenance, portfolio, case study and certificate check.
+- **New:** glossary search and a blog category filter.
+- **Wording corrected:** Privacy says portfolios are public by default and lists Brevo and Cloudflare Turnstile, certificate codes are described as they are, the pending legal review note is gone, and four module outcomes name the right document.
+- **Removed:** the clay artwork, the old home sections and the code only they used.
+
 ## [Public testimonials off] (2026-12-25, branch `fix/testimonials-off`)
 
 No SQL. The published testimonials were not real learner feedback, so the owner switched them off.

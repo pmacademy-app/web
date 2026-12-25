@@ -48,9 +48,6 @@ export const CELL_GRID = 'grid gap-px border-t border-border bg-border sm:grid-c
 /** One cell of CELL_GRID. */
 export const CELL = 'min-w-0 bg-surface p-5 sm:p-6 lg:p-8'
 
-/** Tinted picture area at the top of a cell. Set `--skill` to colour it. */
-export const THUMB = 'relative h-[12.5rem] overflow-hidden rounded-2xl bg-tint sm:h-[14.375rem]'
-
 /** Small quiet label above a heading. */
 export const EYEBROW = 'text-[0.875rem] font-medium leading-snug text-ink-muted'
 
@@ -86,13 +83,6 @@ export const TINT_PANEL = 'rounded-[1.25rem] bg-surface-muted md:rounded-[1.625r
 /** Resting card surface. */
 export const CARD = 'rounded-[1.25rem] border border-border bg-surface'
 
-/** Hover treatment for a card that is itself a link: the border darkens, nothing lifts. */
-export const CARD_INTERACTIVE = `
-  transition-[background-color,border-color] duration-200 ease-out-quint
-  hover:border-border-strong
-  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background
-`
-
 const BUTTON_BASE = `
   group inline-flex min-h-[3.25rem] cursor-pointer items-center justify-center gap-2 rounded-[0.875rem] border px-6
   text-[1rem] font-semibold leading-none whitespace-nowrap
@@ -112,9 +102,6 @@ export const BUTTON_WHITE = `${BUTTON_BASE} border-surface bg-surface text-foreg
 
 /** Second action on the sky: navy glass. Never use it on a light background. */
 export const BUTTON_GLASS = `${BUTTON_BASE} border-surface/40 bg-foreground/30 text-surface hover:bg-foreground/50`
-
-/** Older name for the second action of a closing card, which now sits on the sky. */
-export const BUTTON_ACCENT = BUTTON_GLASS
 
 /** Add to a button for the 44px version: cn(BUTTON_PRIMARY, BUTTON_SMALL). */
 export const BUTTON_SMALL = 'min-h-11 rounded-xl px-[1.125rem] text-[0.9375rem]'

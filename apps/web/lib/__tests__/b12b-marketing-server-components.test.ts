@@ -55,8 +55,6 @@ const LANDING_MODULES = [
   'config/marketing.ts',
   // The footer's hide-on-home wrapper, under the same rule.
   'components/layout/hide-on-home.tsx',
-  'components/marketing/site/art.tsx',
-  'components/marketing/site/capstone-doc.tsx',
   'components/marketing/site/skill-radar-mini.tsx',
 ]
 
@@ -74,8 +72,6 @@ const SERVER_SECTIONS = [
   'components/marketing/sections/published-testimonials.tsx',
   'components/marketing/sections/home-faq.tsx',
   // Drawings and artwork render on the server.
-  'components/marketing/site/art.tsx',
-  'components/marketing/site/capstone-doc.tsx',
   'components/marketing/site/skill-radar-mini.tsx',
 ]
 

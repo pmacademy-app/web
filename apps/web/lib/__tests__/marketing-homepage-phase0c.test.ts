@@ -59,8 +59,6 @@ const HOME_SECTION_FILES = [
   'components/marketing/sections/home-faq.tsx',
   'components/marketing/sections/final-cta.tsx',
   'components/marketing/sections/final-cta-link.tsx',
-  'components/marketing/site/art.tsx',
-  'components/marketing/site/capstone-doc.tsx',
   'components/marketing/site/skill-radar-mini.tsx',
 ]
 

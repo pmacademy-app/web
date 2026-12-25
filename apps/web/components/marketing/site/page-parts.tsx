@@ -15,7 +15,6 @@
 import type { ReactNode } from 'react'
 import { Minus, Plus } from 'lucide-react'
 
-import type { LandscapeName, ModelName } from '@/components/marketing/site/art'
 import {
   CONTAINER,
   EYEBROW,
@@ -122,34 +121,6 @@ export function PageHead({ tone = 'tint', title, titleId, lead, eyebrow, above, 
         <div className="mx-auto max-w-[1120px]">{content}</div>
       </div>
     </header>
-  )
-}
-
-interface PageHeaderProps extends Omit<PageHeadProps, 'tone'> {
-  /** No longer drawn. Kept while pages move to PageHead. */
-  model?: ModelName
-}
-
-/** Older name for the tint PageHead. */
-export function PageHeader({ model: _model, ...props }: PageHeaderProps) {
-  return <PageHead {...props} />
-}
-
-interface LandscapeHeaderProps {
-  title: ReactNode
-  lead?: ReactNode
-  /** No longer drawn. Kept while pages move to PageHead. */
-  landscape?: LandscapeName
-  position?: string
-  children?: ReactNode
-}
-
-/** Older name for the sky PageHead. */
-export function LandscapeHeader({ title, lead, children }: LandscapeHeaderProps) {
-  return (
-    <PageHead tone="sky" title={title} lead={lead}>
-      {children}
-    </PageHead>
   )
 }
 

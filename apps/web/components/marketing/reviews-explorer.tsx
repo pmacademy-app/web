@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { cn } from '@/lib/utils'
 import { MessageSquarePlus } from 'lucide-react'
-import { Model } from '@/components/marketing/site/art'
 import { BOX, BOX_HEAD, BOX_WRAP, BUTTON_PRIMARY, CELL, CELL_GRID, EYEBROW, SECTION_TITLE, skillAccent } from '@/components/marketing/styles'
 import { ContextualFeedbackModal } from '@/components/feedback/ContextualFeedbackModal'
 import { apiGet } from '@/lib/api/client'
@@ -68,9 +67,8 @@ export function ReviewsExplorer({ initialReviews }: ReviewsExplorerProps) {
         /* Empty state: no published testimonials yet. */
         <div
           style={skillAccent('leadership')}
-          className="grid items-center gap-8 rounded-[1.75rem] bg-tint p-6 sm:rounded-[2.5rem] sm:p-10 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-12 lg:p-14"
+          className="grid items-center gap-8 rounded-[1.75rem] bg-tint p-6 sm:rounded-[2.5rem] sm:p-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-12 lg:p-14"
         >
-          <Model name="medal" size={144} className="max-sm:!size-28" />
           <div>
             <h2 className={cn(SECTION_TITLE, 'max-w-[18ch]')}>Be one of the first learners to share your experience</h2>
             <p className="mt-4 max-w-[52ch] text-[1.125rem] leading-relaxed text-foreground/80 text-pretty">
