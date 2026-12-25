@@ -121,3 +121,15 @@ describe('owner.daily_summary', () => {
     expect(text).toContain('could not be read in the last 7 days, 80 in the 7 before, change: could not be read')
   })
 })
+
+describe('address confirmation', () => {
+  it('says something different for a new account and for an email change', async () => {
+    const vars = { userName: 'Asha', verificationUrl: `${APP}/confirm` }
+    const signup = await renderEmailTemplate('auth.verify_email', vars)
+    expect(signup.text).toContain('Confirm my email')
+    expect(signup.text).not.toMatch(/email change/i)
+    const change = await renderEmailTemplate('auth.email_change_verify', vars)
+    expect(change.text).toContain('Confirm the change')
+    expect(change.text).toContain('reset your password')
+  })
+})

@@ -7,7 +7,6 @@ const PUBLIC_ROUTES = [
   '/frameworks',
   '/faq',
   '/about',
-  '/reviews',
   '/lessons/lesson-001',
   '/login',
   '/signup',

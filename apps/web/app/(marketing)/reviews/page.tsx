@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { CtaCard, PageHeader } from '@/components/marketing/site/page-parts'
 import { ARROW_NUDGE, BUTTON_ACCENT, BUTTON_SECONDARY } from '@/components/marketing/styles'
 import { BRAND } from '@/lib/brand'
 import { ReviewsExplorer, type PublishedTestimonial } from '@/components/marketing/reviews-explorer'
+import { PUBLIC_TESTIMONIALS_ENABLED } from '@/config/testimonials'
 import { TestimonialsService } from '@/lib/feedback/published-testimonials'
 import { ArrowRight } from 'lucide-react'
 
@@ -53,6 +55,8 @@ export const metadata: Metadata = {
 export const revalidate = 1800
 
 export default async function ReviewsPage() {
+  if (!PUBLIC_TESTIMONIALS_ENABLED) notFound()
+
   let initialReviews: PublishedTestimonial[] = []
   try {
     initialReviews = await TestimonialsService.getPublishedTestimonials()

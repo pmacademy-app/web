@@ -36,7 +36,7 @@ describe('Email Broadcast Service & Filtering Unit Tests', () => {
       topics: ['discovery', 'strategy'],
       activeLastDays: 14,
       marketingEmailOptIn: true,
-      excludeIfReceivedTemplate: 'inactive.resume_learning',
+      excludeIfReceivedTemplate: 'lifecycle.d3_never_started',
     }
 
     expect(filters.verification).toBe('verified')
