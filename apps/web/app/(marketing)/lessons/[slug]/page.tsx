@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { fetchCompiledLesson, fetchCurriculumData, resolveSlugToId } from '@/lib/lesson-loader'
 import { ArrowLeft } from 'lucide-react'
+import { SectionNav } from '@/components/marketing/site/section-nav'
 import { Breadcrumb } from '@/components/marketing/breadcrumb'
 import {
   BUTTON_PRIMARY,
@@ -290,15 +291,7 @@ export default async function PublicLessonPage({ params }: PageProps) {
         {/* Table of contents and the module, lesson by lesson. After the article on phones. */}
         <div className="min-w-0 self-start lg:sticky lg:top-[calc(var(--launch-banner-h,0px)+1.5rem)] lg:col-start-1 lg:row-start-1 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
           <nav aria-label="In this lesson" className="hidden lg:block">
-            <ol className="grid gap-0.5">
-              {toc.map((item) => (
-                <li key={item.id}>
-                  <a href={`#${item.id}`} className={tocLink}>
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ol>
+            <SectionNav items={toc} />
           </nav>
           <Link href="/curriculum" className={cn(tocLink, 'font-semibold text-primary lg:mt-4')}>
             All {curriculum?.lessons.length} lessons

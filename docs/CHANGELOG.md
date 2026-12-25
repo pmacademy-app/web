@@ -12,6 +12,10 @@ No SQL. Public website, sign-in and onboarding only. The signed-in app keeps its
 - **New:** glossary search and a blog category filter.
 - **Wording corrected:** Privacy says portfolios are public by default and lists Brevo and Cloudflare Turnstile, certificate codes are described as they are, the pending legal review note is gone, and four module outcomes name the right document.
 - **Removed:** the clay artwork, the old home sections and the code only they used.
+- **Sign up:** Google comes first and is never greyed out (Terms and age are confirmed on the next step), the password can be shown, a failed security check is explained, and "How did you hear about Prodily?" moved to onboarding.
+- **Glossary:** letters open and close, with the A to Z bar pinned to the top. Every term is still in the page for search engines.
+- **Reading aids:** lessons, Privacy and Terms mark the section being read.
+- **Portfolios:** capstone text is shown with its headings, lists and tables. HTML and pictures typed by a learner are not rendered.
 
 ## [Public testimonials off] (2026-12-25, branch `fix/testimonials-off`)
 

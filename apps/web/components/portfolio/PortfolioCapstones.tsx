@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { ArrowRight, Award, Check, Link2 } from 'lucide-react'
 import Link from 'next/link'
 import type { PublicCapstoneItem } from '@/lib/portfolio/portfolio-db'
+import { markdownToPlainText } from '@/lib/markdown/plain-text'
 import { capstoneSharePath } from '@/lib/portfolio/portfolio'
 import { Button } from '@/components/ui/button'
 import { ARROW_NUDGE, SCROLL_OFFSET, SHEET, SPLIT_TITLE, TINT_PANEL } from '@/components/marketing/styles'
@@ -38,7 +39,7 @@ export function PortfolioCapstones({ capstones, username, featuredId = null }: P
           <Award aria-hidden="true" className="size-7" />
         </span>
         <h3 className="mt-5 font-display text-[1.375rem] font-bold tracking-[-0.03em] text-foreground">
-          No Public Capstones Published Yet
+          No public capstones published yet
         </h3>
         <p className="mx-auto mt-2 max-w-[46ch] text-[1rem] leading-relaxed text-ink-muted">
           Capstones submitted in the workspace will appear here when completed and set to public view.
@@ -54,9 +55,9 @@ export function PortfolioCapstones({ capstones, username, featuredId = null }: P
   return (
     <div id="capstones" className={cn(SCROLL_OFFSET, 'pt-8 md:pt-14')}>
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-2 px-3 md:px-0">
-        <h2 className={SPLIT_TITLE}>{featuredId ? 'More published work' : 'Applied Capstones & Projects'}</h2>
+        <h2 className={SPLIT_TITLE}>{featuredId ? 'More published work' : 'Applied capstones and projects'}</h2>
         <p className="text-[1rem] font-semibold text-ink-muted">
-          {capstones.length} Applied Project{capstones.length === 1 ? '' : 's'}
+          {capstones.length} applied project{capstones.length === 1 ? '' : 's'}
         </p>
       </div>
 
@@ -80,7 +81,8 @@ export function PortfolioCapstones({ capstones, username, featuredId = null }: P
                 {/* The opening of the learner's own document. Plain text: React escapes it. */}
                 <div className={cn(SHEET, 'p-6 md:p-8')}>
                   <p className="line-clamp-4 whitespace-pre-line text-[0.9375rem] leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
-                    {cap.content}
+                    {/* Only four lines show, so the opening is enough. */}
+                    {markdownToPlainText(cap.content.slice(0, 1500))}
                   </p>
                 </div>
 

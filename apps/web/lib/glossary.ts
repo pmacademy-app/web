@@ -187,6 +187,12 @@ export function plainGlossaryText(text: string): string {
     .trim()
 }
 
+/** Some definitions were written without a closing full stop. */
+export function withFullStop(text: string): string {
+  const trimmed = text.trim()
+  return /[.!?\u2026]["')\u201d]?$/.test(trimmed) ? trimmed : `${trimmed}.`
+}
+
 export function isIndexableGlossaryTerm(item: Pick<ParsedGlossaryItem, 'definition'>): boolean {
   return plainGlossaryText(item.definition ?? '').length >= MIN_INDEXABLE_DEFINITION_LENGTH
 }

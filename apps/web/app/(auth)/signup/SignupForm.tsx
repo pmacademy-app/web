@@ -2,8 +2,9 @@
 
 import { useState, useTransition, useRef, useCallback } from 'react'
 import Link from 'next/link'
+import { Eye, EyeOff } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useForm, useWatch, type FieldErrors } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 // zod/mini: same validation core and messages as full zod, a fraction of the client
 // bundle. Checks run in the listed order, so the first message per field is unchanged.
@@ -14,7 +15,7 @@ import { classifyAuthError, type ClassifiedAuthError, resolveApiAuthError } from
 import { AuthErrorNotice } from '@/components/auth/AuthErrorNotice'
 import { recordAuthTelemetry } from '@/lib/auth/telemetry'
 import { trackReferralSignupCompleted } from '@/lib/analytics'
-import { TurnstileWidget, type TurnstileWidgetRef } from '@/components/auth/TurnstileWidget'
+import { TURNSTILE_FAILED_MESSAGE, TurnstileWidget, type TurnstileWidgetRef } from '@/components/auth/TurnstileWidget'
 import { MINIMUM_SIGNUP_AGE } from '@/lib/legal/consent'
 import { LegalConsentFields } from '@/components/auth/LegalConsentFields'
 import { GoogleButton } from '@/components/auth/GoogleButton'
@@ -24,7 +25,7 @@ import { apiPost } from '@/lib/api/client'
 import { useIsMounted } from '@/hooks/use-is-mounted'
 import { cn } from '@/lib/utils'
 import { BUTTON_PRIMARY, FIELD, FIELD_LABEL, LINK_TEXT } from '@/components/marketing/styles'
-import { HEARD_FROM_OPTIONS, sanitizeHeardFrom, type SignupAttribution } from '@/lib/attribution/signup-attribution'
+import type { SignupAttribution } from '@/lib/attribution/signup-attribution'
 
 /** Field look on the sign-in pages: 52px tall. */
 const INPUT = cn(FIELD, 'h-[3.25rem] md:text-base')
@@ -62,20 +63,6 @@ const signupSchema = z.object({
 
 type SignupFormValues = z.infer<typeof signupSchema>
 
-/**
- * Visual order of the fields. With Google enabled the consent boxes register (and
- * render) above the email form, so react-hook-form's built-in focus, which follows
- * registration order, would jump to Terms on a failed email submit. Focus follows the
- * email form instead; with the flag off this matches the old registration order.
- */
-const FOCUS_ORDER: readonly (keyof SignupFormValues)[] = [
-  'name',
-  'email',
-  'password',
-  'acceptedTerms',
-  'confirmedMinimumAge',
-]
-
 export interface SignupFormProps {
   /** Referral code from `?ref=`, forwarded to the signup API and the Google intent. */
   refCode?: string | null
@@ -90,14 +77,14 @@ export interface SignupFormProps {
 
 /**
  * The interactive half of /signup. The page around it is a server component; this is
- * the only client boundary (form state, Turnstile, the Google consent gate).
+ * the only client boundary (form state, Turnstile).
  */
 export default function SignupForm({ refCode = null, next = null, utm = null }: SignupFormProps = {}) {
   const router = useRouter()
 
   const [authError, setAuthError] = useState<ClassifiedAuthError | null>(null)
   const [turnstileToken, setTurnstileToken] = useState<string>('')
-  const [heardFrom, setHeardFrom] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [turnstileError, setTurnstileError] = useState<string | null>(null)
   const turnstileRef = useRef<TurnstileWidgetRef>(null)
   const isMounted = useIsMounted()
@@ -108,12 +95,9 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
   const {
     register,
     handleSubmit,
-    control,
-    setFocus,
     formState: { errors },
   } = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
-    shouldFocusError: false,
     defaultValues: {
       name: '',
       email: '',
@@ -123,13 +107,6 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
       acceptedTerms: false as unknown as true,
       confirmedMinimumAge: false as unknown as true,
     },
-  })
-
-  // Google skips the email form, so both acknowledgements must already be ticked
-  // before its button becomes usable. The server re-checks them via the signed intent.
-  const [acceptedTermsValue, confirmedAgeValue] = useWatch({
-    control,
-    name: ['acceptedTerms', 'confirmedMinimumAge'],
   })
 
   const resetTurnstile = () => {
@@ -158,7 +135,7 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
           refCode,
           turnstileToken,
           // Optional. The server sanitizes again; a bad value never blocks signup.
-          attribution: { ...utm, heardFrom: sanitizeHeardFrom(heardFrom) ?? undefined },
+          attribution: utm ?? undefined,
         })
 
         if (!result.ok) {
@@ -239,39 +216,22 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
     setTurnstileError('Security verification expired. Please complete the check again.')
   }, [setTurnstileToken, setTurnstileError])
 
-  const handleTurnstileError = useCallback(() => {
+  const handleTurnstileError = useCallback((code?: string) => {
     setTurnstileToken('')
-  }, [setTurnstileToken])
-
-  const focusFirstError = (fieldErrors: FieldErrors<SignupFormValues>) => {
-    const first = FOCUS_ORDER.find((name) => fieldErrors[name])
-    if (first) setFocus(first)
-  }
+    // The widget shows its own message when its script is blocked.
+    if (code !== 'script_load_error') setTurnstileError(TURNSTILE_FAILED_MESSAGE)
+  }, [setTurnstileToken, setTurnstileError])
 
   const onFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    handleSubmit(handleSignup, focusFirstError)(e)
+    handleSubmit(handleSignup)(e)
   }
 
   const isLoading = isPending
 
-  const googleConsentGiven = acceptedTermsValue === true && confirmedAgeValue === true
-  const googleHref = buildGoogleStartHref({
-    consent: true,
-    ref: refCode,
-    next,
-    attribution: { ...utm, heardFrom: sanitizeHeardFrom(heardFrom) ?? undefined },
-  })
-
-  const consentFields = (
-    <LegalConsentFields
-      termsInputProps={register('acceptedTerms')}
-      ageInputProps={register('confirmedMinimumAge')}
-      termsError={errors.acceptedTerms?.message}
-      ageError={errors.confirmedMinimumAge?.message}
-      disabled={isLoading}
-    />
-  )
+  // No consent is sent: a new Google account confirms the Terms and its age on
+  // /signup/complete-consent, and the proxy keeps it there until it does.
+  const googleHref = buildGoogleStartHref({ ref: refCode, next, attribution: utm })
 
   return (
     <>
@@ -282,7 +242,7 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
               href={loginHref}
               className={cn(LINK_TEXT, 'inline-flex min-h-11 w-fit items-center font-bold')}
             >
-              Go to Login
+              Go to log in
             </Link>
           )}
         </AuthErrorNotice>
@@ -290,19 +250,11 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
 
       {GOOGLE_AUTH_ENABLED && (
         <>
-          {consentFields}
-
           <div className="space-y-2.5">
-            <GoogleButton
-              href={googleHref}
-              disabled={!googleConsentGiven || isLoading}
-              aria-describedby={googleConsentGiven ? undefined : 'google-consent-hint'}
-            />
-            {!googleConsentGiven && (
-              <p id="google-consent-hint" className="text-center text-[0.8125rem] leading-relaxed text-ink-muted">
-                Tick both boxes above to continue with Google.
-              </p>
-            )}
+            <GoogleButton href={googleHref} disabled={isLoading} />
+            <p className="text-center text-[0.8125rem] leading-relaxed text-ink-muted">
+              You&apos;ll confirm our Terms and age on the next step.
+            </p>
           </div>
 
           <div className="flex items-center gap-3 text-[0.8125rem] text-ink-muted">
@@ -313,7 +265,7 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
         </>
       )}
 
-      <form onSubmit={onFormSubmit} method="post" className="space-y-5" noValidate>
+      <form onSubmit={onFormSubmit} method="post" className="space-y-4" noValidate>
         <div>
           <label htmlFor="signup-name" className={FIELD_LABEL}>
             Full name
@@ -364,18 +316,33 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
           <label htmlFor="signup-password" className={FIELD_LABEL}>
             Password
           </label>
-          <Input
-            id="signup-password"
-            type="password"
-            autoComplete="new-password"
-            required
-            disabled={isLoading}
-            error={!!errors.password}
-            aria-describedby={errors.password ? 'password-error' : undefined}
-            placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
-            className={INPUT}
-            {...register('password')}
-          />
+          <div className="relative">
+            <Input
+              id="signup-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              required
+              disabled={isLoading}
+              error={!!errors.password}
+              aria-describedby={errors.password ? 'password-error' : undefined}
+              placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+              className={cn(INPUT, 'pr-12')}
+              {...register('password')}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowPassword((v) => !v)}
+              disabled={isLoading}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
+              aria-controls="signup-password"
+              className="absolute right-1 top-1/2 size-11 -translate-y-1/2 text-ink-muted hover:text-foreground"
+            >
+              {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+            </Button>
+          </div>
           {errors.password && (
             <p id="password-error" className={ERROR_TEXT} role="alert">
               {errors.password.message}
@@ -383,30 +350,15 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
           )}
         </div>
 
+        <LegalConsentFields
+          termsInputProps={register('acceptedTerms')}
+          ageInputProps={register('confirmedMinimumAge')}
+          termsError={errors.acceptedTerms?.message}
+          ageError={errors.confirmedMinimumAge?.message}
+          disabled={isLoading}
+        />
+
         <div>
-          <label htmlFor="signup-heard-from" className={FIELD_LABEL}>
-            How did you hear about Prodily? <span className="font-normal text-ink-muted">(optional)</span>
-          </label>
-          <select
-            id="signup-heard-from"
-            name="heardFrom"
-            value={heardFrom}
-            onChange={(e) => setHeardFrom(e.target.value)}
-            disabled={isLoading}
-            className={cn(INPUT, 'disabled:cursor-not-allowed disabled:opacity-50')}
-          >
-            <option value="">Choose one</option>
-            {HEARD_FROM_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {!GOOGLE_AUTH_ENABLED && consentFields}
-
-        <div className="py-1">
           <TurnstileWidget
             ref={turnstileRef}
             onSuccess={handleTurnstileSuccess}

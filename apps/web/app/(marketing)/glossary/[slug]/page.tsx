@@ -18,6 +18,7 @@ import {
   isIndexableGlossaryTerm,
   plainGlossaryText,
   resolveRelatedTerms,
+  withFullStop,
 } from '@/lib/glossary'
 
 // Only slugs from generateStaticParams exist; anything else is a 404.
@@ -116,7 +117,7 @@ export default async function GlossaryTermPage({ params }: PageProps) {
         above={<Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Glossary', href: '/glossary' }, { label: name }]} />}
       >
         <p className="max-w-[26em] font-display text-[clamp(1.4375rem,2.3vw,2rem)] font-medium leading-[1.34] tracking-[-0.022em] text-foreground text-pretty">
-          {definition}
+          {withFullStop(definition)}
         </p>
         {(badge || difficulty) && <p className="mt-7 text-ink-muted">{[badge, difficulty].filter(Boolean).join('. ')}.</p>}
       </PageHead>

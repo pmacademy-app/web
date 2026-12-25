@@ -152,7 +152,7 @@ export function ContactForm() {
         <label htmlFor="contact-category" className={FIELD_LABEL}>
           Topic category
         </label>
-        <select id="contact-category" name="category" value={category} onChange={(e) => setCategory(e.target.value)} className={cn(FIELD, 'cursor-pointer')}>
+        <select id="contact-category" name="category" value={category} onChange={(e) => setCategory(e.target.value)} className={cn(FIELD, 'select-chevron cursor-pointer pr-11')}>
           <option value="general">General inquiry</option>
           <option value="curriculum">Curriculum or content</option>
           <option value="bug">Technical issue or bug</option>

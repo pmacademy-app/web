@@ -8,6 +8,7 @@ import { buildCapstoneJsonLd, findPublicCapstone } from '@/lib/portfolio/portfol
 import { capstoneOgCardPath } from '@/lib/og/card-paths'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
 import { BRAND } from '@/lib/brand'
+import { LearnerMarkdown } from '@/components/portfolio/LearnerMarkdown'
 import { CapstoneShare } from '@/components/portfolio/CapstoneShare'
 import { SITE_FONTS } from '@/app/site-fonts'
 import { PageHead } from '@/components/marketing/site/page-parts'
@@ -158,10 +159,7 @@ export default async function PublicCapstonePage({ params }: PageProps) {
               </section>
             )}
 
-            {/* Plain text, as on the portfolio: React escapes it, nothing is rendered as HTML. */}
-            <section className="whitespace-pre-line text-[1.0625rem] leading-[1.7] text-foreground [overflow-wrap:anywhere] md:text-[1.125rem]">
-              {capstone.content}
-            </section>
+            <LearnerMarkdown content={capstone.content} topHeading={2} className="md:text-[1.125rem] [&_h2]:text-[clamp(1.5rem,2.2vw,1.75rem)]" />
 
             {capstone.reflection && (
               <section aria-labelledby="reflection" className="mt-14">

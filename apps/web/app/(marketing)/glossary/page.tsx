@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { BRAND } from '@/lib/brand'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
@@ -8,7 +9,9 @@ import {
   groupGlossaryByLetter,
   ALPHABET,
   glossaryTermPath,
+  withFullStop,
 } from '@/lib/glossary'
+import { OpenHashModule } from '@/components/marketing/site/open-hash-module'
 import { GlossarySearch } from '@/components/marketing/glossary-search'
 import { CtaCard, PageHead } from '@/components/marketing/site/page-parts'
 import {
@@ -17,9 +20,7 @@ import {
   CONTAINER,
   HAIRLINE_ROWS,
   LINK_TEXT,
-  SCROLL_OFFSET,
   SECTION_END,
-  SECTION_TITLE,
 } from '@/components/marketing/styles'
 import { COURSE_TOTALS } from '@/lib/curriculum/module-meta'
 import { cn } from '@/lib/utils'
@@ -57,6 +58,9 @@ export const metadata: Metadata = {
   },
 }
 
+/** Clears the pinned A to Z bar. */
+const UNDER_BAR = 'scroll-mt-[calc(var(--launch-banner-h,0px)+5rem)]'
+
 export default async function GlossaryPage() {
   const terms = await fetchGlossaryData()
   const grouped = groupGlossaryByLetter(terms)
@@ -89,8 +93,14 @@ export default async function GlossaryPage() {
       </PageHead>
 
       <div className={cn(CONTAINER, SECTION_END, 'pt-10')}>
-        <nav aria-label="Alphabetical index" className="border-b border-border pb-5">
-          <ul className="flex flex-wrap justify-between gap-0.5 max-md:justify-start">
+        {/* Letters start closed (all but A), so the page is a short list and every term
+            is still in the HTML. OpenHashModule opens the letter a link points to. */}
+        <OpenHashModule />
+        <nav
+          aria-label="Alphabetical index"
+          className="sticky top-[var(--launch-banner-h,0px)] z-20 border-b border-border bg-background py-2 max-md:-mx-5 max-md:overflow-x-auto max-md:px-5"
+        >
+          <ul className="flex justify-between gap-0.5 max-md:w-max">
             {ALPHABET.map((letter) => {
               const count = grouped[letter]?.length ?? 0
               return (
@@ -119,44 +129,47 @@ export default async function GlossaryPage() {
           if (letterTerms.length === 0) return null
 
           return (
-            <section key={letter} id={`letter-${letter}`} data-letter aria-labelledby={`heading-letter-${letter}`} className={SCROLL_OFFSET}>
-              <div className="flex items-baseline justify-between gap-4 pb-5 pt-9 md:pt-14">
-                <h2 id={`heading-letter-${letter}`} className={SECTION_TITLE}>
-                  {letter}
-                </h2>
-                <span className="text-ink-muted">
-                  {letterTerms.length} {letterTerms.length === 1 ? 'term' : 'terms'}
-                </span>
-              </div>
+            <section key={letter} id={`letter-${letter}`} data-letter aria-labelledby={`heading-letter-${letter}`} className={cn(UNDER_BAR, 'border-b border-border')}>
+              <details open={letter === 'A'} className="group/letter">
+                <summary className="flex min-h-[4.5rem] cursor-pointer list-none items-center gap-4 rounded-xl hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus [&::-webkit-details-marker]:hidden">
+                  <h2 id={`heading-letter-${letter}`} className="font-display text-[2rem] font-bold leading-none tracking-[-0.035em]">
+                    {letter}
+                  </h2>
+                  <span className="ml-auto text-ink-muted">
+                    {letterTerms.length} {letterTerms.length === 1 ? 'term' : 'terms'}
+                  </span>
+                  <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-ink-muted transition-transform duration-200 ease-out-quint group-open/letter:rotate-180 motion-reduce:transition-none" />
+                </summary>
 
-              <div className={HAIRLINE_ROWS}>
-                {letterTerms.map((item) => (
-                  <article
-                    key={item.slug}
-                    id={item.slug}
-                    data-term
-                    className={cn(SCROLL_OFFSET, 'grid gap-x-8 gap-y-1.5 py-[1.375rem] md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)_5rem] md:items-baseline')}
-                  >
-                    <h3 className="font-display text-[1.1875rem] font-semibold leading-snug tracking-[-0.022em] text-foreground">
-                      <Link
-                        href={glossaryTermPath(item.slug)}
-                        className="relative rounded-sm after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                      >
-                        {item.name}
-                      </Link>
-                      {item.badge && <span className="block font-sans text-[0.875rem] font-normal tracking-normal text-ink-muted">{item.badge}</span>}
-                    </h3>
-                    <p className="text-[1rem] text-ink-muted text-pretty">{item.definition}</p>
-                    <Link
-                      href={`/lessons/${item.lessonSlug}`}
-                      prefetch={false}
-                      className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center justify-self-start whitespace-nowrap text-[0.9375rem] no-underline md:justify-self-end')}
+                <div className={HAIRLINE_ROWS}>
+                  {letterTerms.map((item) => (
+                    <article
+                      key={item.slug}
+                      id={item.slug}
+                      data-term
+                      className={cn(UNDER_BAR, 'grid gap-x-8 gap-y-1.5 py-[1.375rem] md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)_5rem] md:items-baseline')}
                     >
-                      Lesson {item.firstTaughtLesson}
-                    </Link>
-                  </article>
-                ))}
-              </div>
+                      <h3 className="font-display text-[1.1875rem] font-semibold leading-snug tracking-[-0.022em] text-foreground">
+                        <Link
+                          href={glossaryTermPath(item.slug)}
+                          className="relative rounded-sm after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                        >
+                          {item.name}
+                        </Link>
+                        {item.badge && <span className="block font-sans text-[0.875rem] font-normal tracking-normal text-ink-muted">{item.badge}</span>}
+                      </h3>
+                      <p className="text-[1rem] text-ink-muted text-pretty">{withFullStop(item.definition)}</p>
+                      <Link
+                        href={`/lessons/${item.lessonSlug}`}
+                        prefetch={false}
+                        className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center justify-self-start whitespace-nowrap text-[0.9375rem] no-underline md:justify-self-end')}
+                      >
+                        Lesson {item.firstTaughtLesson}
+                      </Link>
+                    </article>
+                  ))}
+                </div>
+              </details>
             </section>
           )
         })}

@@ -1,8 +1,11 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { sanitizeNextPath } from '@/lib/auth/oauth-intent'
 import { AuthShell, AUTH_LEAD, AUTH_TITLE } from '@/components/marketing/site/auth-shell'
 import { BUTTON_PRIMARY } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
+
+export const metadata: Metadata = { title: 'Email confirmed' }
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 

@@ -143,7 +143,7 @@ export default async function CertificateVerificationPage({ params }: PageProps)
               <AlertCircle aria-hidden="true" className="size-7" />
             </span>
             <h1 className="mt-5 font-display text-[1.75rem] font-bold leading-tight tracking-[-0.035em] text-foreground">
-              Certificate Code Unverified
+              Certificate code not found
             </h1>
             <p className="mt-3 text-[1rem] leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
               The certificate identifier <strong className="font-mono text-foreground">{certificateId}</strong> was not found in the official {BRAND.company} verification registry.
@@ -178,10 +178,10 @@ export default async function CertificateVerificationPage({ params }: PageProps)
   const issuedOn = new Date(cert.issuedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
   const isModuleCert = cert.type === 'module_completion' || cert.type === 'module'
   const rows: ReadonlyArray<readonly [string, string]> = [
-    ['Credential Holder', cert.learnerName],
+    ['Credential holder', cert.learnerName],
     ...(cert.username ? [['Username', `@${cert.username}`] as const] : []),
-    ['Lessons Completed', `${cert.lessonsCompleted} / 90`],
-    ['Modules Completed', `${cert.modulesCompleted} / 9`],
+    ['Lessons completed', `${cert.lessonsCompleted} / 90`],
+    ['Modules completed', `${cert.modulesCompleted} / 9`],
     ['XP Earned', `${cert.totalXp.toLocaleString()} XP`],
     ['Level', cert.levelInfo.title],
   ]
@@ -231,11 +231,11 @@ export default async function CertificateVerificationPage({ params }: PageProps)
             {!copy.isTest && (
               <p className="mb-4 inline-flex min-h-9 items-center gap-2 rounded-[0.625rem] bg-primary-soft px-3 text-[0.9375rem] font-semibold text-primary">
                 <Check aria-hidden="true" className="size-4" />
-                Official Prodily Credential Verified
+                Official Prodily credential verified
               </p>
             )}
             <h2 id="credential-summary" className={SPLIT_TITLE}>
-              {copy.isTest ? 'Credential Summary' : 'A certificate anyone can check'}
+              {copy.isTest ? 'Credential summary' : 'A certificate anyone can check'}
             </h2>
             {!copy.isTest && (
               <>
@@ -281,7 +281,7 @@ export default async function CertificateVerificationPage({ params }: PageProps)
             )}
             {!copy.isShareableCredential && cert.portfolioUrl && (
               <Link href={cert.portfolioUrl} target="_blank" rel="noopener noreferrer" className={cn(BUTTON_SECONDARY, 'mt-3')}>
-                View Full Portfolio
+                View full portfolio
               </Link>
             )}
           </div>

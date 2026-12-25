@@ -144,8 +144,8 @@ export function PortfolioHero({ user, hasFullCertificate = false, avatarFrame = 
             )}
             {hasFullCertificate && <li className={PILL}>Every lesson finished</li>}
             <li className={PILL}>Level {levelInfo.level}</li>
-            <li className={PILL}>{totalXp.toLocaleString()} Total XP</li>
-            <li className={PILL}>{currentStreak} Day Streak</li>
+            <li className={PILL}>{totalXp.toLocaleString()} total XP</li>
+            <li className={PILL}>{currentStreak} day streak</li>
           </ul>
 
           {/* On a white tray, so the shared buttons keep their own look on the sky. */}

@@ -1,7 +1,10 @@
+import type { Metadata } from 'next'
 import { AuthShell, AUTH_LEAD, AUTH_TITLE } from '@/components/marketing/site/auth-shell'
 import { AuthHelpCard } from '@/components/auth/AuthHelpCard'
 import { sanitizeNextPath } from '@/lib/auth/oauth-intent'
 import LoginForm from './LoginForm'
+
+export const metadata: Metadata = { title: 'Log in' }
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 

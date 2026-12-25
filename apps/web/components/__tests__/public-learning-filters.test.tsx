@@ -36,6 +36,29 @@ const type = (value: string) =>
 const status = () => container.querySelector('[role="status"]')!.textContent
 
 describe('glossary search', () => {
+  it('opens the letters with a match, and goes back to the first letter when cleared', () => {
+    render(
+      <>
+        <GlossarySearch total={2} />
+        {['Agile', 'Moat'].map((term, i) => (
+          <section key={term} data-letter>
+            <details open={i === 0}>
+              <article data-term>
+                <h3>{term}</h3>
+                <p>Meaning</p>
+              </article>
+            </details>
+          </section>
+        ))}
+      </>,
+    )
+    const open = () => [...container.querySelectorAll('details')].map((d) => d.open)
+    type('moat')
+    expect(open()).toEqual([false, true])
+    type('')
+    expect(open()).toEqual([true, false])
+  })
+
   it('hides rows and letters that do not match, says so, and restores them', () => {
     render(
       <>

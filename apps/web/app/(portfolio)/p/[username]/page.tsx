@@ -10,6 +10,7 @@ import { PortfolioSkillRadar } from '@/components/portfolio/PortfolioSkillRadar'
 import { PortfolioProgress } from '@/components/portfolio/PortfolioProgress'
 import { PortfolioCapstones } from '@/components/portfolio/PortfolioCapstones'
 import { PortfolioAchievements } from '@/components/portfolio/PortfolioAchievements'
+import { LearnerMarkdown } from '@/components/portfolio/LearnerMarkdown'
 import { FeaturedCapstoneCard } from '@/components/portfolio/FeaturedCapstoneCard'
 import { PortfolioViewBeacon } from '@/components/portfolio/PortfolioViewBeacon'
 import { ArrowLeft, Lock } from 'lucide-react'
@@ -133,13 +134,13 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
               <Lock aria-hidden="true" className="size-7" />
             </span>
             <h1 className="mt-5 font-display text-[1.75rem] font-bold leading-tight tracking-[-0.035em] text-foreground">
-              Portfolio Unavailable or Private
+              Portfolio unavailable or private
             </h1>
             <p className="mt-3 text-[1rem] leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
               The profile <strong className="font-mono text-foreground">@{username}</strong> is either private, does not exist, or has been restricted by the author.
             </p>
             <Link href="/" className={cn(BUTTON_PRIMARY, 'mt-7')}>
-              <ArrowLeft aria-hidden="true" className="size-4" /> Back to {BRAND.product} Home
+              <ArrowLeft aria-hidden="true" className="size-4" /> Back to {BRAND.product} home
             </Link>
           </div>
         </main>
@@ -204,7 +205,11 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
 
         {/* Featured capstone first, then the learner's own section order. */}
         <div className="mx-auto max-w-[1200px] space-y-5 px-2 pt-5 md:px-10 md:pt-6">
-          {featuredCapstone && <FeaturedCapstoneCard capstone={featuredCapstone} username={username} />}
+          {featuredCapstone && (
+            <FeaturedCapstoneCard capstone={featuredCapstone} username={username}>
+              <LearnerMarkdown content={featuredCapstone.content} topHeading={3} className="text-[1rem]" />
+            </FeaturedCapstoneCard>
+          )}
           {dynamicSections.map(renderSection)}
         </div>
 

@@ -21,31 +21,31 @@ export function PortfolioProgress({ progress }: PortfolioProgressProps) {
 
   return (
     <section
-      aria-label="Curriculum Mastery and Progress"
+      aria-label="Curriculum mastery and progress"
       className={cn(TINT_PANEL, 'p-4 md:p-12')}
     >
-      <h2 className={cn(SPLIT_TITLE, 'px-2 pt-2 md:px-0 md:pt-0')}>Curriculum Mastery &amp; Progress</h2>
+      <h2 className={cn(SPLIT_TITLE, 'px-2 pt-2 md:px-0 md:pt-0')}>Curriculum mastery and progress</h2>
       <p className="mt-3 px-2 text-[1.0625rem] leading-relaxed text-ink-muted text-pretty md:px-0">
         {progressPercentage}% of the 90 lessons complete.
       </p>
 
       <dl className="mt-6 grid gap-3 md:grid-cols-3">
         <div className="rounded-[1rem] bg-surface p-5">
-          <dt className="text-[0.9375rem] font-semibold text-ink-muted">Lessons Completed</dt>
+          <dt className="text-[0.9375rem] font-semibold text-ink-muted">Lessons completed</dt>
           <dd className="mt-1 font-display text-[2rem] font-bold leading-none tracking-[-0.03em] text-foreground">
             {completedLessonsCount} <span className="text-[1.125rem] font-semibold text-ink-muted">/ {totalLessonsCount}</span>
           </dd>
           <dd><Meter value={completedLessonsCount} max={totalLessonsCount} /></dd>
         </div>
         <div className="rounded-[1rem] bg-surface p-5">
-          <dt className="text-[0.9375rem] font-semibold text-ink-muted">Modules Completed</dt>
+          <dt className="text-[0.9375rem] font-semibold text-ink-muted">Modules completed</dt>
           <dd className="mt-1 font-display text-[2rem] font-bold leading-none tracking-[-0.03em] text-foreground">
             {completedModulesCount} <span className="text-[1.125rem] font-semibold text-ink-muted">/ {totalModulesCount}</span>
           </dd>
           <dd><Meter value={completedModulesCount} max={totalModulesCount} /></dd>
         </div>
         <div className="rounded-[1rem] bg-surface p-5">
-          <dt className="text-[0.9375rem] font-semibold text-ink-muted">Total Completion</dt>
+          <dt className="text-[0.9375rem] font-semibold text-ink-muted">Total completion</dt>
           <dd className="mt-1 font-display text-[2rem] font-bold leading-none tracking-[-0.03em] text-foreground">
             {progressPercentage}%
           </dd>

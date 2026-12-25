@@ -213,6 +213,13 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
         <AuthSuccessNotice>Your password has been updated. Log in with your new password.</AuthSuccessNotice>
       )}
 
+      {/* Sent here by a link that needs an account (a footer link, the dashboard). */}
+      {next && !authError && !verified && !resetSuccess && (
+        <p className="rounded-[0.875rem] bg-surface-muted p-4 text-[0.9375rem] leading-snug text-foreground">
+          That page is for learners. Log in to open it, or create a free account below.
+        </p>
+      )}
+
       {authError && <AuthErrorNotice error={authError} />}
 
       {/* The notice says "resend it below"; this is the "below". */}

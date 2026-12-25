@@ -59,7 +59,7 @@ function byLabel(label: string) {
 function primaryButton() {
   return (
     Array.from(container!.querySelectorAll('button')).find((b) =>
-      /Share Portfolio|Copy Link|Link Copied!|Copy failed/.test(b.textContent ?? ''),
+      /Share portfolio|Copy link|Link copied|Copy failed/.test(b.textContent ?? ''),
     ) ?? null
   )
 }
@@ -214,17 +214,17 @@ describe('ShareButton — social intents', () => {
 })
 
 describe('ShareButton — primary action', () => {
-  it('without native share: labelled "Copy Link", copies the canonical URL, shows and announces success', async () => {
+  it('without native share: labelled "Copy link", copies the canonical URL, shows and announces success', async () => {
     render(<ShareButton username={USERNAME} name="Jane Doe" />)
 
-    expect(primaryButton()?.textContent).toContain('Copy Link')
+    expect(primaryButton()?.textContent).toContain('Copy link')
     // No standalone copy icon when the primary action already copies.
     expect(byLabel('Copy portfolio link')).toBeNull()
 
     await click(primaryButton())
 
     expect(writeText).toHaveBeenCalledWith(CANONICAL_URL)
-    expect(primaryButton()?.textContent).toContain('Link Copied!')
+    expect(primaryButton()?.textContent).toContain('Link copied')
     expect(liveRegionText()).toBe('Portfolio link copied to clipboard')
     expect(manualLink()).toBeNull()
     expect(trackedPlatforms()).toEqual(['copy'])
@@ -252,18 +252,18 @@ describe('ShareButton — primary action', () => {
     writeText.mockImplementation(() => Promise.resolve())
     await click(primaryButton())
     expect(manualLink()).toBeNull()
-    expect(primaryButton()?.textContent).toContain('Link Copied!')
+    expect(primaryButton()?.textContent).toContain('Link copied')
     expect(trackedPlatforms()).toEqual(['copy'])
   })
 
-  it('with native share: labelled "Share Portfolio"; cancelling the sheet (AbortError) does nothing further', async () => {
+  it('with native share: labelled "Share portfolio"; cancelling the sheet (AbortError) does nothing further', async () => {
     const share = vi.fn<ShareFn>(() =>
       Promise.reject(new DOMException('Share canceled', 'AbortError')),
     )
     setNavigatorProp('share', share)
     render(<ShareButton username={USERNAME} name="Jane Doe" />)
 
-    expect(primaryButton()?.textContent).toContain('Share Portfolio')
+    expect(primaryButton()?.textContent).toContain('Share portfolio')
 
     await click(primaryButton())
 
@@ -273,7 +273,7 @@ describe('ShareButton — primary action', () => {
       text: "Jane Doe's Product Management portfolio on Prodily",
     })
     expect(writeText).not.toHaveBeenCalled()
-    expect(primaryButton()?.textContent).toContain('Share Portfolio')
+    expect(primaryButton()?.textContent).toContain('Share portfolio')
     expect(trackedPlatforms()).toEqual(['native'])
   })
 
@@ -288,7 +288,7 @@ describe('ShareButton — primary action', () => {
 
     expect(share).toHaveBeenCalledTimes(1)
     expect(writeText).toHaveBeenCalledWith(CANONICAL_URL)
-    expect(primaryButton()?.textContent).toContain('Link Copied!')
+    expect(primaryButton()?.textContent).toContain('Link copied')
     expect(trackedPlatforms()).toEqual(['native'])
   })
 
@@ -369,7 +369,7 @@ describe('ShareButton — hydration', () => {
 
     // The server snapshot reports no native share, whatever the environment says.
     const html = renderToString(element)
-    expect(html).toContain('Copy Link')
+    expect(html).toContain('Copy link')
     expect(html).not.toContain('Copy portfolio link')
 
     container = document.createElement('div')
@@ -387,7 +387,7 @@ describe('ShareButton — hydration', () => {
 
     expect(recoverableErrors).toEqual([])
     expect(consoleError).not.toHaveBeenCalled()
-    expect(primaryButton()?.textContent).toContain('Share Portfolio')
+    expect(primaryButton()?.textContent).toContain('Share portfolio')
     expect(byLabel('Copy portfolio link')).not.toBeNull()
   })
 })

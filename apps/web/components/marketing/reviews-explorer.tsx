@@ -53,7 +53,7 @@ export function ReviewsExplorer({ initialReviews }: ReviewsExplorerProps) {
       className={BUTTON_PRIMARY}
     >
       <MessageSquarePlus size={17} aria-hidden="true" />
-      <span>Write a Review</span>
+      <span>Write a review</span>
     </button>
   )
 

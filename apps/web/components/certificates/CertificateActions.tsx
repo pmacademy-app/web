@@ -87,7 +87,7 @@ export function CertificateActions({
           className={cn(BUTTON_PRIMARY, BUTTON_SMALL)}
         >
           <Printer className="w-4 h-4" />
-          <span>Print / Download PDF</span>
+          <span>Print or download PDF</span>
         </Button>
 
         {/* Add to LinkedIn Profile Button */}
@@ -99,7 +99,7 @@ export function CertificateActions({
           title="Add this official certificate directly to your LinkedIn profile"
         >
           <LinkedInIcon className="w-4 h-4" />
-          <span>Add to LinkedIn Profile</span>
+          <span>Add to LinkedIn profile</span>
         </a>
       </div>
 
@@ -112,7 +112,7 @@ export function CertificateActions({
           className={cn(BUTTON_SECONDARY, BUTTON_SMALL)}
         >
           <Share2 className="w-3.5 h-3.5 text-primary" />
-          <span>{hasNativeShare ? 'Share Certificate' : 'Share'}</span>
+          <span>{hasNativeShare ? 'Share certificate' : 'Share'}</span>
         </Button>
 
         <Button
@@ -124,12 +124,12 @@ export function CertificateActions({
           {copied ? (
             <>
               <Check className="w-3.5 h-3.5 text-success" />
-              <span className="text-success font-bold">Link Copied!</span>
+              <span className="text-success font-bold">Link copied</span>
             </>
           ) : (
             <>
               <Copy className="w-3.5 h-3.5" />
-              <span>Copy Link</span>
+              <span>Copy link</span>
             </>
           )}
         </Button>
@@ -141,7 +141,7 @@ export function CertificateActions({
             rel="noopener noreferrer"
             className={cn(LINK_QUIET, 'text-[0.9375rem]')}
           >
-            <span>View Public Portfolio</span>
+            <span>View public portfolio</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </Link>
         )}

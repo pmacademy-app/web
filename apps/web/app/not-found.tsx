@@ -4,11 +4,11 @@ import type { Metadata } from 'next'
 import { SITE_FONTS_LAZY } from '@/app/site-fonts-lazy'
 import { BrandMarkProdily } from '@/components/brand/BrandLogo'
 import { SkyFrame } from '@/components/marketing/site/page-parts'
-import { BUTTON_WHITE, PAGE_TITLE, SECTION_LEAD } from '@/components/marketing/styles'
+import { BUTTON_GLASS, BUTTON_WHITE, PAGE_TITLE, SECTION_LEAD } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = {
-  title: 'Page Not Found',
+  title: 'Page not found',
   description: 'This page is not in the curriculum.',
   robots: {
     index: false,
@@ -26,9 +26,14 @@ export default function NotFound() {
         <div className="pt-24 md:pt-28">
           <h1 className={cn(PAGE_TITLE, 'mx-auto max-w-[12em] text-surface')}>This page is not in the curriculum</h1>
           <p className={cn(SECTION_LEAD, 'mx-auto mt-[1.375rem] text-sky-ink')}>The link may be outdated, or the page may have moved.</p>
-          <Link href="/#curriculum" className={cn(BUTTON_WHITE, 'mt-8')}>
-            View curriculum
-          </Link>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link href="/curriculum" className={BUTTON_WHITE}>
+              View curriculum
+            </Link>
+            <Link href="/" className={BUTTON_GLASS}>
+              Go to homepage
+            </Link>
+          </div>
         </div>
       </SkyFrame>
     </main>

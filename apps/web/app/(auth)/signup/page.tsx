@@ -1,9 +1,12 @@
+import type { Metadata } from 'next'
 import { AuthShell, AUTH_LEAD, AUTH_TITLE } from '@/components/marketing/site/auth-shell'
 import { AuthHelpCard } from '@/components/auth/AuthHelpCard'
 import { ReferralBadge } from '@/components/referral/ReferralBadge'
 import { sanitizeNextPath } from '@/lib/auth/oauth-intent'
 import { readUtmFromSearchParams } from '@/lib/attribution/signup-attribution'
 import SignupForm from './SignupForm'
+
+export const metadata: Metadata = { title: 'Create your account' }
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 

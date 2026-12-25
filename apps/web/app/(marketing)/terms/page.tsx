@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { BRAND } from '@/lib/brand'
 import { ArrowRight } from 'lucide-react'
+import { SectionNav } from '@/components/marketing/site/section-nav'
 import { PageHead } from '@/components/marketing/site/page-parts'
 import { ARROW_NUDGE, CONTAINER, LINK_QUIET, SECTION_END } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
@@ -51,18 +52,7 @@ export default function TermsPage() {
 
       <div className={cn(CONTAINER, SECTION_END, 'grid pt-9 lg:grid-cols-[17.5rem_minmax(0,45rem)] lg:gap-[5.5rem] lg:pt-[4.5rem]')}>
           <nav aria-label="Contents" className="self-start max-lg:hidden lg:sticky lg:top-[calc(var(--launch-banner-h,0px)+1.5rem)]">
-            <ol>
-              {CONTENTS.map((item) => (
-                <li key={item.id}>
-                  <a
-                    href={`#${item.id}`}
-                    className="flex min-h-11 items-center rounded-[0.625rem] px-3.5 py-2 text-[0.9375rem] leading-snug text-ink-muted transition-colors duration-200 hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ol>
+            <SectionNav items={CONTENTS} />
           </nav>
 
           <div className="min-w-0">

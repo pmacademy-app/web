@@ -6,7 +6,7 @@ export const viewport: Viewport = { themeColor: 'white' }
 
 export const metadata: Metadata = {
   title: {
-    default: 'Account Authentication',
+    default: 'Your account | Prodily',
     template: '%s | Prodily',
   },
   robots: {

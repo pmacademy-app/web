@@ -604,6 +604,23 @@ body:has(.site-root) {
   background-color: #FFFFFF;
 }
 
+/* The page scrollbar belongs to <html>, outside .site-root, so it gets the website colours here. */
+html:has(.site-root)::-webkit-scrollbar-track {
+  background: #EFF5F2;
+}
+
+html:has(.site-root)::-webkit-scrollbar-thumb {
+  background: #C3D0CC;
+}
+
+/* Dropdown arrow set in from the edge. Pair with `pr-11`. */
+@utility select-chevron {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%234B5A66' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 1rem center;
+  background-repeat: no-repeat;
+}
+
 /* Page background of the public layouts. */
 @utility bg-site {
   background-color: var(--color-background);

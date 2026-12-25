@@ -29,8 +29,13 @@ vi.mock('next/link', () => ({
 vi.mock('next/image', () => ({
   default: ({ alt }: { alt?: string }) => <span role="img" aria-label={alt} />,
 }))
-vi.mock('@/components/auth/TurnstileWidget', () => ({
-  TurnstileWidget: () => <div data-testid="turnstile-stub" />,
+const turnstile = vi.hoisted(() => ({}) as { onSuccess: (token: string) => void; onError?: (code?: string) => void })
+vi.mock('@/components/auth/TurnstileWidget', async (original) => ({
+  ...(await original<typeof import('@/components/auth/TurnstileWidget')>()),
+  TurnstileWidget: (props: typeof turnstile) => {
+    Object.assign(turnstile, props)
+    return <div data-testid="turnstile-stub" />
+  },
 }))
 vi.mock('@/components/referral/ReferralBadge', () => ({ ReferralBadge: () => null }))
 vi.mock('@/components/auth/ResendVerificationCard', () => ({ ResendVerificationCard: () => null }))
@@ -87,52 +92,51 @@ async function loadSignupPage(flag: string) {
 const googleLink = () =>
   Array.from(container.querySelectorAll('a')).find((a) => a.textContent?.includes('Continue with Google'))
 
-describe('signup: Google button follows both consent boxes', () => {
-  it('stays disabled until both boxes are ticked, and disables again when one is cleared', async () => {
+describe('signup: Google first, consent with the email form', () => {
+  it('offers Google straight away, sends no consent, and says where consent is asked', async () => {
     const SignupPage = await loadSignupPage('true')
     render(<SignupPage />)
 
-    const terms = container.querySelector<HTMLInputElement>('#signup-accept-terms')!
-    const age = container.querySelector<HTMLInputElement>('#signup-confirm-age')!
-    expect(terms.checked).toBe(false)
-    expect(age.checked).toBe(false)
-
-    let button = googleLink()!
-    expect(button.getAttribute('aria-disabled')).toBe('true')
-    expect(button.hasAttribute('href')).toBe(false)
-    // Still reachable by keyboard, and it says why it is unavailable.
-    expect(button.getAttribute('tabindex')).toBe('0')
-    const hintId = button.getAttribute('aria-describedby')
-    expect(hintId).toBe('google-consent-hint')
-    expect(container.querySelector(`#${hintId}`)?.textContent).toContain('Tick both boxes')
-
-    click(terms)
-    button = googleLink()!
-    expect(button.getAttribute('aria-disabled')).toBe('true')
-
-    click(age)
-    button = googleLink()!
-    expect(button.hasAttribute('aria-disabled')).toBe(false)
-    expect(button.getAttribute('href')).toBe('/api/auth/google?terms=1&age=1')
-    expect(button.hasAttribute('aria-describedby')).toBe(false)
-
-    click(terms)
-    button = googleLink()!
-    expect(button.getAttribute('aria-disabled')).toBe('true')
-  })
-
-  it('a disabled Google link does not navigate when clicked', async () => {
-    const SignupPage = await loadSignupPage('true')
-    render(<SignupPage />)
     const button = googleLink()!
-    const event = new MouseEvent('click', { bubbles: true, cancelable: true })
-    act(() => {
-      button.dispatchEvent(event)
-    })
-    expect(event.defaultPrevented).toBe(true)
+    expect(button.hasAttribute('aria-disabled')).toBe(false)
+    expect(button.getAttribute('href')).toBe('/api/auth/google')
+    expect(container.textContent).toContain("You'll confirm our Terms and age on the next step.")
+
+    const form = container.querySelector('form')!
+    const terms = form.querySelector<HTMLInputElement>('#signup-accept-terms')!
+    const age = form.querySelector<HTMLInputElement>('#signup-confirm-age')!
+    expect([terms.checked, age.checked]).toEqual([false, false])
+
+    // Ticking the boxes is about the email form only.
+    click(terms)
+    click(age)
+    expect(googleLink()!.getAttribute('href')).toBe('/api/auth/google')
   })
 
-  it('a failed email submit focuses Name, not the consent boxes rendered above it', async () => {
+  it('shows and hides the typed password', async () => {
+    const SignupPage = await loadSignupPage('true')
+    render(<SignupPage />)
+    const input = container.querySelector<HTMLInputElement>('#signup-password')!
+    expect(input.type).toBe('password')
+    click(container.querySelector('[aria-label="Show password"]')!)
+    expect(input.type).toBe('text')
+    click(container.querySelector('[aria-label="Hide password"]')!)
+    expect(input.type).toBe('password')
+  })
+
+  it('explains a failed security check, and clears the message once it passes', async () => {
+    const SignupPage = await loadSignupPage('true')
+    render(<SignupPage />)
+    act(() => turnstile.onError!('110200'))
+    expect(container.textContent).toContain('The security check did not finish.')
+    act(() => turnstile.onSuccess('token'))
+    expect(container.textContent).not.toContain('The security check did not finish.')
+    // The widget already says so itself when its script is blocked.
+    act(() => turnstile.onError!('script_load_error'))
+    expect(container.textContent).not.toContain('The security check did not finish.')
+  })
+
+  it('a failed email submit focuses Name', async () => {
     const SignupPage = await loadSignupPage('true')
     render(<SignupPage />)
     const form = container.querySelector('form')!

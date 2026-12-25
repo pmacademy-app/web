@@ -201,12 +201,12 @@ export function ShareButton({ username, name, context = 'portfolio', badgeName, 
   const failed = copyStatus === 'failed'
 
   const primaryLabel = copied
-    ? 'Link Copied!'
+    ? 'Link copied'
     : failed
       ? 'Copy failed'
       : canNativeShare
-        ? (sharingCapstone ? 'Share Case Study' : 'Share Portfolio')
-        : 'Copy Link'
+        ? (sharingCapstone ? 'Share case study' : 'Share portfolio')
+        : 'Copy link'
 
   const primaryIcon = copied ? (
     <Check aria-hidden="true" className="text-success" />

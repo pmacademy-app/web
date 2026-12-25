@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { Mail, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react'
 import { classifyAuthError } from '@/lib/auth/errors'
 import { recordAuthTelemetry } from '@/lib/auth/telemetry'
-import { TurnstileWidget, type TurnstileWidgetRef } from '@/components/auth/TurnstileWidget'
+import { TURNSTILE_FAILED_MESSAGE, TurnstileWidget, type TurnstileWidgetRef } from '@/components/auth/TurnstileWidget'
 import { apiPost } from '@/lib/api/client'
 import { BUTTON_PRIMARY, BUTTON_SMALL, FIELD } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
@@ -31,14 +31,16 @@ export function ResendVerificationCard({
   // challenge on every parent re-render (the cooldown timer re-renders once a second).
   const handleTurnstileSuccess = useCallback((token: string) => {
     setTurnstileToken(token)
+    setStatusMessage((current) => (current?.text === TURNSTILE_FAILED_MESSAGE ? null : current))
   }, [])
 
   const handleTurnstileExpire = useCallback(() => {
     setTurnstileToken('')
   }, [])
 
-  const handleTurnstileError = useCallback(() => {
+  const handleTurnstileError = useCallback((code?: string) => {
     setTurnstileToken('')
+    if (code !== 'script_load_error') setStatusMessage({ type: 'error', text: TURNSTILE_FAILED_MESSAGE })
   }, [])
 
   useEffect(() => {
@@ -198,11 +200,11 @@ export function ResendVerificationCard({
                   <span>Sending verification email…</span>
                 </>
               ) : cooldown > 0 ? (
-                <span>Resend Available in {cooldown}s</span>
+                <span>Resend available in {cooldown}s</span>
               ) : (
                 <>
                   <Mail className="w-3.5 h-3.5" />
-                  <span>Resend Verification Email</span>
+                  <span>Resend verification email</span>
                 </>
               )}
             </button>

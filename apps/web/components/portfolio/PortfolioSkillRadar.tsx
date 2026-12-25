@@ -20,14 +20,14 @@ export function PortfolioSkillRadar({ skillRadar }: PortfolioSkillRadarProps) {
   ) as SkillValues
 
   return (
-    <section aria-label="Competency Skill Radar" className="grid gap-10 px-3 py-14 md:px-0 md:py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
+    <section aria-label="Competency skill radar" className="grid gap-10 px-3 py-14 md:px-0 md:py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
       <div className="min-w-0">
         <h2 className={SPLIT_TITLE}>Seven skills</h2>
         <p className="mt-4 max-w-[24em] text-[1.1875rem] leading-[1.55] text-ink-muted text-pretty">
           Drawn from the lessons and quizzes finished so far.
         </p>
         <p className="mt-4 text-[0.9375rem] font-semibold text-foreground">
-          Overall Craft Score: {overallScore} / 100 ({overallLevel})
+          Overall craft score: {overallScore} / 100 ({overallLevel})
         </p>
       <ul className="mt-6 divide-y divide-border border-y border-border">
         {breakdown.map((cluster) => (

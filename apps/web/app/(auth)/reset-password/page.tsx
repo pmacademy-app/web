@@ -301,7 +301,7 @@ function ResetPasswordFormContent() {
               </>
             ) : (
               <>
-                <KeyRound className="size-5" /> Update Password
+                <KeyRound className="size-5" /> Update password
               </>
             )}
           </Button>

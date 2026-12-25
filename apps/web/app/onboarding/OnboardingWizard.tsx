@@ -14,8 +14,9 @@ import { Button } from '@/components/ui/button'
 import { BrandMarkProdily } from '@/components/brand/BrandLogo'
 import { CURRICULUM_MODULE_META, CurriculumModuleMeta } from '@/lib/curriculum/curriculum-meta'
 import { AuthErrorNotice } from '@/components/auth/AuthErrorNotice'
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, SHEET } from '@/components/marketing/styles'
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD, SHEET } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
+import { HEARD_FROM_OPTIONS } from '@/lib/attribution/signup-attribution'
 import { DEFAULT_GOAL_OPTIONS, DEFAULT_EXPERIENCE_OPTIONS } from '@/lib/onboarding/onboarding-defaults'
 import type { OnboardingSettings, OnboardingFieldOption } from '@/lib/settings/types'
 
@@ -46,6 +47,8 @@ interface OnboardingWizardProps {
   nextPath?: string | null
   /** True when the learner has already finished at least one lesson. */
   hasCompletedLesson?: boolean
+  /** True until the learner has answered "How did you hear about Prodily?". */
+  askHeardFrom?: boolean
 }
 
 // Phase 4 (Collapse the Entrance): the draft key is bumped from _v2 so a learner who had a
@@ -95,7 +98,7 @@ interface PathDraft {
  */
 // Note: `user` is accepted for a stable prop contract (and future use) but the collapsed
 // single-screen flow needs no per-user client state, so it is intentionally not destructured.
-export default function OnboardingWizard({ profile, onboardingSettings, nextPath = null, hasCompletedLesson = false }: OnboardingWizardProps) {
+export default function OnboardingWizard({ profile, onboardingSettings, nextPath = null, hasCompletedLesson = false, askHeardFrom = false }: OnboardingWizardProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
@@ -138,6 +141,7 @@ export default function OnboardingWizard({ profile, onboardingSettings, nextPath
     return profile?.career_role || ''
   })
 
+  const [heardFrom, setHeardFrom] = useState('')
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   // Phase 2 — record that the learner reached the onboarding screen for the per-step funnel.
@@ -182,7 +186,7 @@ export default function OnboardingWizard({ profile, onboardingSettings, nextPath
 
     // Only the two required fields are sent. Deferred identity fields are omitted so the server
     // leaves them untouched (NULL for a new learner, collected later in Settings → Portfolio).
-    const payload: OnboardingData = { goal, career_role: careerRole }
+    const payload: OnboardingData = { goal, career_role: careerRole, heard_from: heardFrom || undefined }
 
     startTransition(async () => {
       const result = await submitOnboarding(payload)
@@ -295,6 +299,30 @@ export default function OnboardingWizard({ profile, onboardingSettings, nextPath
               })}
             </div>
           </fieldset>
+
+          {askHeardFrom && (
+            <div className="mt-9">
+              <label htmlFor="onboarding-heard-from" className={cn(QUESTION, 'block')}>
+                How did you hear about Prodily?{' '}
+                <span className="font-sans text-[1rem] font-normal tracking-normal text-ink-muted">(optional)</span>
+              </label>
+              <select
+                id="onboarding-heard-from"
+                name="heard_from"
+                value={heardFrom}
+                onChange={(e) => setHeardFrom(e.target.value)}
+                disabled={isPending}
+                className={cn(FIELD, 'select-chevron cursor-pointer pr-11 disabled:cursor-not-allowed disabled:opacity-60')}
+              >
+                <option value="">Choose one</option>
+                {HEARD_FROM_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
       </div>
 
@@ -338,7 +366,7 @@ export default function OnboardingWizard({ profile, onboardingSettings, nextPath
                 disabled={isPending}
                 className={cn(BUTTON_SECONDARY, 'w-full')}
               >
-                Explore Curriculum
+                Explore curriculum
               </Button>
             </div>
           </div>

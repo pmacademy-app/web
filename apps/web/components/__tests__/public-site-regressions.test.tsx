@@ -50,7 +50,7 @@ describe('portfolio dates', () => {
     act(() =>
       root.render(
         <>
-          <FeaturedCapstoneCard capstone={CAPSTONE} />
+          <FeaturedCapstoneCard capstone={CAPSTONE}>Text</FeaturedCapstoneCard>
           <PortfolioCapstones capstones={[CAPSTONE]} />
         </>,
       ),

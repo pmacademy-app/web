@@ -13,9 +13,11 @@ interface FeaturedCapstoneCardProps {
   capstone: PublicCapstoneItem
   /** The portfolio owner: when given, the card links to the capstone's own page. */
   username?: string
+  /** The capstone text, already formatted on the server. */
+  children: React.ReactNode
 }
 
-export function FeaturedCapstoneCard({ capstone, username }: FeaturedCapstoneCardProps) {
+export function FeaturedCapstoneCard({ capstone, username, children }: FeaturedCapstoneCardProps) {
   const [isExpanded, setIsExpanded] = useState(false)
   const [copied, setCopied] = useState(false)
 
@@ -39,7 +41,7 @@ export function FeaturedCapstoneCard({ capstone, username }: FeaturedCapstoneCar
   return (
     <section
       id={`featured-project-${capstone.id}`}
-      aria-label="Featured Applied Project"
+      aria-label="Featured applied project"
       className={cn(TINT_PANEL, 'scroll-mt-24 p-2 md:p-12')}
     >
       <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-14">
@@ -105,11 +107,11 @@ export function FeaturedCapstoneCard({ capstone, username }: FeaturedCapstoneCar
         <div className={cn(SHEET, 'min-w-0 p-6 md:p-10')}>
           <div
             className={cn(
-              'relative whitespace-pre-line text-[1rem] leading-relaxed text-foreground [overflow-wrap:anywhere]',
+              'relative',
               isExpanded ? '' : 'max-h-64 overflow-hidden',
             )}
           >
-            {capstone.content}
+            {children}
             {!isExpanded && (
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-surface to-transparent" />
             )}
@@ -139,7 +141,7 @@ export function FeaturedCapstoneCard({ capstone, username }: FeaturedCapstoneCar
             <div className="mt-5 border-l-[3px] border-brand pl-4 text-[0.9375rem]">
               <p className="flex items-center gap-1.5 font-bold text-foreground">
                 <Quote aria-hidden="true" className="size-4 text-brand" />
-                Learner Retrospective &amp; Reflection
+                Learner retrospective and reflection
               </p>
               <p className="mt-2 leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
                 &ldquo;{capstone.reflection.content}&rdquo;

@@ -3,6 +3,10 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import Script from 'next/script'
 
+/** Shown by the forms when the widget reports a failure. It retries on its own meanwhile. */
+export const TURNSTILE_FAILED_MESSAGE =
+  'The security check did not finish. Refresh the page or turn off your ad blocker, then try again.'
+
 export interface TurnstileWidgetRef {
   reset: () => void
 }
@@ -81,7 +85,8 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetRef, TurnstileWidgetPro
       try {
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: effectiveSiteKey,
-          theme: 'auto',
+          // The site has no dark theme, so the box must not follow the visitor's system.
+          theme: 'light',
           callback: (token: string) => {
             callbacksRef.current.onSuccess(token)
           },

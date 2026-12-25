@@ -16,7 +16,7 @@ export function GlossarySearch({ total }: { total: number }) {
     setQuery(value)
     const needle = value.trim().toLowerCase()
     let count = 0
-    document.querySelectorAll<HTMLElement>('[data-letter]').forEach((section) => {
+    document.querySelectorAll<HTMLElement>('[data-letter]').forEach((section, i) => {
       let any = false
       section.querySelectorAll<HTMLElement>('[data-term]').forEach((row) => {
         const text = `${row.querySelector('h3')?.textContent} ${row.querySelector('p')?.textContent}`
@@ -28,6 +28,9 @@ export function GlossarySearch({ total }: { total: number }) {
         }
       })
       section.hidden = !any
+      // A search opens every letter with a match; clearing it goes back to the first letter.
+      const letter = section.querySelector('details')
+      if (letter) letter.open = needle ? any : i === 0
     })
     setFound(count)
   }

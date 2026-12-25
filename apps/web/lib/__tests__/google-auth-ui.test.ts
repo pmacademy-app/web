@@ -124,15 +124,12 @@ describe('auth pages wire Google sign-in behind the flag', () => {
   const signupSrc = read('app/(auth)/signup/SignupForm.tsx')
   const loginSrc = read('app/(auth)/login/LoginForm.tsx')
 
-  it('signup gates the button on both consent fields', () => {
+  it('signup leaves Google consent to the consent page and keeps the referral', () => {
     expect(signupSrc).toContain('isGoogleAuthEnabled()')
-    expect(signupSrc).toMatch(/useWatch\(\{\s*control,\s*name: \['acceptedTerms', 'confirmedMinimumAge'\]/)
-    expect(signupSrc).toMatch(/googleConsentGiven\s*=\s*acceptedTermsValue === true && confirmedAgeValue === true/)
-    expect(signupSrc).toContain('disabled={!googleConsentGiven || isLoading}')
-    expect(signupSrc).toContain("aria-describedby={googleConsentGiven ? undefined : 'google-consent-hint'}")
-    expect(signupSrc).toContain('id="google-consent-hint"')
-    expect(signupSrc).toContain('consent: true')
     expect(signupSrc).toContain('ref: refCode')
+    expect(signupSrc).not.toContain('consent: true')
+    // The boxes belong to the email form, after its opening tag.
+    expect(signupSrc.indexOf('<LegalConsentFields')).toBeGreaterThan(signupSrc.indexOf('<form onSubmit={onFormSubmit}'))
   })
 
   it('signup keeps Turnstile on the email path only', () => {
