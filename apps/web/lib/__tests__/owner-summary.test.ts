@@ -66,7 +66,7 @@ beforeEach(() => {
   h.fail.clear()
   h.counts = { capstone_submissions: 2 }
   h.render.mockReset().mockResolvedValue({ subject: 's', html: 'h', text: 't' })
-  h.switches.mockReset().mockResolvedValue({ globalPause: false, automations: [] })
+  h.switches.mockReset().mockResolvedValue({ globalPause: false, automations: [{ key: 'owner.daily_summary', enabled: true }] })
   h.send.mockReset().mockImplementation(async ({ idempotencyKey }) => {
     h.ledger.set(idempotencyKey, 'sent')
     return { sent: true }
@@ -121,7 +121,7 @@ describe('sendOwnerSummary', () => {
   it('skips when switched off or paused', async () => {
     h.switches.mockResolvedValueOnce({ globalPause: false, automations: [{ key: 'owner.daily_summary', enabled: false }] })
     expect(await run()).toEqual({ status: 'skipped', reason: 'switched_off' })
-    h.switches.mockResolvedValueOnce({ globalPause: true, automations: [] })
+    h.switches.mockResolvedValueOnce({ globalPause: true, automations: [{ key: 'owner.daily_summary', enabled: true }] })
     expect(await run()).toEqual({ status: 'skipped', reason: 'global_pause' })
     expect(h.send).not.toHaveBeenCalled()
   })

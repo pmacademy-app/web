@@ -271,8 +271,7 @@ export async function sendOwnerSummary({
     // Throws when unreadable, so a pause is never missed.
     const switches = await EmailAutomationsService.readSwitches()
     if (switches.globalPause) return skipped('global_pause')
-    // On unless switched off. The cast goes once the key is in EmailAutomationKey.
-    if (switches.automations.some((a) => (a.key as string) === SWITCH_KEY && !a.enabled)) return skipped('switched_off')
+    if (!switches.automations.some((a) => a.key === SWITCH_KEY && a.enabled)) return skipped('switched_off')
 
     // Untyped: several of these tables and functions are not in the generated types.
     const db = createServiceRoleClient() as unknown as SupabaseClient

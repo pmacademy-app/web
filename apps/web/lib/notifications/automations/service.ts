@@ -55,6 +55,13 @@ export const AUTOMATION_METADATA: Array<Omit<EmailAutomationMeta, 'enabled'>> = 
   { key: 'lifecycle.d3_never_started', name: 'D+3 Never Started', description: 'Sends one link to lesson 1 to learners who signed up ~3 days ago and still have no progress.', category: 'Scheduled', isCritical: false },
   { key: 'lifecycle.d3_started_not_finished', name: 'D+3 Started, Not Finished', description: 'Brings back learners who started ~3 days ago but have not completed the first milestone.', category: 'Scheduled', isCritical: false },
   { key: 'lifecycle.streak_broken', name: 'Streak Broken Comeback', description: 'Reactivates previously-active learners whose streak broke and who have since gone quiet.', category: 'Scheduled', isCritical: false },
+  { key: 'lifecycle.streak_at_risk', name: 'Streak at Risk', description: 'Evening email (8 PM local time) to learners with a streak of 3 days or more, no freeze left and nothing studied today. While it is on, these learners get no morning reminder.', category: 'Scheduled', isCritical: false },
+  { key: 'lifecycle.d7_never_started', name: 'D+7 Never Started', description: 'Sent once, 7 days after signup, to learners who have not started any lesson.', category: 'Scheduled', isCritical: false },
+  { key: 'lifecycle.d14_never_started', name: 'D+14 Never Started', description: 'Sent once, 14 days after signup, to learners who have not started any lesson.', category: 'Scheduled', isCritical: false },
+  { key: 'lifecycle.d30_never_started', name: 'D+30 Never Started', description: 'The last first-lesson email, sent once 30 days after signup.', category: 'Scheduled', isCritical: false },
+
+  // Internal
+  { key: 'owner.daily_summary', name: 'Owner Daily Summary', description: 'One email a day to the site owner (9 AM IST) with what is waiting for review and yesterday\'s numbers.', category: 'System', isCritical: false },
 ]
 
 export const DEFAULT_AUTOMATION_TOGGLES: Record<EmailAutomationKey, boolean> = {
@@ -79,6 +86,12 @@ export const DEFAULT_AUTOMATION_TOGGLES: Record<EmailAutomationKey, boolean> = {
   'lifecycle.d3_never_started': true,
   'lifecycle.d3_started_not_finished': true,
   'lifecycle.streak_broken': true,
+  // New learner emails start switched off. The owner turns them on after a dry run.
+  'lifecycle.streak_at_risk': false,
+  'lifecycle.d7_never_started': false,
+  'lifecycle.d14_never_started': false,
+  'lifecycle.d30_never_started': false,
+  'owner.daily_summary': true,
 }
 
 interface StoredSettings {
