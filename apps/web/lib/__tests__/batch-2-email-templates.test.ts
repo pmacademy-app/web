@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { renderEmailTemplate } from '@/emails'
+import { BRAND } from '@/lib/brand'
 import { AUTOMATION_METADATA, DEFAULT_AUTOMATION_TOGGLES } from '@/lib/notifications/automations/service'
 import type { EmailAutomationKey } from '@/lib/notifications/automations/types'
 
@@ -25,6 +26,11 @@ const cases: Array<[string, Record<string, unknown>, string, string, string]> = 
   ['certificate_followup', { certificateTitle: 'Discovery', linkedInUrl: 'https://www.linkedin.com/profile/add?certId=PMA-1' }, 'https://www.linkedin.com/profile/add?certId=PMA-1', 'Add your certificate to LinkedIn', utm(`${APP}/progress/certificates`, 'certificate_followup')],
   ['weekly_digest', { posts: [post], lessonTitle: 'Interviews', lessonUrl: `${APP}/academy/a/b` }, utm(post.url, 'weekly_digest'), post.title, utm(`${APP}/dashboard`, 'weekly_digest')],
 ]
+
+it('tags links to the public site too', async () => {
+  const { html } = await render('lifecycle.d60_quiet', { posts: [{ title: 'A', url: `${BRAND.siteUrl}/blog/a` }] })
+  expect(buttons(html)[0]).toBe(utm(`${BRAND.siteUrl}/blog/a`, 'd60_quiet'))
+})
 
 describe.each(cases)('lifecycle.%s', (name, vars, href, subject, fallback) => {
   it.each([

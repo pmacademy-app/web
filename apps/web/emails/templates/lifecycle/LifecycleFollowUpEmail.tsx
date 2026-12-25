@@ -55,7 +55,7 @@ interface Content {
 function build(props: LifecycleFollowUpEmailProps, appUrl: string): Content {
   // Only links to our own pages are tagged; LinkedIn and other sites are left as they are.
   const tag = (url: string) => {
-    if (!url.startsWith(`${appUrl}/`)) return url
+    if (!url.startsWith(`${appUrl}/`) && !url.startsWith(`${BRAND.siteUrl}/`)) return url
     const tagged = new URL(url)
     tagged.searchParams.set('utm_source', 'email')
     tagged.searchParams.set('utm_medium', 'lifecycle')
@@ -98,7 +98,7 @@ function build(props: LifecycleFollowUpEmailProps, appUrl: string): Content {
     case 'lifecycle.lesson_below_70':
       return {
         preview: 'Another try at the quiz',
-        heading: 'You are close, try the quiz again',
+        heading: 'Give the quiz another go',
         body: `a lesson counts as finished from 70 percent on the quiz. ${props.lessonTitle ? `"${props.lessonTitle}"` : 'Your lesson'} is still open, and you can take the quiz again whenever you like.`,
         cta: 'Try the quiz again',
         href: link(props.lessonUrl, '/academy'),

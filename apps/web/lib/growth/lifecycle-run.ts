@@ -9,6 +9,7 @@ import { isLifecycleHoldout } from '@/lib/notifications/lifecycle/holdout'
 import {
   LIFECYCLE_SEQUENCE_KEYS,
   matchLifecycleSequences,
+  qualifiesFreezeUsed,
   qualifiesStreakAtRisk,
   STREAK_BROKEN_QUIET_MIN_DAYS,
   type LifecycleSequenceKey,
@@ -23,6 +24,9 @@ import { selectProofNextStep } from '@/lib/growth/proof-state'
 import { getLocalDateString, getStreakStatusSummary } from '@/lib/streaks/streaks'
 import { findQueuedIdempotencyKeys, findSuppressedEmails, isInSendWindow, shiftLocalDate } from '@/lib/notifications/send-window'
 import { appOrigin } from '@/lib/hosts'
+import { loadFollowUps, nextLessonLink, type FollowUp, type FollowUpRun, type ProgressRow } from '@/lib/growth/follow-ups'
+import { createInAppNotification } from '@/lib/notifications/in-app/service'
+import { evaluateWeeklyGoalNudge } from '@/lib/growth/weekly-goal-nudge'
 
 /** Keyset pagination batch size for lifecycle processing (mirrors T3 crons). */
 const BATCH_SIZE = 100
@@ -34,6 +38,15 @@ export const MAX_EXECUTION_MS = 50_000
 const ENQUEUE_GROUP = 10
 /** Refusals that mean "try again later", so no proof nudge takes the email's place. */
 const RETRY_LATER = ['duplicate', 'frequency_capped', 'check_failed', 'insert_failed']
+
+const EVENING_KEYS: LifecycleSequenceKey[] = ['lifecycle.streak_at_risk', 'lifecycle.freeze_used']
+/** Follow-ups about something the learner may do before the email gets its turn. */
+const EXPIRING_FOLLOW_UPS: LifecycleSequenceKey[] = [
+  'lifecycle.lesson_below_70',
+  'lifecycle.capstone_draft',
+  'lifecycle.capstone_changes',
+  'lifecycle.next_module',
+]
 
 /** Who started the run; it names the run in error logs so a preview failure is not read as the cron. */
 export type LifecycleRunSource = 'cron' | 'admin_preview'
@@ -114,10 +127,11 @@ function emptyResult(dryRun: boolean, paused: boolean): LifecycleRunResult {
  * evaluated on two local dates inside one segment window. A per-local-date key would then send
  * the same sequence twice, so the signup-age sequences are keyed per learner (each can only
  * happen once per account). Streak-broken is keyed by day 3 of the lapse (the date
- * older runs used, so nobody gets it twice) and streak-at-risk by its evening, so both can recur.
+ * older runs used, so nobody gets it twice) and the evening emails by their evening, so both can
+ * recur. The other follow-ups key themselves (follow-ups.ts).
  */
 export function lifecycleIdempotencyKey(sequenceKey: LifecycleSequenceKey, userId: string, localDate: string): string {
-  return sequenceKey === 'lifecycle.streak_broken' || sequenceKey === 'lifecycle.streak_at_risk'
+  return sequenceKey === 'lifecycle.streak_broken' || EVENING_KEYS.includes(sequenceKey)
     ? `${sequenceKey}-${userId}-${localDate}`
     : `${sequenceKey}-${userId}`
 }
@@ -134,13 +148,14 @@ function legacyLifecycleKeys(sequenceKey: LifecycleSequenceKey, userId: string, 
 /**
  * Phase 1.5 — Lifecycle reactivation run (shared by the cron and the admin dry-run preview).
  *
- * Evaluates every user against the lifecycle sequences (segments.ts), gives each at most one
+ * Evaluates every user against the lifecycle sequences (segments.ts, follow-ups.ts), gives each at most one
  * (the first that is switched on and not already used) and enqueues its
  * email through the standard notification pipeline (`enqueueNotificationItem`) so that
  * feature flags, per-template automation toggles, the global pause, suppression /
  * unsubscribe, preference resolution, daily quota, and idempotency all apply unchanged.
  * Learners who get no lifecycle email this run are then evaluated for a proof nudge. Learners
- * over their email limit are left out before anything is written.
+ * over their email limit are left out before anything is written. Two in-app notes, which are
+ * not email, go from here too: the streak freeze note and the weekly goal nudge.
  *
  * With `dryRun` nothing is written: no email, no in-app, no holdout record, no cursor. Counts
  * cover learners inside their send window (add `force` to count everyone, evening email too).
@@ -164,6 +179,7 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
   const nowUtc = now ?? new Date()
   // The proof-nudge automation toggles, read on first use and shared by every page of this run.
   const nudgeToggles = new Map<ProofNudgeKey, boolean>()
+  const followUpRun: FollowUpRun = {}
 
   const deadline = deadlineMs ?? Date.now() + MAX_EXECUTION_MS
   // A dry run counts from the first learner; a real run carries on where the last one stopped.
@@ -239,17 +255,17 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
           (map) => ({ map, error: null }),
           (error: unknown) => ({ map: null, error }),
         ),
-        fetchAllRows<{ user_id: string; status: string }>((lo, hi) =>
+        fetchAllRows<ProgressRow>((lo, hi) =>
           supabase
             .from('user_lesson_progress')
-            .select('user_id, status')
+            .select('user_id, lesson_id, status, quiz_attempts, completed_at')
             .in('user_id', userIds)
             .order('user_id')
             .order('lesson_id')
             .range(lo, hi)
         ).then(
           (data) => ({ data, error: null as unknown }),
-          (error: unknown) => ({ data: [] as Array<{ user_id: string; status: string }>, error }),
+          (error: unknown) => ({ data: [] as ProgressRow[], error }),
         ),
       ])
 
@@ -321,7 +337,17 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
           result.skippedTimezone++
           continue
         }
-        inWindow.push({ user, email: user.email, userPref, timezone, localDate: local.localDate, daytime, evening })
+        inWindow.push({
+          user,
+          email: user.email,
+          userPref,
+          timezone,
+          localDate: local.localDate,
+          localDayOfWeek: local.localDayOfWeek,
+          localHour: local.localHour,
+          daytime,
+          evening,
+        })
       }
 
       // Who has already had their share of email. Unreadable history skips the page.
@@ -351,15 +377,46 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
       // In their delivery hour and sent no lifecycle email this run: eligible for a proof nudge.
       const nudgeCandidates: NudgeCandidate[] = []
       const matched = []
-      const atRisk = new Map<string, Date>()
+      /** Learners an evening email would fit: their local midnight. */
+      const evenings = new Map<string, Date>()
+      const logRead = async (operation: string, what: string, error: unknown) => {
+        const { logSystemError } = await import('@/lib/monitoring/logger')
+        await logSystemError({
+          severity: 'error',
+          category: 'cron',
+          operation: logOperation(operation),
+          message: `${what} in ${logOrigin}: ${error instanceof Error ? error.message : String(error)}`,
+        })
+      }
+      const eligible = inWindow.filter((c) => {
+        const history = histories.get(c.user.id)
+        if (!history || !isFrequencyCapped(history, nowUtc)) return true
+        result.skippedFrequencyCapped++
+        return false
+      })
 
-      for (const candidate of inWindow) {
+      const followUps = await loadFollowUps(supabase, {
+        candidates: eligible.filter((c) => c.daytime),
+        progress: progressRes.data,
+        wanted: (key) => dryRun || Boolean(enabled.get(key)),
+        now: nowUtc,
+        run: followUpRun,
+        onError: (read, error) => logRead(`${read}_query`, `Follow-up read (${read}) failed; its emails skipped for this page`, error),
+      })
+
+      /** Today in the zone `last_streak_date` was written in, and what the streak rules need. */
+      const streakInput = (user: (typeof users)[number]) => ({
+        currentStreak: user.current_streak ?? 0,
+        freezesAvailable: user.streak_freezes_available ?? 0,
+        lastStreakDate: user.last_streak_date ?? null,
+        studyDate: getLocalDateString(user.timezone || 'UTC', nowUtc),
+      })
+      const doneLessons = (userId: string) =>
+        new Set(progressRes.data.filter((r) => r.user_id === userId && r.status === 'completed').map((r) => r.lesson_id))
+
+      for (const candidate of eligible) {
         const { user, userPref, timezone, daytime, evening } = candidate
         const history = histories.get(user.id)
-        if (history && isFrequencyCapped(history, nowUtc)) {
-          result.skippedFrequencyCapped++
-          continue
-        }
         // `last_streak_date` is written in the raw users.timezone, not the delivery zone.
         const studyTimezone = user.timezone || 'UTC'
         const studyDate = getLocalDateString(studyTimezone, nowUtc)
@@ -395,68 +452,82 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
           preferences: userPref,
           history,
         }
-        const keys = daytime ? matchLifecycleSequences(snapshot, nowUtc) : []
-        if (
-          evening &&
-          (dryRun || enabled.get('lifecycle.streak_at_risk')) &&
-          qualifiesStreakAtRisk({
-            currentStreak: effectiveCurrentStreak,
-            freezesAvailable: user.streak_freezes_available ?? 0,
-            lastStreakDate: snapshot.lastStreakDate,
-            studyDate,
-          })
-        ) {
-          keys.unshift('lifecycle.streak_at_risk')
-          atRisk.set(user.id, localDayStart(candidate.localDate, timezone))
+        const dateFor = (key: LifecycleSequenceKey) => {
+          if (key === 'lifecycle.streak_at_risk' || key === 'lifecycle.freeze_used') return candidate.localDate
+          if (key === 'lifecycle.streak_broken' && snapshot.lastStreakDate) {
+            return shiftLocalDate(snapshot.lastStreakDate, STREAK_BROKEN_QUIET_MIN_DAYS)
+          }
+          return studyDate
         }
-        if (keys.length === 0) {
+        const item = (key: LifecycleSequenceKey, variables: Record<string, unknown> = {}): FollowUp => ({
+          key,
+          idempotencyKey: lifecycleIdempotencyKey(key, user.id, dateFor(key)),
+          variables,
+        })
+
+        const items = daytime ? matchLifecycleSequences(snapshot, nowUtc).map((key) => item(key)) : []
+        // An evening email that will go tonight keeps the day's one email for itself.
+        const streak = streakInput(user)
+        const eveningComes =
+          (enabled.get('lifecycle.streak_at_risk') && qualifiesStreakAtRisk({ ...streak, currentStreak: effectiveCurrentStreak })) ||
+          (enabled.get('lifecycle.freeze_used') && qualifiesFreezeUsed(streak))
+        if (!eveningComes) items.push(...(followUps.get(user.id) ?? []))
+        if (evening) {
+          const tonight: FollowUp[] = []
+          if (
+            (dryRun || enabled.get('lifecycle.streak_at_risk')) &&
+            qualifiesStreakAtRisk({ ...streak, currentStreak: effectiveCurrentStreak })
+          ) {
+            tonight.push(item('lifecycle.streak_at_risk', { currentStreak: effectiveCurrentStreak }))
+          }
+          if ((dryRun || enabled.get('lifecycle.freeze_used')) && qualifiesFreezeUsed(streak)) {
+            tonight.push(
+              item('lifecycle.freeze_used', {
+                currentStreak: streak.currentStreak,
+                ...(await nextLessonLink(doneLessons(user.id), followUpRun)),
+              })
+            )
+          }
+          if (tonight.length > 0) {
+            items.unshift(...tonight)
+            evenings.set(user.id, localDayStart(candidate.localDate, timezone))
+          }
+        }
+        if (items.length === 0) {
           if (daytime) {
             result.skippedNoSegment++
             nudgeCandidates.push(nudgeCandidate)
           }
           continue
         }
-        const dateFor = (key: LifecycleSequenceKey) => {
-          if (key === 'lifecycle.streak_at_risk') return candidate.localDate
-          if (key === 'lifecycle.streak_broken' && snapshot.lastStreakDate) {
-            return shiftLocalDate(snapshot.lastStreakDate, STREAK_BROKEN_QUIET_MIN_DAYS)
-          }
-          return studyDate
-        }
-        matched.push({ ...candidate, keys, dateFor, nudgeCandidate, currentStreak: effectiveCurrentStreak })
+        matched.push({ ...candidate, items, nudgeCandidate })
       }
 
       // XP earned since local midnight means they already studied today, whatever the streak says.
       const studiedToday = new Set<string>()
-      if (atRisk.size > 0) {
-        const since = new Date(Math.min(...[...atRisk.values()].map((d) => d.getTime()))).toISOString()
+      if (evenings.size > 0) {
+        const since = new Date(Math.min(...[...evenings.values()].map((d) => d.getTime()))).toISOString()
         try {
           const events = await fetchAllRows<{ user_id: string | null; created_at: string }>((lo, hi) =>
             supabase
               .from('xp_events')
               .select('user_id, created_at')
-              .in('user_id', [...atRisk.keys()])
+              .in('user_id', [...evenings.keys()])
               .gte('created_at', since)
               .order('id')
               .range(lo, hi)
           )
           for (const event of events) {
-            const midnight = atRisk.get(event.user_id ?? '')
+            const midnight = evenings.get(event.user_id ?? '')
             if (midnight && new Date(event.created_at) >= midnight) studiedToday.add(event.user_id ?? '')
           }
         } catch (error) {
-          for (const id of atRisk.keys()) studiedToday.add(id)
-          const { logSystemError } = await import('@/lib/monitoring/logger')
-          await logSystemError({
-            severity: 'error',
-            category: 'cron',
-            operation: logOperation('xp_query'),
-            message: `XP read failed in ${logOrigin}; no streak at risk email for this page: ${error instanceof Error ? error.message : String(error)}`,
-          })
+          for (const id of evenings.keys()) studiedToday.add(id)
+          await logRead('xp_query', 'XP read failed; no evening email for this page', error)
         }
       }
       for (const m of matched) {
-        if (studiedToday.has(m.user.id)) m.keys = m.keys.filter((key) => key !== 'lifecycle.streak_at_risk')
+        if (studiedToday.has(m.user.id)) m.items = m.items.filter((i) => !EVENING_KEYS.includes(i.key))
       }
 
       // Emails an earlier run already queued, and addresses that must not be written to, are
@@ -465,30 +536,27 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
         findQueuedIdempotencyKeys(
           supabase,
           matched.flatMap((m) =>
-            m.keys.flatMap((key) => [
-              lifecycleIdempotencyKey(key, m.user.id, m.dateFor(key)),
-              ...legacyLifecycleKeys(key, m.user.id, m.dateFor(key)),
-            ])
+            m.items.flatMap((i) => [i.idempotencyKey, ...legacyLifecycleKeys(i.key, m.user.id, m.localDate)])
           )
         ),
         findSuppressedEmails(supabase, matched.map((m) => m.email)),
       ])
 
-      const lifecycleDue: Array<(typeof matched)[number] & { sequenceKey: LifecycleSequenceKey }> = []
+      const lifecycleDue: Array<(typeof matched)[number] & { send: FollowUp }> = []
       for (const m of matched) {
-        const { user, keys, userPref, nudgeCandidate, daytime } = m
+        const { user, userPref, nudgeCandidate, daytime } = m
         const fallThrough = () => {
           if (daytime) nudgeCandidates.push(nudgeCandidate)
         }
-        if (keys.length === 0) {
+        // No free room left today: no digest.
+        const items = m.items.filter((i) => i.key !== 'lifecycle.weekly_digest' || (followUpRun.digestRoom ?? 0) > 0)
+        if (items.length === 0) {
           fallThrough()
           continue
         }
-        const unused = keys.filter(
-          (key) =>
-            ![lifecycleIdempotencyKey(key, user.id, m.dateFor(key)), ...legacyLifecycleKeys(key, user.id, m.dateFor(key))].some(
-              (k) => alreadyQueued.has(k)
-            )
+        const unused = items.filter(
+          (i) =>
+            ![i.idempotencyKey, ...legacyLifecycleKeys(i.key, user.id, m.localDate)].some((k) => alreadyQueued.has(k))
         )
         if (unused.length === 0) {
           result.skippedAlreadyQueued++
@@ -502,15 +570,18 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
           fallThrough()
           continue
         }
-        const sequenceKey = unused.find((key) => enabled.get(key))
+        const send = unused.find((i) => enabled.get(i.key))
+        const counted = new Set<LifecycleSequenceKey>()
         if (dryRun) {
           // Switched-off keys that would come first: who a switch-on would reach.
-          for (const key of unused) {
-            if (key === sequenceKey) break
-            if (!enabled.get(key)) result.queuedBySequence[key]++
+          for (const i of unused) {
+            if (i === send) break
+            if (!enabled.get(i.key)) counted.add(i.key)
           }
+          for (const key of counted) result.queuedBySequence[key]++
         }
-        if (!sequenceKey) {
+        if (send?.key === 'lifecycle.weekly_digest' || counted.has('lifecycle.weekly_digest')) followUpRun.digestRoom!--
+        if (!send) {
           fallThrough()
           continue
         }
@@ -519,15 +590,15 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
         // eligible for all other product behaviour; only this sequence is withheld.
         // Recorded as an auditable notification_events row so the treatment/holdout
         // split is queryable for D14 measurement.
-        if (isLifecycleHoldout(user.id, sequenceKey)) {
+        if (isLifecycleHoldout(user.id, send.key)) {
           result.heldOut++
           if (!dryRun) {
-            await recordHoldoutEvent(supabase, user.id, sequenceKey, lifecycleIdempotencyKey(sequenceKey, user.id, m.dateFor(sequenceKey)))
+            await recordHoldoutEvent(supabase, user.id, send.key, send.idempotencyKey)
           }
           fallThrough()
           continue
         }
-        lifecycleDue.push({ ...m, sequenceKey })
+        lifecycleDue.push({ ...m, send })
       }
 
       // Growth R5 B10: the comeback emails carry the learner's own next step. Proof state loads
@@ -538,19 +609,19 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
           : null
 
       const queueOne = async (due: (typeof lifecycleDue)[number]) => {
-        const { user, sequenceKey, userPref, nudgeCandidate } = due
+        const { user, userPref, nudgeCandidate } = due
+        const { key: sequenceKey, idempotencyKey, variables } = due.send
         if (dryRun) {
           // Counted as it would be sent; the learner is then not a nudge candidate either.
           result.lifecycleQueued++
           result.queuedBySequence[sequenceKey]++
           return
         }
-        const idempotencyKey = lifecycleIdempotencyKey(sequenceKey, user.id, due.dateFor(sequenceKey))
         const userName = user.name || due.email.split('@')[0]
         const proofState = proofStates?.get(user.id)
         const nextStep = proofState ? selectProofNextStep(proofState) : null
         const hasStep = nextStep !== null && nextStep.kind !== 'none'
-        const isAtRisk = sequenceKey === 'lifecycle.streak_at_risk'
+        const endsTonight = EVENING_KEYS.includes(sequenceKey)
         const enqueued = await enqueueNotificationItem({
           userId: user.id,
           toEmail: due.email,
@@ -562,7 +633,9 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
             sequence: sequenceKey,
             proofStepText: hasStep ? nextStep.text : null,
             proofStepUrl: hasStep ? `${siteOrigin}${nextStep.path}` : null,
-            ...(isAtRisk ? { currentStreak: due.currentStreak } : {}),
+            // The follow-up template tags only links that start with this.
+            appUrl: siteOrigin,
+            ...variables,
           },
           eventId: idempotencyKey,
           idempotencyKey,
@@ -571,8 +644,13 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
           priorityLevel: 'medium',
           preloadedPreferences: userPref,
           preloadedHistory: nudgeCandidate.history,
-          // Worthless once the learner's day is over.
-          expiresAt: isAtRisk ? localDayStart(shiftLocalDate(due.localDate, 1), due.timezone) : undefined,
+          // Evening emails are worthless once the learner's day is over. A follow-up held back
+          // for longer than two days may no longer be true (passed, sent back, started).
+          expiresAt: endsTonight
+            ? localDayStart(shiftLocalDate(due.localDate, 1), due.timezone)
+            : EXPIRING_FOLLOW_UPS.includes(sequenceKey)
+              ? new Date(nowUtc.getTime() + 2 * 24 * 60 * 60 * 1000)
+              : undefined,
         })
         if (enqueued.success) {
           result.lifecycleQueued++
@@ -595,6 +673,49 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
       }
       if (cutOff) break
 
+      // In-app notes for learners at their send hour, capped ones included: neither is an email.
+      if (!dryRun) {
+        const notes: Array<() => Promise<unknown>> = inWindow
+          .filter((c) => c.daytime && enabled.get('lifecycle.freeze_used') && qualifiesFreezeUsed(streakInput(c.user)))
+          .map((c) => () =>
+            createInAppNotification({
+              userId: c.user.id,
+              category: 'learning',
+              title: 'Your streak freeze has you covered',
+              body: 'You missed yesterday. Do one lesson today and your streak carries on.',
+              actionUrl: '/dashboard',
+              idempotencyKey: `streak-freeze-${c.user.id}-${c.localDate}`,
+              preloadedPreferences: c.userPref,
+            })
+          )
+        // Weekly goal, Thursday to Saturday, in the first hour of the send window only, so each
+        // learner is looked at once a day.
+        const goalDue = inWindow.filter(
+          (c) =>
+            c.daytime &&
+            c.localDayOfWeek >= 4 &&
+            (force || c.localHour === (c.userPref?.preferredReminderHour ?? 9))
+        )
+        if (goalDue.length > 0) {
+          // Its own read: before the column exists this fails, and the run must not.
+          try {
+            const goals = await supabase.from('users').select('id, weekly_goal_lessons').in('id', goalDue.map((c) => c.user.id))
+            for (const row of goals.data ?? []) {
+              if (row.weekly_goal_lessons) notes.push(() => evaluateWeeklyGoalNudge(supabase, row.id, nowUtc))
+            }
+          } catch {
+            // No goals this run.
+          }
+        }
+        for (let start = 0; start < notes.length; start += ENQUEUE_GROUP) {
+          if (Date.now() >= deadline) {
+            cutOff = true
+            break
+          }
+          await Promise.allSettled(notes.slice(start, start + ENQUEUE_GROUP).map((note) => note()))
+        }
+      }
+
       // Proof nudges for this page. A failure here never stops the lifecycle run.
       try {
         const nudges = await runProofNudgesForPage(supabase, nudgeCandidates, {
@@ -606,7 +727,7 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
         result.proofNudges.sent['nudge.portfolio_ready'] += nudges.sent['nudge.portfolio_ready']
         result.proofNudges.sent['nudge.fellow_eligible'] += nudges.sent['nudge.fellow_eligible']
         result.proofNudges.heldOut += nudges.heldOut
-        cutOff = Boolean(nudges.stopped)
+        cutOff ||= Boolean(nudges.stopped)
         if (nudges.skipped) result.proofNudges.pagesSkipped++
         if (nudges.failed > 0) {
           const { logSystemError } = await import('@/lib/monitoring/logger')

@@ -23,6 +23,7 @@
 /** Every sequence, in the order one learner is offered them. */
 export const LIFECYCLE_SEQUENCE_KEYS = [
   'lifecycle.streak_at_risk',
+  'lifecycle.freeze_used',
   'lifecycle.d1_never_started',
   'lifecycle.d3_never_started',
   'lifecycle.d3_started_not_finished',
@@ -30,6 +31,15 @@ export const LIFECYCLE_SEQUENCE_KEYS = [
   'lifecycle.d7_never_started',
   'lifecycle.d14_never_started',
   'lifecycle.d30_never_started',
+  // Follow-ups (lib/growth/follow-ups.ts). The digest stays last: it never takes another's slot.
+  'lifecycle.d60_quiet',
+  'lifecycle.d90_quiet',
+  'lifecycle.lesson_below_70',
+  'lifecycle.capstone_draft',
+  'lifecycle.capstone_changes',
+  'lifecycle.next_module',
+  'lifecycle.certificate_followup',
+  'lifecycle.weekly_digest',
 ] as const
 
 export type LifecycleSequenceKey = (typeof LIFECYCLE_SEQUENCE_KEYS)[number]
@@ -157,6 +167,24 @@ export function qualifiesStreakAtRisk(input: {
     input.freezesAvailable <= 0 &&
     !!input.lastStreakDate &&
     daysBetweenLocalDates(input.studyDate, input.lastStreakDate) === 1
+  )
+}
+
+/**
+ * A streak of 3 or more whose freeze covers yesterday: last study day two days ago, so today
+ * is the last chance. The caller adds the hour.
+ */
+export function qualifiesFreezeUsed(input: {
+  currentStreak: number
+  freezesAvailable: number
+  lastStreakDate: string | null
+  studyDate: string
+}): boolean {
+  return (
+    input.currentStreak >= STREAK_AT_RISK_MIN_STREAK &&
+    input.freezesAvailable > 0 &&
+    !!input.lastStreakDate &&
+    daysBetweenLocalDates(input.studyDate, input.lastStreakDate) === 2
   )
 }
 

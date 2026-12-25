@@ -185,6 +185,16 @@ describe('streak email evening', () => {
     await run(daily, WED_9_IST, learner({ current_streak: 3, ...extra }))
     expect(sent()).toHaveLength(1)
   })
+
+  it('drops it when tonight brings the freeze email, and keeps it while that one is off', async () => {
+    const frozen = () => learner({ current_streak: 3, streak_freezes_available: 1, last_streak_date: '2026-12-21' })
+    await run(daily, WED_9_IST, frozen())
+    expect(sent()).toHaveLength(0)
+
+    state.off.add('lifecycle.freeze_used')
+    await run(daily, WED_9_IST, frozen())
+    expect(sent()).toHaveLength(1)
+  })
 })
 
 describe('recap day', () => {

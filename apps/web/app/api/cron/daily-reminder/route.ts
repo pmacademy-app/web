@@ -77,6 +77,7 @@ export const POST = withRoute(
       schedules.weeklyRecap.enabled &&
       (await EmailAutomationsService.isAutomationEnabled('learning.weekly_recap'))
     const streakEmailOn = await EmailAutomationsService.isAutomationEnabled('lifecycle.streak_at_risk')
+    const freezeEmailOn = await EmailAutomationsService.isAutomationEnabled('lifecycle.freeze_used')
 
     const supabase = createServiceRoleClient()
     let remindersQueued = 0
@@ -268,11 +269,14 @@ export const POST = withRoute(
             continue
           }
 
-          // Dropped only when tonight's email really covers this learner. A learner with a
-          // freeze available is not at risk tonight; add lifecycle.freeze_used here (2 days
-          // ago, freeze available) once it is sent.
+          // Dropped only when tonight's email really covers this learner: at risk (studied
+          // yesterday, no freeze) or freeze used (two days ago, a freeze available).
+          // shortcut: does not check that the day's regular sends will last until 8 PM; hold
+          // some back for priority 11 when full days (350 sent) become normal.
+          const hasFreeze = (user.streak_freezes_available ?? 0) > 0
           const eveningEmailCovers =
-            streakEmailOn && daysSinceStudy === 1 && (user.streak_freezes_available ?? 0) === 0
+            (streakEmailOn && daysSinceStudy === 1 && !hasFreeze) ||
+            (freezeEmailOn && daysSinceStudy === 2 && hasFreeze)
           if (eveningEmailCovers && (user.current_streak ?? 0) >= 3) {
             remindersSkippedStreakEmail++
             continue
