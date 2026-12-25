@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { BRAND } from '@/lib/brand'
 import { STATIC_PAGE_DATES } from '@/config/content'
+import { PUBLIC_TESTIMONIALS_ENABLED } from '@/config/testimonials'
 import { FRAMEWORK_DETAILS } from '@/config/frameworks'
 import { blogPostPath, fetchBlogPosts } from '@/lib/blog'
 import { fetchGlossaryData, glossaryTermPath, isIndexableGlossaryTerm } from '@/lib/glossary'
@@ -60,12 +61,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly',
       priority: 0.6,
     },
-    {
-      url: `${siteUrl}/reviews`,
-      lastModified: new Date(STATIC_PAGE_DATES.reviews),
-      changeFrequency: 'weekly',
-      priority: 0.6,
-    },
+    ...(PUBLIC_TESTIMONIALS_ENABLED
+      ? [
+          {
+            url: `${siteUrl}/reviews`,
+            lastModified: new Date(STATIC_PAGE_DATES.reviews),
+            changeFrequency: 'weekly' as const,
+            priority: 0.6,
+          },
+        ]
+      : []),
     {
       url: `${siteUrl}/about`,
       lastModified: new Date(STATIC_PAGE_DATES.about),

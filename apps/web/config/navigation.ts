@@ -8,6 +8,7 @@
  */
 
 import type { NavLink, FooterLinkGroup } from '@/types'
+import { PUBLIC_TESTIMONIALS_ENABLED } from '@/config/testimonials'
 import { appHref } from '@/lib/hosts'
 
 export const NAV_LINKS: NavLink[] = [
@@ -48,7 +49,7 @@ export const FOOTER_LINK_GROUPS: FooterLinkGroup[] = [
       { label: 'Glossary', href: '/glossary' },
       { label: 'Blog', href: '/blog' },
       { label: 'Preview a Lesson', href: '/lessons/lesson-001' },
-      { label: 'Reviews', href: '/reviews' },
+      ...(PUBLIC_TESTIMONIALS_ENABLED ? [{ label: 'Reviews', href: '/reviews' }] : []),
       { label: 'Support the mission', href: 'https://buymeacoffee.com/prodily' },
     ],
   },
