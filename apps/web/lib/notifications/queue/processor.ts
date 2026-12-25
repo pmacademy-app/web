@@ -27,7 +27,8 @@ import { classifyProviderFailure } from '../providers/failure-classification'
 import { reserveProviderQuota, releaseProviderQuota } from '../providers/provider-quota'
 import { isProviderConfigured, type EmailProviderName } from '../config'
 import { log } from '@/lib/monitoring/log'
-import { laneFor, usableLaneProviders, msUntilNextUtcDay, MARKETING_SEND_GAP_MS, MARKETING_SENDS_PER_RUN, totalDailyCapacity, type EmailLane } from '@/lib/notifications/email-lanes'
+import { laneFor, regularPriority, usableLaneProviders, msUntilNextRegularDay, MARKETING_SEND_GAP_MS, MARKETING_SENDS_PER_RUN, totalDailyCapacity, type EmailLane, type LaneStep } from '@/lib/notifications/email-lanes'
+import { isFrequencyCapped, loadFrequencyHistory, type LearnerEmailHistory } from '@/lib/notifications/frequency-cap'
 
 /** Backoff base used when the admin setting is unavailable or invalid. */
 const DEFAULT_RETRY_DELAY_MINUTES = 5
@@ -168,11 +169,11 @@ export function buildQueueProviderVariables(
  * are spent.
  */
 async function reserveQueueProviderQuota(
-  lane: EmailLane
+  lane: EmailLane,
+  steps: LaneStep[]
 ): Promise<{ charged: EmailProviderName; prefer: EmailProviderName; laneStart: boolean } | null> {
   // Lanes (lib/notifications/email-lanes.ts): transactional tries Resend (100) then
-  // Brevo (300); marketing tries Brevo only, up to 280, keeping 20 for transactional.
-  const steps = usableLaneProviders(lane, isProviderConfigured)
+  // Brevo (300); regular mail tries Brevo up to 280 then Resend up to 70.
   for (const [index, step] of steps.entries()) {
     if (await reserveProviderQuota(step.provider, step.limit)) {
       return { charged: step.provider, prefer: step.provider, laneStart: index === 0 }
@@ -211,6 +212,13 @@ export interface EnqueueNotificationParams {
    * inserted another copy.
    */
   idempotencyKey?: string
+  /** The email is dropped, not sent, if it is still waiting after this moment. */
+  expiresAt?: Date
+  /**
+   * This learner's history from `loadFrequencyHistory`, so a batch job does not read it
+   * per learner.
+   */
+  preloadedHistory?: LearnerEmailHistory
 }
 
 /**
@@ -223,6 +231,7 @@ export type EnqueueRefusal =
   | 'suppressed'
   | 'opted_out'
   | 'duplicate'
+  | 'frequency_capped'
   | 'check_failed'
   | 'insert_failed'
 
@@ -400,6 +409,37 @@ export async function enqueueNotificationItem(
     }
   }
 
+  // 4c. Per-learner limit on regular email (frequency-cap.ts). Fails closed. Broadcasts are
+  //     not refused here: they wait at send time instead.
+  const lane = laneFor({ templateKey: params.templateKey, broadcastId: params.broadcastId })
+  if (params.channel === 'email' && lane === 'marketing' && !params.broadcastId) {
+    let history = params.preloadedHistory
+    if (!history) {
+      try {
+        history = (await loadFrequencyHistory(supabase, [params.userId])).get(params.userId)
+      } catch (err) {
+        log.warnException('queue.frequency_check_failed', err)
+      }
+    }
+    if (!history) {
+      await recordSkippedEvent(supabase, params, 'frequency_check_failed')
+      return { success: false, refusal: 'check_failed', reason: 'Email frequency check failed; send blocked' }
+    }
+    if (isFrequencyCapped(history)) {
+      // A repeat of an email already in the history is a duplicate, not a new one over the limit.
+      if (params.idempotencyKey && history.emails.some((email) => email.idempotency_key === params.idempotencyKey)) {
+        await recordSkippedEvent(supabase, params, 'duplicate_db_constraint')
+        return { success: false, refusal: 'duplicate', duplicate: true, reason: 'Duplicate notification already queued or delivered' }
+      }
+      await recordSkippedEvent(supabase, params, 'frequency_capped')
+      return { success: false, refusal: 'frequency_capped', reason: 'Learner has reached the regular email limit' }
+    }
+  }
+
+  if (params.expiresAt) {
+    templateVariables = { ...templateVariables, expiresAt: params.expiresAt.toISOString() }
+  }
+
   // 5. Insert into Supabase email_queue Table
   const now = new Date().toISOString()
   try {
@@ -413,7 +453,7 @@ export async function enqueueNotificationItem(
         template_variables: (templateVariables as unknown as import('@/lib/supabase').Json),
         event_id: toStoredEventId(params.eventId),
         event_type: params.eventType,
-        priority: priorityDef.numericValue,
+        priority: regularPriority(params.templateKey, params.broadcastId) ?? priorityDef.numericValue,
         status: 'pending',
         attempt_count: 0,
         max_attempts: priorityDef.maxRetries,
@@ -436,7 +476,7 @@ export async function enqueueNotificationItem(
     }
 
     // Near-real-time queue flush for high/critical priority transactional items (e.g. Welcome email)
-    if ((priorityLevel === 'high' || priorityLevel === 'critical') && process.env.NODE_ENV !== 'test') {
+    if (lane === 'transactional' && (priorityLevel === 'high' || priorityLevel === 'critical') && process.env.NODE_ENV !== 'test') {
       try {
         processEmailQueue(5).catch((err) => {
           log.warnException('queue.background_flush_failed', err)
@@ -698,13 +738,36 @@ export type ProcessEmailQueueResult = {
   reclaimed: number
 }
 
+/** What the batches of one run share: the marketing spacing and who is already being mailed. */
+interface QueueRun {
+  marketingStarted: number
+  lastMarketingSendAt: number
+  marketingChain: Promise<void>
+  /** Learners getting a regular email in this run, so a second one is not sent alongside. */
+  learnersHandled: Set<string>
+}
+
+const newQueueRun = (): QueueRun => ({
+  marketingStarted: 0,
+  lastMarketingSendAt: 0,
+  marketingChain: Promise.resolve(),
+  learnersHandled: new Set(),
+})
+
+/** A regular email over the learner's limit is given up after waiting this long. */
+const MAX_FREQUENCY_WAIT_MS = 7 * 24 * 60 * 60 * 1000
+
+/** Queue priorities that are worth nothing a day later: skipped when over the limit. */
+const SKIP_WHEN_CAPPED = new Set([11, 12, 14])
+
 /**
  * Processes a single batch of pending emails from the persistent Supabase `email_queue`.
  */
 async function processSingleBatch(
   batchSize: number = 50,
   shouldReclaim: boolean = true,
-  dispatchDeadlineMs: number = MAX_BATCH_EXECUTION_MS
+  dispatchDeadlineMs: number = MAX_BATCH_EXECUTION_MS,
+  run: QueueRun = newQueueRun()
 ): Promise<ProcessEmailQueueResult> {
   // Check Global Queue Processing Feature Flag (persisted, not per-process default)
   const processingEnabled = await globalFeatureFlagService.isEnabledAsync('QUEUE_PROCESSING_ENABLED')
@@ -806,6 +869,13 @@ async function processSingleBatch(
     return { processed: 0, delivered: 0, failed: 0, suppressed: 0, skipped: 0, reclaimed: reclaimedCount }
   }
 
+  // UPDATE ... RETURNING does not keep the claim's order, so it is restored here.
+  claimedRows = [...claimedRows].sort(
+    (a, b) =>
+      Number(a.priority ?? 0) - Number(b.priority ?? 0) ||
+      String(a.scheduled_at ?? '').localeCompare(String(b.scheduled_at ?? ''))
+  )
+
   const automationsState = await EmailAutomationsService.getState()
 
   // Admin-configured retry backoff. `retryDelayMinutes` is persisted by the Settings
@@ -837,29 +907,38 @@ async function processSingleBatch(
   // deferred without calling it again.
   let quotaGateUnavailable = false
 
-  // Marketing spacing for this batch (email-lanes.ts): how many marketing sends have
-  // started, and a chain that makes them leave one at a time, MARKETING_SEND_GAP_MS
+  // Marketing spacing (email-lanes.ts): sends leave one at a time, MARKETING_SEND_GAP_MS
   // apart, even though the batch dispatches several items in parallel.
-  let marketingStarted = 0
-  let marketingChain: Promise<void> = Promise.resolve()
-  let lastMarketingSendAt = 0
   const takeMarketingSlot = (): Promise<void> => {
-    const slot = marketingChain.then(async () => {
-      const wait = lastMarketingSendAt + MARKETING_SEND_GAP_MS - Date.now()
-      if (lastMarketingSendAt > 0 && wait > 0) await sleep(wait)
-      lastMarketingSendAt = Date.now()
+    const slot = run.marketingChain.then(async () => {
+      const wait = run.lastMarketingSendAt + MARKETING_SEND_GAP_MS - Date.now()
+      if (run.lastMarketingSendAt > 0 && wait > 0) await sleep(wait)
+      run.lastMarketingSendAt = Date.now()
     })
-    marketingChain = slot.catch(() => undefined)
+    run.marketingChain = slot.catch(() => undefined)
     return slot
   }
 
+  // Providers that refused a regular reservation in this batch: no point asking again.
+  const refusedForRegular = new Set<EmailProviderName>()
+
+  // Read once, and only if the batch holds a regular email. Null when it cannot be read.
+  let historyRead: Promise<Map<string, LearnerEmailHistory> | null> | null = null
+  const loadHistory = () =>
+    (historyRead ??= loadFrequencyHistory(
+      supabase,
+      claimedRows
+        .filter((row) => regularPriority(String(row.template_key), row.broadcast_id as string | null) !== null || Number(row.priority) >= 10)
+        .map((row) => String(row.user_id))
+    ).catch((err) => {
+      log.warnException('queue.frequency_check_failed', err)
+      return null
+    }))
+
   const broadcastCheck = loadBroadcastCheck(supabase, claimedRows)
 
-  const { results: outcomes, unstarted } = await mapConcurrent(
-    claimedRows,
-    concurrency,
-    dispatchDeadlineMs,
-    async (rawItem): Promise<'delivered' | 'failed' | 'suppressed' | 'skipped'> => {
+  type Outcome = 'delivered' | 'failed' | 'suppressed' | 'skipped'
+  const dispatchRow = async (rawItem: Record<string, unknown>, holdLearner: (userId: string) => void): Promise<Outcome> => {
       const queueId = String(rawItem.id)
       const userId = String(rawItem.user_id)
       const toEmail = String(rawItem.to_email)
@@ -878,9 +957,15 @@ async function processSingleBatch(
         broadcastId,
       })
 
+      // A. An email whose moment has passed is dropped before it uses a slot or any quota.
+      const expiresAt = Date.parse(String(templateVariables.expiresAt ?? ''))
+      if (expiresAt <= Date.now()) {
+        await updateItemSkipped(supabase, queueId, 'expired')
+        return 'skipped'
+      }
+
       // A00. What changed after a broadcast email was queued. A cancelled broadcast ends it, a
-      //      paused one keeps it waiting, and a learner who opted out does not get it. Before
-      //      the marketing cap, so none of these use up the sends of a run.
+      //      paused one keeps it waiting, and a learner who opted out does not get it.
       if (broadcastId) {
         const check = await broadcastCheck
         if (!check) {
@@ -903,17 +988,7 @@ async function processSingleBatch(
         }
       }
 
-      // A0. Marketing is spaced out: at most MARKETING_SENDS_PER_RUN per batch. The rest
-      //     go back to the queue untouched (attempt returned) for the next run.
-      if (lane === 'marketing') {
-        if (marketingStarted >= MARKETING_SENDS_PER_RUN) {
-          await deferQueueItem(supabase, queueId, attemptCount, 'Marketing send spacing', 5 * 60 * 1000)
-          return 'skipped'
-        }
-        marketingStarted++
-      }
-
-      // A. Check Global Pause (Optional emails only)
+      // A1. Check Global Pause (Optional emails only)
       if (!isCritical && automationsState.globalPause) {
         await updateItemSkipped(supabase, queueId, 'global_pause_active')
         return 'skipped'
@@ -964,50 +1039,61 @@ async function processSingleBatch(
         }
       }
 
-      // C2. Global daily send quota (optional email), checked BEFORE dispatch.
-      //
-      // Fails closed. It used to treat an RPC error (`hasQuota` undefined) and a thrown
-      // exception as "quota available", so a database fault turned the daily cap off.
-      // Now the item goes back to the queue untouched, and the rest of the batch skips
-      // the RPC and does the same.
-      //
-      // Counted once per item, on its first attempt. A retry after a provider failure
-      // or a reclaimed lease was already counted, and counting it again let failing
-      // sends eat the day's allowance. A deferral (below) gives its attempt back, so a
-      // deferred item is checked again next time.
-      if (!isCritical && attemptCount <= 1) {
-        if (quotaGateUnavailable) {
-          await deferQueueItem(supabase, queueId, attemptCount, 'Daily quota check unavailable', CONTROL_UNAVAILABLE_RETRY_MS)
+      // C1. The learner's limit on regular email, checked again now: two emails queued at
+      //     the same moment both passed the check at queue time.
+      // shortcut: the queue and broadcast crons can overlap, so two runs may each send this
+      // learner one email. Needs a database lock if that ever shows up.
+      const priority = lane === 'marketing' ? (regularPriority(templateKey, broadcastId) ?? 15) : undefined
+      if (priority !== undefined && !isCritical) {
+        const history = (await loadHistory())?.get(userId)
+        if (!history) {
+          await deferQueueItem(supabase, queueId, attemptCount, 'Frequency check unavailable', CONTROL_UNAVAILABLE_RETRY_MS)
           return 'skipped'
         }
-
-        let quotaAvailable = false
-        try {
-          // The per-provider lanes are the real limits (email-lanes.ts). This global
-          // ceiling never sits below their combined capacity, so the admin setting can
-          // raise it but cannot silently cut the marketing lane's 280.
-          const globalCeiling = Math.max(automationsState.dailyLimit, totalDailyCapacity())
-          const { data: hasQuota, error: quotaError } = await supabase.rpc('increment_daily_email_quota', { p_limit: globalCeiling })
-          if (quotaError) {
-            quotaGateUnavailable = true
+        // No await between this check and the add: parallel rows of one learner see each other.
+        const capped = isFrequencyCapped(history, new Date(), {
+          deliveredOnly: true,
+          excludeId: queueId,
+          handledToday: run.learnersHandled.has(userId),
+        })
+        if (capped) {
+          const waited = Date.now() - Date.parse(String(rawItem.created_at ?? ''))
+          if (SKIP_WHEN_CAPPED.has(priority) || waited > MAX_FREQUENCY_WAIT_MS) {
+            await updateItemSkipped(supabase, queueId, 'frequency_capped')
           } else {
-            quotaAvailable = hasQuota === true
+            await deferQueueItem(supabase, queueId, attemptCount, 'Learner email limit reached', msUntilNextRegularDay())
           }
-        } catch (quotaErr) {
-          quotaGateUnavailable = true
-          log.warnException('queue.daily_quota_check_failed', quotaErr, { gated: true })
-        }
-
-        if (quotaGateUnavailable) {
-          log.warn('queue.daily_quota_unavailable', { queueId, gated: true })
-          await deferQueueItem(supabase, queueId, attemptCount, 'Daily quota check unavailable', CONTROL_UNAVAILABLE_RETRY_MS)
           return 'skipped'
         }
+        run.learnersHandled.add(userId)
+        holdLearner(userId)
+      }
 
-        if (!quotaAvailable) {
-          await deferQueueItem(supabase, queueId, attemptCount, 'Daily email send quota reached', 60 * 60 * 1000)
+      // C2. Marketing is spaced out: at most MARKETING_SENDS_PER_RUN per run. The rest go
+      //     back to the queue untouched (attempt returned). Only rows that would really be
+      //     sent take a slot.
+      const steps = usableLaneProviders(lane, isProviderConfigured, priority)
+      const deferForDailyCap = () =>
+        deferQueueItem(
+          supabase,
+          queueId,
+          attemptCount,
+          lane === 'marketing' ? 'Marketing daily cap reached' : 'All provider quotas exhausted',
+          lane === 'marketing' ? msUntilNextRegularDay() : 60 * 60 * 1000
+        )
+      if (lane === 'marketing') {
+        if (steps.every((step) => refusedForRegular.has(step.provider))) {
+          await deferForDailyCap()
           return 'skipped'
         }
+        if (run.marketingStarted >= MARKETING_SENDS_PER_RUN) {
+          await deferQueueItem(supabase, queueId, attemptCount, 'Marketing send spacing', 60 * 1000)
+          return 'skipped'
+        }
+        run.marketingStarted++
+      }
+      const returnSlot = () => {
+        if (lane === 'marketing') run.marketingStarted--
       }
 
       // D. Render Template
@@ -1037,17 +1123,63 @@ async function processSingleBatch(
       //     accepted the message, exactly as the governed gateway does. The queue used
       //     to dispatch without touching this counter, so queued and direct mail each
       //     believed they had the whole provider allowance to themselves.
-      const reservation = await reserveQueueProviderQuota(lane)
-      if (!reservation) {
-        // Marketing rolls over to the next UTC day's 280; transactional retries in an hour.
-        await deferQueueItem(
-          supabase,
-          queueId,
-          attemptCount,
-          lane === 'marketing' ? 'Marketing daily cap reached' : 'All provider quotas exhausted',
-          lane === 'marketing' ? msUntilNextUtcDay() : 60 * 60 * 1000
-        )
+      const needsGlobalQuota = !isCritical && attemptCount <= 1
+      if (needsGlobalQuota && quotaGateUnavailable) {
+        returnSlot()
+        await deferQueueItem(supabase, queueId, attemptCount, 'Daily quota check unavailable', CONTROL_UNAVAILABLE_RETRY_MS)
         return 'skipped'
+      }
+
+      const reservation = await reserveQueueProviderQuota(lane, steps)
+      if (!reservation) {
+        // Regular mail rolls over to the next UTC day; transactional retries in an hour.
+        if (lane === 'marketing') for (const step of steps) refusedForRegular.add(step.provider)
+        returnSlot()
+        await deferForDailyCap()
+        return 'skipped'
+      }
+
+      // E1. Global daily send quota (optional email), checked BEFORE dispatch.
+      //
+      // Fails closed. It used to treat an RPC error (`hasQuota` undefined) and a thrown
+      // exception as "quota available", so a database fault turned the daily cap off.
+      // Now the item goes back to the queue untouched, and the rest of the batch skips
+      // the RPC and does the same.
+      //
+      // The counter is never given back, so it rises only once a provider reservation
+      // exists. Counted once per item, on its first attempt. A retry after a provider
+      // failure or a reclaimed lease was already counted, and counting it again let failing
+      // sends eat the day's allowance. A deferral gives its attempt back, so a deferred
+      // item is checked again next time.
+      if (needsGlobalQuota) {
+        let quotaAvailable = false
+        try {
+          // The per-provider lanes are the real limits (email-lanes.ts). This global
+          // ceiling never sits below their combined capacity, so the admin setting can
+          // raise it but cannot silently cut the lanes' allowance.
+          const globalCeiling = Math.max(automationsState.dailyLimit, totalDailyCapacity())
+          const { data: hasQuota, error: quotaError } = await supabase.rpc('increment_daily_email_quota', { p_limit: globalCeiling })
+          if (quotaError) {
+            quotaGateUnavailable = true
+          } else {
+            quotaAvailable = hasQuota === true
+          }
+        } catch (quotaErr) {
+          quotaGateUnavailable = true
+          log.warnException('queue.daily_quota_check_failed', quotaErr, { gated: true })
+        }
+
+        if (!quotaAvailable) {
+          await releaseProviderQuota(reservation.charged)
+          returnSlot()
+          if (quotaGateUnavailable) {
+            log.warn('queue.daily_quota_unavailable', { queueId, gated: true })
+            await deferQueueItem(supabase, queueId, attemptCount, 'Daily quota check unavailable', CONTROL_UNAVAILABLE_RETRY_MS)
+          } else {
+            await deferQueueItem(supabase, queueId, attemptCount, 'Daily email send quota reached', lane === 'marketing' ? msUntilNextRegularDay() : 60 * 60 * 1000)
+          }
+          return 'skipped'
+        }
       }
 
       // A fixed gap between marketing sends, one after another, rather than a burst.
@@ -1069,8 +1201,9 @@ async function processSingleBatch(
         },
         globalProviderRegistry,
         reservation.prefer,
-        // Fall back only from the lane's first provider: never for marketing, and never
-        // back onto a provider whose daily allowance is already spent.
+        // Fall back only from the lane's first provider: never for marketing (a failover
+        // would skip the other provider's ceiling), and never back onto a provider whose
+        // daily allowance is already spent.
         { allowFailover: lane !== 'marketing' && reservation.laneStart }
       )
 
@@ -1151,6 +1284,24 @@ async function processSingleBatch(
       }
 
       return 'failed'
+  }
+
+  const { results: outcomes, unstarted } = await mapConcurrent(
+    claimedRows,
+    concurrency,
+    dispatchDeadlineMs,
+    async (rawItem) => {
+      let held: string | null = null
+      let outcome: Outcome | undefined
+      try {
+        outcome = await dispatchRow(rawItem, (userId) => {
+          held = userId
+        })
+        return outcome
+      } finally {
+        // A send that did not happen does not use up the learner's day.
+        if (held && outcome !== 'delivered') run.learnersHandled.delete(held)
+      }
     }
   )
 
@@ -1224,6 +1375,7 @@ export async function processEmailQueue(
   }
 
   const startTime = Date.now()
+  const run = newQueueRun()
   let totalProcessed = 0
   let totalDelivered = 0
   let totalFailed = 0
@@ -1241,7 +1393,7 @@ export async function processEmailQueue(
     // cannot push the whole run past the function limit.
     const remainingMs = maxExecutionMs - (Date.now() - startTime)
     const batchDeadlineMs = Math.max(5_000, Math.min(MAX_BATCH_EXECUTION_MS, remainingMs))
-    const batchResult = await processSingleBatch(batchSize, batchIndex === 0, batchDeadlineMs)
+    const batchResult = await processSingleBatch(batchSize, batchIndex === 0, batchDeadlineMs, run)
     totalProcessed += batchResult.processed
     totalDelivered += batchResult.delivered
     totalFailed += batchResult.failed
@@ -1250,7 +1402,8 @@ export async function processEmailQueue(
     totalReclaimed += batchResult.reclaimed
 
     // If fewer items were processed than the batch size, the queue has been drained
-    if (batchResult.processed < batchSize) {
+    // Past the spacing limit another batch would only claim and hand back marketing rows.
+    if (batchResult.processed < batchSize || run.marketingStarted >= MARKETING_SENDS_PER_RUN) {
       break
     }
   }

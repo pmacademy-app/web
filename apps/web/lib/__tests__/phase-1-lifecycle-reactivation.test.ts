@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // ── Module isolation ─────────────────────────────────────────────────────────
 // Feature flags on, automations enabled + not paused, generous daily quota.
+vi.mock('@/lib/notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
 vi.mock('@/lib/notifications/feature-flags/service', () => ({
   globalFeatureFlagService: {
     isEnabled: vi.fn(() => true),
@@ -453,16 +454,17 @@ describe('Phase 1 Step 8 — deterministic lifecycle holdout', () => {
     )
   })
 
-  it('holds out approximately 30% across a large deterministic sample', () => {
+  it('is off by default; a 30% share holds out approximately 30% across a large deterministic sample', () => {
     const N = 5000
     let held = 0
     for (let i = 0; i < N; i++) {
-      if (isLifecycleHoldout(`user-${i}`, 'lifecycle.d1_never_started')) held++
+      if (isLifecycleHoldout(`user-${i}`, 'lifecycle.d1_never_started', 30)) held++
     }
     const pct = (held / N) * 100
     expect(pct).toBeGreaterThan(26)
     expect(pct).toBeLessThan(34)
-    expect(DEFAULT_LIFECYCLE_HOLDOUT_PERCENT).toBe(30)
+    expect(DEFAULT_LIFECYCLE_HOLDOUT_PERCENT).toBe(0)
+    expect(isLifecycleHoldout('user-1', 'lifecycle.d1_never_started')).toBe(false)
   })
 
   it('0% holds out no one; 100% holds out everyone', () => {
@@ -485,7 +487,7 @@ describe('Phase 1 Step 8 — deterministic lifecycle holdout', () => {
 })
 
 // ── 1.5 + Step 8 — Lifecycle cron integration ────────────────────────────────
-describe('Phase 1.5 — lifecycle cron treats ~70% and holds out ~30%, no duplicates', () => {
+describe('Phase 1.5 : lifecycle cron treats everyone, no duplicates', () => {
   function lifecycleSupabase({ users, progressRows = [], inserts, holdoutEvents }: {
     users: Array<Record<string, unknown>>
     progressRows?: Array<Record<string, unknown>>
@@ -532,7 +534,7 @@ describe('Phase 1.5 — lifecycle cron treats ~70% and holds out ~30%, no duplic
     return fake
   }
 
-  it('D+1 never-started cohort: ~70% queued, ~30% held out, all classified, no dup', async () => {
+  it('D+1 never-started cohort: everyone queued, all classified, no dup', async () => {
     const inserts: Array<Record<string, unknown>> = []
     const holdoutEvents: Array<Record<string, unknown>> = []
     // 200 users who signed up ~1.5 days ago, none with any progress → all D+1 eligible.
@@ -557,19 +559,17 @@ describe('Phase 1.5 — lifecycle cron treats ~70% and holds out ~30%, no duplic
     // Everyone is classified into exactly one sequence: treated + held out = 200
     expect(body.lifecycleQueued + body.heldOut).toBe(200)
     expect(body.skippedNoSegment).toBe(0)
-    // Treatment is roughly 70%
-    expect(body.lifecycleQueued).toBeGreaterThan(120)
-    expect(body.lifecycleQueued).toBeLessThan(160)
+    // No test group any more
+    expect(body.lifecycleQueued).toBe(200)
     // All treated emails are the D+1 sequence
     expect(body.queuedBySequence['lifecycle.d1_never_started']).toBe(body.lifecycleQueued)
     // Every enqueued row uses the D+1 template and there are no duplicate users
     expect(inserts.every((i) => i.template_key === 'lifecycle.d1_never_started')).toBe(true)
     expect(new Set(inserts.map((i) => i.user_id)).size).toBe(inserts.length)
-    // Holdout users were recorded for measurement
     expect(holdoutEvents).toHaveLength(body.heldOut)
   })
 
-  it('D+3 never-started cohort: one email per learner, ~30% held out, no D+1 or other template', async () => {
+  it('D+3 never-started cohort: one email per learner, nobody held out, no D+1 or other template', async () => {
     const inserts: Array<Record<string, unknown>> = []
     const holdoutEvents: Array<Record<string, unknown>> = []
     const created = new Date(Date.now() - 3.5 * 86400000).toISOString()
@@ -591,8 +591,7 @@ describe('Phase 1.5 — lifecycle cron treats ~70% and holds out ~30%, no duplic
 
     expect(body.lifecycleQueued + body.heldOut).toBe(200)
     expect(body.queuedBySequence['lifecycle.d3_never_started']).toBe(body.lifecycleQueued)
-    expect(body.lifecycleQueued).toBeGreaterThan(120)
-    expect(body.lifecycleQueued).toBeLessThan(160)
+    expect(body.lifecycleQueued).toBe(200)
     expect(inserts.every((i) => i.template_key === 'lifecycle.d3_never_started')).toBe(true)
     expect(new Set(inserts.map((i) => i.user_id)).size).toBe(inserts.length)
     expect(holdoutEvents).toHaveLength(body.heldOut)

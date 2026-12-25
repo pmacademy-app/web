@@ -99,6 +99,7 @@ function emptyBuilder() {
   return builder
 }
 
+vi.mock('@/lib/notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
 vi.mock('@/lib/supabase', () => ({
   createServiceRoleClient: () => ({
     from: (table: string) => {

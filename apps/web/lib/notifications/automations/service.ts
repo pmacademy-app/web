@@ -38,8 +38,8 @@ export const AUTOMATION_METADATA: Array<Omit<EmailAutomationMeta, 'enabled'>> = 
   { key: 'achievement.certificate', name: 'Certificate Generated', description: 'Triggered when a digital completion certificate is issued.', category: 'Transactional', isCritical: false },
   { key: 'achievement.portfolio_published', name: 'Portfolio Published', description: 'Triggered when a user publishes their portfolio.', category: 'Transactional', isCritical: false },
   { key: 'achievement.fellow_granted', name: 'PM Fellow Granted', description: 'Triggered when a learner is granted PM Fellow status.', category: 'Transactional', isCritical: false },
-  { key: 'nudge.portfolio_ready', name: 'Portfolio Ready Nudge', description: 'Asks learners whose portfolio is ready but private to publish it (once, plus one reminder after 7 days; 30% holdout).', category: 'Scheduled', isCritical: false },
-  { key: 'nudge.fellow_eligible', name: 'Fellow Eligible Nudge', description: 'Tells learners who qualify for PM Fellow (and were never rejected) to request it (once, plus one reminder; 30% holdout).', category: 'Scheduled', isCritical: false },
+  { key: 'nudge.portfolio_ready', name: 'Portfolio Ready Nudge', description: 'Asks learners whose portfolio is ready but private to publish it (once, plus one reminder after 7 days).', category: 'Scheduled', isCritical: false },
+  { key: 'nudge.fellow_eligible', name: 'Fellow Eligible Nudge', description: 'Tells learners who qualify for PM Fellow (and were never rejected) to request it (once, plus one reminder).', category: 'Scheduled', isCritical: false },
   { key: 'achievement.capstone_published', name: 'Capstone Published', description: 'Triggered when a reviewed capstone is published to the learner\'s portfolio.', category: 'Transactional', isCritical: false },
   { key: 'learning.capstone_reviewed', name: 'Capstone Reviewed', description: 'Triggered when a review does not put the capstone on a public portfolio: approved but private, changes requested, or rejected.', category: 'Transactional', isCritical: false },
 
@@ -50,7 +50,7 @@ export const AUTOMATION_METADATA: Array<Omit<EmailAutomationMeta, 'enabled'>> = 
   // Deferred Post-Launch
   { key: 'inactive.resume_learning', name: 'Resume Learning', description: 'Re-engagement prompt for inactive learners (Deferred for launch).', category: 'Scheduled', isCritical: false, isDeferred: true },
 
-  // Phase 1.5 — Lifecycle Reactivation Sequences (30% deterministic holdout)
+  // Phase 1.5: Lifecycle Reactivation Sequences
   { key: 'lifecycle.d1_never_started', name: 'D+1 Never Started', description: 'Nudges learners who signed up ~1 day ago but have not started any lesson.', category: 'Scheduled', isCritical: false },
   { key: 'lifecycle.d3_never_started', name: 'D+3 Never Started', description: 'Sends one link to lesson 1 to learners who signed up ~3 days ago and still have no progress.', category: 'Scheduled', isCritical: false },
   { key: 'lifecycle.d3_started_not_finished', name: 'D+3 Started, Not Finished', description: 'Brings back learners who started ~3 days ago but have not completed the first milestone.', category: 'Scheduled', isCritical: false },

@@ -22,6 +22,7 @@ import * as supabaseModule from '../supabase'
 
 // NOTE: vi.mock() paths resolve relative to THIS file (apps/web/lib/__tests__/),
 // not relative to processor.ts (apps/web/lib/notifications/queue/).
+vi.mock('@/lib/notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
 vi.mock('../notifications/feature-flags/service', () => ({
   globalFeatureFlagService: {
     isEnabled: vi.fn(() => true),

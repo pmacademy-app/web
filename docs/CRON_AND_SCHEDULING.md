@@ -19,7 +19,7 @@ Code lives in `apps/web/`.
 | `/api/cron/process-broadcasts` | `*/5 * * * *` | Sends due broadcasts, publishes due announcements |
 | `/api/cron/daily-reminder` | `30 * * * *` | Review reminders, once per local day |
 | `/api/cron/weekly-recap` | `30 * * * *` | Weekly recap at the learner's day and hour (Sunday 18:00 by default) |
-| `/api/cron/lifecycle` | `30 * * * *` | Comeback emails and proof nudges, with a 30% holdout |
+| `/api/cron/lifecycle` | `30 * * * *` | Comeback emails and proof nudges |
 | `/api/cron/cleanup` | `30 20 * * *` (02:00 IST) | Retention sweep (`lib/retention/policy.ts`). Report-only: it deletes only if the caller posts `{"dryRun": false}` and `RETENTION_DELETE_ENABLED=true` |
 | `/api/cron/retry-failed` | manual only | One ordinary queue pass |
 

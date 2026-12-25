@@ -29,13 +29,16 @@ The rules are in `lib/notifications/email-lanes.ts`.
 
 | Lane | What | Providers and daily ceiling |
 |---|---|---|
-| Transactional | Auth, welcome, achievements, capstone reviews, admin messages | Resend first, up to 100. Then Brevo, up to 300 |
-| Marketing | Broadcasts, reminders, recaps, lifecycle, proof nudges | Brevo only, up to 280. No fallback to Resend |
+| Transactional (important) | Auth, welcome, certificate, capstone review, Fellow granted, admin messages | Resend first, up to 100. Then Brevo, up to 300 |
+| Marketing (regular) | Broadcasts, reminders, recaps, lifecycle, proof nudges, badge, level up, module complete, portfolio and capstone published | Brevo up to 280, then Resend up to 70 (350 a day). Broadcasts and the weekly digest use Brevo only |
 
-- Both lanes share one `email_provider_quota` counter per provider per UTC day. 20 Brevo sends a day stay free for transactional mail.
-- Tune with `RESEND_DAILY_LIMIT`, `BREVO_DAILY_LIMIT`, `BREVO_TRANSACTIONAL_RESERVE`, `MARKETING_SENDS_PER_RUN` (default 6 per queue run) and `MARKETING_SEND_GAP_MS` (default 2000).
-- Marketing over the cap waits until just after 00:00 UTC. If every provider is full, the item retries in an hour.
-- Optional queued email also passes `increment_daily_email_quota()`. Its ceiling is `email_daily_send_limit`, never below the lanes' combined 400. The day is the UTC day; the key format lives only in `lib/notifications/daily-quota-key.ts`. Critical auth email skips this check.
+- Both lanes share one `email_provider_quota` counter per provider per UTC day. 20 Brevo and 30 Resend sends a day stay free for important mail.
+- Tune with `RESEND_DAILY_LIMIT`, `BREVO_DAILY_LIMIT`, `BREVO_TRANSACTIONAL_RESERVE`, `RESEND_TRANSACTIONAL_RESERVE`, `MARKETING_SENDS_PER_RUN` (default 12 per queue run) and `MARKETING_SEND_GAP_MS` (default 2000). Rows over the spacing limit wait 60 seconds.
+- **Order:** `regularPriority()` sets the queue priority of regular mail: 11 streak, 12 achievements, 13 comeback, 14 daily reminder, 15 nudges, 16 recap, 17 broadcasts, 18 weekly digest. Important mail keeps 1 to 9.
+- **Expiry:** a row with `template_variables.expiresAt` in the past is skipped as `expired` before it uses quota.
+- **Per-learner limit** (`lib/notifications/frequency-cap.ts`): regular mail only, 1 a day and 3 in 7 local days, 1 a week once quiet for 30 days. Checked at queue time (refusal `frequency_capped`, broadcasts excepted) and again at send. At send, streak, achievement and reminder mail over the limit is skipped; the rest waits a day and is skipped after 7 days. An unreadable history refuses at queue time and waits 5 minutes at send.
+- Regular mail refused by a daily ceiling comes back at 03:00 UTC (8:30 AM IST) the next day. Important mail retries in an hour.
+- Optional queued email also passes `increment_daily_email_quota()`, after the provider reservation. Its ceiling is `email_daily_send_limit`, never below the providers' combined 400. The day is the UTC day; the key format lives only in `lib/notifications/daily-quota-key.ts`. Critical auth email skips this check.
 - There is no hourly send limit on the queue. Direct sends have their own per-IP and per-group rate limits (`lib/email-governance.ts`).
 
 ## 4. Queue
