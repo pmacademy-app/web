@@ -236,6 +236,8 @@ async function queueForPerson(
   person: Recipient,
   preferences: UserNotificationPreferences | undefined
 ): Promise<Outcome> {
+  // The queue checks learning email only. The panel leaves these people out of a first send too.
+  if (preferences?.productUpdates.email === false) return recordLeftOut(broadcast, person, 'opted_out')
   const { enqueueNotificationItem } = await import('@/lib/notifications/queue/processor')
   const result = await enqueueNotificationItem({
     userId: person.id,

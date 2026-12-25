@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   ledger: new Map<string, string>(),
   fail: new Set<string>(),
   counts: {} as Record<string, number>,
+  quota: [] as Record<string, unknown>[],
   send: vi.fn(),
   render: vi.fn(),
   switches: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock('@/lib/supabase', () => {
       return { data: status ? { status } : null, error: null }
     }
     if (q.table === 'system_settings') return { data: null, error: null }
+    if (q.table === 'email_provider_quota') return { data: h.quota, error: null }
     return { data: [], count: h.counts[q.table] ?? 0, error: null }
   }
   const builder = (table: string) => {
@@ -67,6 +69,7 @@ beforeEach(() => {
   h.queries.length = 0
   h.ledger.clear()
   h.fail.clear()
+  h.quota = []
   h.counts = { capstone_submissions: 2, users: 4 }
   h.render.mockReset().mockResolvedValue({ subject: 's', html: 'h', text: 't' })
   h.switches.mockReset().mockResolvedValue({ globalPause: false, automations: [{ key: 'owner.daily_summary', enabled: true }] })
@@ -151,6 +154,18 @@ describe('sendOwnerSummary', () => {
     h.fail.add('email_suppressions')
     await run()
     expect(props().problems).toContainEqual({ message: 'Growth and email alerts: could not be read' })
+  })
+
+  it('warns about the tighter of today and yesterday, and counts nothing left on a service without credit', async () => {
+    const day = { provider: 'resend', quota_day: '2026-12-25', sent_count: 95, exhausted_at: null }
+    h.quota = [day, { ...day, provider: 'brevo', sent_count: 280 }]
+    await run()
+    expect(props().problems).toEqual([])
+    h.ledger.clear()
+    h.render.mockClear()
+    h.quota = [day, { ...day, provider: 'brevo', sent_count: 200, exhausted_at: '2026-12-25T10:00:00Z' }]
+    await run()
+    expect(props().problems[0].message).toBe('Only 5 emails were left for the day')
   })
 
   it('goes out every Monday with the week and the one before', async () => {

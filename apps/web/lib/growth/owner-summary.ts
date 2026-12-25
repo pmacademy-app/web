@@ -17,7 +17,7 @@ import { sendGovernedEmail, type GovernedEmailBlockReason } from '@/lib/email-go
 import { CRON_JOB_DEFINITIONS, evaluateHeartbeat, readCronHeartbeats } from '@/lib/monitoring/cron-heartbeat'
 import { IGNORED_FINGERPRINTS_SETTING_KEY } from '@/lib/monitoring/logger'
 import { EmailAutomationsService } from '@/lib/notifications/automations/service'
-import { laneFor, totalDailyCapacity } from '@/lib/notifications/email-lanes'
+import { laneFor, providerDailyLimit } from '@/lib/notifications/email-lanes'
 import { createServiceRoleClient } from '@/lib/supabase'
 
 const SWITCH_KEY = 'owner.daily_summary'
@@ -193,10 +193,16 @@ async function readHealth(db: SupabaseClient, now: Date) {
     )
   const sendsLeft = read('email allowance', async () => {
     const days = [now.toISOString().slice(0, 10), ago(1).slice(0, 10)]
-    const { data, error } = await db.from('email_provider_quota').select('quota_day, sent_count').in('quota_day', days)
+    const { data, error } = await db.from('email_provider_quota').select('provider, quota_day, sent_count, exhausted_at').in('quota_day', days)
     if (error) throw new Error(error.message)
-    const sent = days.map((day) => (data ?? []).filter((row) => row.quota_day === day).reduce((sum, row) => sum + row.sent_count, 0))
-    return Math.max(0, totalDailyCapacity() - Math.max(...sent))
+    const left = days.map((day) =>
+      (['brevo', 'resend'] as const).reduce((sum, provider) => {
+        const row = (data ?? []).find((r) => r.quota_day === day && r.provider === provider)
+        // A service that said "no credit left" has none, whatever was counted.
+        return sum + (row?.exhausted_at ? 0 : Math.max(0, providerDailyLimit(provider) - (row?.sent_count ?? 0)))
+      }, 0)
+    )
+    return Math.min(...left)
   })
 
   const [signupsLast3Days, week, before, out, outBefore, left] = await Promise.all([
