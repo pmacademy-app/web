@@ -9,11 +9,11 @@ import Link from 'next/link'
 
 import { useSessionCta, useSignupHref } from '@/hooks/use-session-cta'
 import { trackDashboardCTAClick, trackHeroCTAClick } from '@/lib/analytics'
-import { BUTTON_PRIMARY } from '@/components/marketing/styles'
+import { BUTTON_WHITE } from '@/components/marketing/styles'
 import { appHref } from '@/lib/hosts'
 import { cn } from '@/lib/utils'
 
-const STYLE = cn(BUTTON_PRIMARY, 'sm:min-w-[11.5rem]')
+const STYLE = cn(BUTTON_WHITE, 'sm:min-w-[11.5rem]')
 
 export function FinalCtaLink() {
   const signupHref = useSignupHref()

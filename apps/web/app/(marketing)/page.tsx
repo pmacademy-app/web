@@ -4,11 +4,7 @@ import { PageAnalytics } from '@/components/marketing/page-analytics'
 import { SectionViewTracker } from '@/components/marketing/section-view-tracker'
 import { HeroSection } from '@/components/marketing/sections/hero'
 import { PortfolioSection } from '@/components/marketing/sections/portfolio'
-import { WhatYouLeaveWithSection } from '@/components/marketing/sections/what-you-leave-with'
-import { FactsSection } from '@/components/marketing/sections/facts'
-import { HowItWorksSection } from '@/components/marketing/sections/how-it-works'
 import { CurriculumSection } from '@/components/marketing/sections/curriculum'
-import { WhySection } from '@/components/marketing/sections/why'
 import { PublishedTestimonialsSection } from '@/components/marketing/sections/published-testimonials'
 import { HomeFaqSection } from '@/components/marketing/sections/home-faq'
 import { FinalCTASection } from '@/components/marketing/sections/final-cta'
@@ -23,21 +19,14 @@ export const metadata: Metadata = {
 }
 
 /**
- * Marketing landing page.
+ * Marketing landing page. Five sections: the hero with its product window, the path, the
+ * proof, the questions and the closing sky. `PublishedTestimonialsSection` renders only
+ * when at least three real approved rows exist.
  *
- * In order: the hero landscape, the nine-module path and the document each module ends
- * in, how a lesson works, the public portfolio, what is inside, what you leave with, why
- * Prodily, published testimonials, the FAQ, and the closing landscape.
- * Every section is a server component. The client code is the analytics islands and
- * `site/switchers.tsx`, which changes the path and the portfolio every two seconds. Each
- * section marks itself with a `data-home-section` attribute (the skill radar and the
- * sample lessons are marked cells inside how-it-works), and the single
- * `SectionViewTracker` reports a view event once per section.
- *
- * `PublishedTestimonialsSection` renders only when at least three real approved rows
- * exist, and the sample lessons cell renders nothing if its data is unavailable, so the
- * page closes up rather than showing empty shells. The learning loop reads a real public
- * lesson and falls back to static visuals if it cannot.
+ * Sections are server components. The client code is the analytics islands, the product
+ * window's tabs and the module picker. Each section marks itself with a
+ * `data-home-section` attribute, and the single `SectionViewTracker` reports a view event
+ * once per section.
  *
  * The homepage FAQ is visible content only and carries no FAQPage JSON-LD: `/faq`
  * already marks up the same questions, and duplicate FAQPage markup across URLs is
@@ -56,11 +45,7 @@ export default function MarketingPage() {
 
       <HeroSection />
       <CurriculumSection />
-      <HowItWorksSection />
       <PortfolioSection />
-      <FactsSection />
-      <WhatYouLeaveWithSection />
-      <WhySection />
       <PublishedTestimonialsSection />
       <HomeFaqSection />
       <FinalCTASection />

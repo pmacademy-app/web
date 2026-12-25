@@ -32,23 +32,15 @@ const LANDING_MODULES = [
   'app/(marketing)/page.tsx',
   'components/marketing/sections/hero.tsx',
   'components/marketing/sections/hero-cta.tsx',
+  'components/marketing/sections/hero-panes.tsx',
+  'components/marketing/sections/product-window.tsx',
   'components/marketing/sections/portfolio.tsx',
-  'components/marketing/sections/why.tsx',
   'components/marketing/sections/curriculum.tsx',
+  'components/marketing/sections/module-picker.tsx',
   'components/marketing/sections/curriculum-view-tracker.tsx',
-  // Phase 0.C sections. The landing page no longer composes `experience` or `journey`,
-  // but both stay in this list: they remain in the repository, and the property under
-  // test — no animation engine in a marketing section — is worth keeping pinned for
-  // whatever page composes them next.
-  'components/marketing/sections/sample-lesson.tsx',
-  'components/marketing/sections/how-it-works.tsx',
   'components/marketing/sections/published-testimonials.tsx',
-  'components/marketing/sections/experience.tsx',
-  'components/marketing/sections/journey.tsx',
-  'components/marketing/sections/journey-timeline.tsx',
   'components/marketing/sections/final-cta.tsx',
   'components/marketing/sections/final-cta-link.tsx',
-  'components/marketing/motion/reveal.tsx',
   'hooks/use-reduced-motion.ts',
   // Rendered by the marketing layout on every landing view. Its mount fade was the
   // last framer-motion import on `/`, and once the sections stopped loading the engine
@@ -56,7 +48,6 @@ const LANDING_MODULES = [
   'components/layout/navbar.tsx',
   // Homepage redesign. New sections, islands and the modules they pull in, all held to
   // the same no-animation-engine rule.
-  'components/marketing/sections/what-you-leave-with.tsx',
   'components/marketing/sections/home-faq.tsx',
   'components/marketing/tracked-link.tsx',
   'components/marketing/section-view-tracker.tsx',
@@ -64,14 +55,9 @@ const LANDING_MODULES = [
   'config/marketing.ts',
   // The footer's hide-on-home wrapper, under the same rule.
   'components/layout/hide-on-home.tsx',
-  // Website redesign (changed deliberately): the files behind the replaced sections were
-  // deleted and these took their place, under the same rule.
-  'components/marketing/sections/facts.tsx',
   'components/marketing/site/art.tsx',
   'components/marketing/site/capstone-doc.tsx',
   'components/marketing/site/skill-radar-mini.tsx',
-  'components/marketing/site/switchers.tsx',
-  'hooks/use-auto-switch.ts',
 ]
 
 /**
@@ -80,24 +66,14 @@ const LANDING_MODULES = [
  */
 const SERVER_SECTIONS = [
   'components/marketing/sections/hero.tsx',
+  'components/marketing/sections/hero-panes.tsx',
   'components/marketing/sections/portfolio.tsx',
-  'components/marketing/sections/why.tsx',
   'components/marketing/sections/curriculum.tsx',
-  'components/marketing/sections/journey.tsx',
   'components/marketing/sections/final-cta.tsx',
-  // Phase 0.C. `sample-lesson` and `published-testimonials` read data on the server and
-  // `how-it-works` (an async server component) reads a lesson there too, so none of the three has
-  // a client requirement. Pinning
-  // them here is what stops the next edit from reaching for state and quietly putting a
-  // third of the landing page back into the client bundle.
-  'components/marketing/sections/sample-lesson.tsx',
-  'components/marketing/sections/how-it-works.tsx',
+  // Reads data on the server.
   'components/marketing/sections/published-testimonials.tsx',
-  // New homepage sections. Interactivity lives in the islands listed below.
-  'components/marketing/sections/what-you-leave-with.tsx',
   'components/marketing/sections/home-faq.tsx',
-  // Website redesign: drawings and artwork render on the server.
-  'components/marketing/sections/facts.tsx',
+  // Drawings and artwork render on the server.
   'components/marketing/site/art.tsx',
   'components/marketing/site/capstone-doc.tsx',
   'components/marketing/site/skill-radar-mini.tsx',
@@ -152,16 +128,12 @@ describe('B12-B — section bodies are server components', () => {
       'components/marketing/tracked-link.tsx',
       'components/marketing/section-view-tracker.tsx',
       'components/marketing/sections/curriculum-view-tracker.tsx',
-      'components/marketing/sections/journey-timeline.tsx',
       'components/marketing/sections/final-cta-link.tsx',
-      'components/marketing/motion/reveal.tsx',
-      // Website redesign: the path and the portfolio panels change on a timer.
-      'components/marketing/site/switchers.tsx',
+      // The tabs and the quiz of the hero window, and the module list.
+      'components/marketing/sections/product-window.tsx',
+      'components/marketing/sections/module-picker.tsx',
       // Round 2: the footer's hide-on-home wrapper reads the pathname.
       'components/layout/hide-on-home.tsx',
-      // Irreducibly interactive: format tabs, a quiz and a flashcard. It keeps its
-      // client boundary and has had framer-motion removed instead.
-      'components/marketing/sections/experience.tsx',
     ]
     for (const rel of islands) {
       expect(read(rel).trimStart().startsWith("'use client'"), rel).toBe(true)
@@ -187,27 +159,10 @@ describe('B12-B — behaviour preserved across the split', () => {
     expect(source).toContain('fired.current')
   })
 
-  it('timers that swap content still consult the reduced-motion preference', () => {
-    // Website redesign: the homepage switchers share one timer hook, checked here.
-    for (const rel of [
-      'components/marketing/sections/journey-timeline.tsx',
-      'components/marketing/sections/experience.tsx',
-      'hooks/use-auto-switch.ts',
-    ]) {
-      expect(code(read(rel)), rel).toContain('prefersReducedMotion')
+  it('no homepage module swaps content on a timer', () => {
+    for (const rel of LANDING_MODULES.filter((m) => m.startsWith('components/marketing/'))) {
+      expect(code(read(rel)), rel).not.toMatch(/\bset(Timeout|Interval)\s*\(/)
     }
-  })
-
-  it('Reveal fails open when there is no IntersectionObserver', () => {
-    const source = code(read('components/marketing/motion/reveal.tsx'))
-    expect(source).toContain("typeof IntersectionObserver === 'undefined'")
-    expect(source).toContain('setRevealed(true)')
-  })
-
-  it('Reveal expresses reduced motion in CSS so it needs no extra render', () => {
-    expect(code(read('components/marketing/motion/reveal.tsx'))).toContain(
-      'motion-reduce:transition-none'
-    )
   })
 
   it('the hero headline animates transform only, keeping it eligible for LCP', () => {

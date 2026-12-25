@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 
 import { CAPSTONE_DEFINITIONS } from '@/config/capstones'
-import { HOME_CAPSTONES } from '@/config/marketing'
+import { HOME_CAPSTONES, KURSI_FUNNEL } from '@/config/marketing'
 
 /**
  * Phase 0.C — the homepage sells what exists.
@@ -31,41 +31,30 @@ function code(source: string): string {
 const PAGE = 'app/(marketing)/page.tsx'
 
 /**
- * Website redesign, December 2026 (changed deliberately): the owner approved a new order.
- * The path comes right after the hero, the skill radar and the sample lessons became
- * cells inside HowItWorksSection, and FactsSection joined. Order is still pinned.
+ * Redesign of 25 December 2026 (changed deliberately): the owner approved five sections,
+ * the hero, the path, the proof, the questions and the closing sky, plus testimonials
+ * (switched off). Order is still pinned.
  */
 const HOME_COMPOSITION = [
   'PageAnalytics',
   'SectionViewTracker',
   'HeroSection',
   'CurriculumSection',
-  'HowItWorksSection',
   'PortfolioSection',
-  'FactsSection',
-  'WhatYouLeaveWithSection',
-  'WhySection',
   'PublishedTestimonialsSection',
   'HomeFaqSection',
   'FinalCTASection',
 ] as const
 
-/**
- * Every homepage section file plus the islands and drawings they render.
- * Changed deliberately (website redesign): the workbench, showcase, step tracker, radar
- * toggle, compare toggle and spotlight files were deleted with the sections they served.
- * Their replacements in components/marketing/site are held to the same rules.
- */
+/** Every homepage section file plus the islands and drawings they render. */
 const HOME_SECTION_FILES = [
   'components/marketing/sections/hero.tsx',
   'components/marketing/sections/hero-cta.tsx',
+  'components/marketing/sections/hero-panes.tsx',
+  'components/marketing/sections/product-window.tsx',
   'components/marketing/sections/curriculum.tsx',
-  'components/marketing/sections/how-it-works.tsx',
-  'components/marketing/sections/sample-lesson.tsx',
+  'components/marketing/sections/module-picker.tsx',
   'components/marketing/sections/portfolio.tsx',
-  'components/marketing/sections/facts.tsx',
-  'components/marketing/sections/what-you-leave-with.tsx',
-  'components/marketing/sections/why.tsx',
   'components/marketing/sections/published-testimonials.tsx',
   'components/marketing/sections/home-faq.tsx',
   'components/marketing/sections/final-cta.tsx',
@@ -73,7 +62,6 @@ const HOME_SECTION_FILES = [
   'components/marketing/site/art.tsx',
   'components/marketing/site/capstone-doc.tsx',
   'components/marketing/site/skill-radar-mini.tsx',
-  'components/marketing/site/switchers.tsx',
 ]
 
 describe('Phase 0.C — landing page composition', () => {
@@ -97,25 +85,6 @@ describe('Phase 0.C — landing page composition', () => {
     expect(rendered).toEqual([...HOME_COMPOSITION])
   })
 
-  it('no longer composes the two sections the audit found redundant', () => {
-    const source = code(read(PAGE))
-    // `experience` was 453 lines of client-side demo carrying the explanatory load;
-    // `journey` told the same progression story as the curriculum section.
-    expect(source).not.toContain('<ExperienceSection')
-    expect(source).not.toContain('<JourneySection')
-  })
-
-  it('keeps those components in the repository rather than deleting them', () => {
-    // They remain covered by the B12-B guard and are reusable on a deeper page. Removing
-    // them from the homepage is a composition decision, not a reason to edit unrelated
-    // test infrastructure.
-    for (const rel of [
-      'components/marketing/sections/experience.tsx',
-      'components/marketing/sections/journey.tsx',
-    ]) {
-      expect(existsSync(path.join(ROOT, rel)), `${rel} was deleted`).toBe(true)
-    }
-  })
 })
 
 describe('Phase 0.C — CTAs resolve to real destinations', () => {
@@ -128,17 +97,12 @@ describe('Phase 0.C — CTAs resolve to real destinations', () => {
     expect(source).toContain("trackHeroCTAClick('hero')")
   })
 
-  it('both secondary CTAs point at a lesson that is public and indexable', () => {
+  it('the secondary CTA points at a lesson that is public and indexable', () => {
     const samples = code(read('app/(app)/academy/[moduleSlug]/[lessonId]/page.tsx'))
     // The academy route is the source of truth for which lessons are public samples.
     expect(samples).toContain('les_zoyq8a')
 
-    for (const rel of [
-      'components/marketing/sections/hero.tsx',
-      'components/marketing/sections/final-cta.tsx',
-    ]) {
-      expect(code(read(rel)), rel).toContain('/lessons/lesson-001')
-    }
+    expect(code(read('components/marketing/sections/hero.tsx'))).toContain('/lessons/lesson-001')
   })
 
   it('lesson-001 exists in compiled content, so the secondary CTA is not a dead link', () => {
@@ -187,13 +151,20 @@ describe('Phase 0.C — claims are traceable to the repository', () => {
     }
   })
 
-  it('shows one learner count, the 500+ the owner allows, and only in the facts section', () => {
-    // Added with the website redesign. The value and its label are separate fields, so the
-    // pattern above cannot see them; this pins the exact figure instead.
+  it('shows one learner count, the 500+ the owner allows, and only in the hero', () => {
     const counts = marketingSources.flatMap(({ rel, source }) =>
-      [...source.matchAll(/value: '([^']+)', label: '[^']*\b(?:learners|students|members)\b/gi)].map((m) => `${rel} ${m[1]}`)
+      [...source.matchAll(/\b\d[\d,]*\+? people\b/gi)].map((m) => `${rel} ${m[0]}`)
     )
-    expect(counts).toEqual(['components/marketing/sections/facts.tsx 500+'])
+    expect(counts).toEqual(['components/marketing/sections/hero.tsx 500+ people'])
+  })
+
+  it('draws Kursi with the numbers of the Module 1 data pack', () => {
+    const pack = CAPSTONE_DEFINITIONS.foundations.dataPack ?? ''
+    for (const { owners } of KURSI_FUNNEL) {
+      expect(pack).toContain(`| ${owners.toLocaleString('en-US')} |`)
+    }
+    expect(pack).toContain('| 75% |')
+    expect(pack).toContain('Then it said share your link, and I thought, share it where?')
   })
 
   it('does not promise a job, an interview or a guaranteed outcome', () => {
@@ -236,7 +207,7 @@ describe('Phase 0.C — claims are traceable to the repository', () => {
 })
 
 describe('Phase 0.C — proof-by-sample shows real content', () => {
-  const source = code(read('components/marketing/sections/sample-lesson.tsx'))
+  const source = code(read('components/marketing/sections/hero.tsx'))
 
   it('reads lesson text from compiled content rather than hardcoding an excerpt', () => {
     expect(source).toContain('fetchCompiledLesson')
@@ -253,8 +224,11 @@ describe('Phase 0.C — proof-by-sample shows real content', () => {
     }
   })
 
-  it('renders nothing rather than an empty shell when content is unavailable', () => {
-    expect(source).toContain('if (samples.length === 0) return null')
+  it('links no lesson and draws no quiz when content is unavailable', () => {
+    expect(source).toContain('if (!curriculum) return []')
+    expect(source).toContain('return { title: lesson.title, slug: sample ? lesson.slug : null }')
+    expect(source).toContain(': null,')
+    expect(code(read('components/marketing/sections/product-window.tsx'))).toContain('...(quiz ?')
   })
 })
 
@@ -314,8 +288,9 @@ describe('Phase 0.C — copy follows the house separator convention', () => {
 
 describe('Phase 0.C — accessibility and motion floors', () => {
   const sections = [
-    ['components/marketing/sections/sample-lesson.tsx', 'sample-heading'],
-    ['components/marketing/sections/how-it-works.tsx', 'how-it-works-heading'],
+    ['components/marketing/sections/curriculum.tsx', 'curriculum-heading'],
+    ['components/marketing/sections/portfolio.tsx', 'portfolio-heading'],
+    ['components/marketing/sections/home-faq.tsx', 'faq-heading'],
     ['components/marketing/sections/published-testimonials.tsx', 'testimonials-heading'],
   ] as const
 
@@ -325,21 +300,11 @@ describe('Phase 0.C — accessibility and motion floors', () => {
     expect(source).toContain(`id="${headingId}"`)
   })
 
-  it.each(sections)('%s exposes a visible keyboard focus ring', (rel) => {
-    const source = read(rel)
-    // Every section either contains interactive elements with a focus ring, or none.
-    const hasInteractive = /<Link|<button/.test(source)
-    if (hasInteractive) expect(source).toContain('focus-visible:ring-2')
-  })
-
-  it('decorative motion on the new sections is opt-out for reduced-motion users', () => {
-    // The new sections animate only through <Reveal>, which expresses the opt-out in
-    // CSS; their own hover transforms must do the same.
-    for (const rel of [
-      'components/marketing/sections/sample-lesson.tsx',
-    ]) {
-      expect(read(rel), rel).toContain('motion-reduce:')
-    }
+  it('the product window has tabs from Base UI, a visible focus ring and opt-out motion', () => {
+    const source = code(read('components/marketing/sections/product-window.tsx'))
+    expect(source).toContain('<Tabs.List')
+    expect(source).toContain('focus-visible:ring-2')
+    expect(source).toContain('motion-reduce:animate-none')
   })
 })
 

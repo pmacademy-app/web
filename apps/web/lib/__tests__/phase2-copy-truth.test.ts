@@ -29,7 +29,6 @@ const EM_DASH = '—'
 const HOME_PORTFOLIO = 'components/marketing/sections/portfolio.tsx'
 const HOME_FAQ = 'components/marketing/sections/home-faq.tsx'
 const HOME_HERO = 'components/marketing/sections/hero.tsx'
-const HOME_LEAVE_WITH = 'components/marketing/sections/what-you-leave-with.tsx'
 const PUBLIC_LESSON = 'app/(marketing)/lessons/[slug]/page.tsx'
 
 describe('homepage makes no claim the product cannot back', () => {
@@ -63,13 +62,6 @@ describe('homepage makes no claim the product cannot back', () => {
     expect(hero).toContain('Leave with a portfolio you can share.')
   })
 
-  it('describes PM Fellow as a portfolio review by an admin', () => {
-    const leaveWith = code(read(HOME_LEAVE_WITH))
-    expect(leaveWith).not.toContain('Earned, then reviewed.')
-    expect(leaveWith).not.toContain('No fee, no shortcut.')
-    expect(leaveWith).toContain('PM Fellow. Complete your portfolio, then an admin reviews it.')
-    expect(leaveWith).toContain('Free. Every requirement still applies.')
-  })
 })
 
 describe('capstone 9 is a case study, not interview prep', () => {
@@ -169,7 +161,6 @@ describe('no em-dash in user-facing copy (D6)', () => {
       HOME_PORTFOLIO,
       HOME_FAQ,
       HOME_HERO,
-      HOME_LEAVE_WITH,
       PUBLIC_LESSON,
       'emails/templates/auth/Welcome.tsx',
       'app/(app)/capstones/page.tsx',

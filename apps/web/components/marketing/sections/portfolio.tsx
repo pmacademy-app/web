@@ -1,69 +1,94 @@
 /**
- * Public portfolio: what a learner can show at the end (server component).
+ * The proof: the public portfolio and the certificate (server component).
  *
- * Five capstone documents take turns inside a drawn portfolio page. `PortfolioSwitcher`
- * decides which one is open; the documents themselves are rendered here. The address and
- * the learner name are placeholders on purpose, so the page never reads as a real
- * person's portfolio. The link to the exemplar portfolio is held back until it is
- * finished (SAMPLE_PORTFOLIO_PATH in config/marketing.ts).
+ * The address and the learner name are placeholders on purpose, so the page never reads
+ * as a real person's portfolio. The link to the exemplar portfolio is held back until it
+ * is finished (see config/marketing.ts). The certificate link opens the exported sample
+ * render, which carries no verification link because a sample has nothing to verify.
  *
  * Copy rule for this file: capstones are deliverables the learner writes to a brief and
  * chooses to publish. Nothing here may describe them as checked, scored or marked.
  */
 
-import { HeroCtaLink } from '@/components/marketing/sections/hero-cta'
-import { Model, moduleModel } from '@/components/marketing/site/art'
-import { CapstoneDoc } from '@/components/marketing/site/capstone-doc'
-import { PortfolioSwitcher } from '@/components/marketing/site/switchers'
-import { BOX, BOX_WRAP, EYEBROW, SCROLL_OFFSET, SECTION_GAP, SECTION_TITLE } from '@/components/marketing/styles'
-import { HOME_CAPSTONES, SAMPLE_LEARNER_NAME } from '@/config/marketing'
+import { BrandLogo } from '@/components/brand/BrandLogo'
+import { SampleDocs } from '@/components/marketing/sections/hero-panes'
+import {
+  CARD_TITLE,
+  CONTAINER,
+  LINK_TEXT,
+  SCROLL_OFFSET,
+  SECTION_LEAD,
+  SECTION_TITLE,
+  SHEET,
+  TINT_PANEL,
+} from '@/components/marketing/styles'
+import { TrackedLink } from '@/components/marketing/tracked-link'
+import { SAMPLE_CERTIFICATE_SRC, SAMPLE_LEARNER_NAME } from '@/config/marketing'
 import { BRAND } from '@/lib/brand'
+import { CERTIFICATE_COMPLETION_STATEMENT } from '@/lib/certificates/presentation'
 import { cn } from '@/lib/utils'
 
-/** Short tab names for the first five capstones. */
-const TAB_LABELS = ['Opportunity Brief', 'Research Plan', 'UX Design Spec', 'Roadmap', 'Experiment Spec'] as const
+const STAGE = 'grid flex-1 place-items-center px-4 pt-7 pb-2 md:px-10 md:pt-[3.25rem] md:pb-4'
+const TEXT = 'px-6 py-5 md:px-10 md:py-[1.625rem]'
 
 export function PortfolioSection() {
-  const capstones = HOME_CAPSTONES.slice(0, TAB_LABELS.length)
-
   return (
     <section
       id="portfolio"
       aria-labelledby="portfolio-heading"
       data-home-section="proof"
-      className={cn(SECTION_GAP, SCROLL_OFFSET)}
+      className={cn(CONTAINER, SCROLL_OFFSET, 'pt-24 md:pt-[clamp(6rem,11vw,10rem)]')}
     >
-      <div className={BOX_WRAP}>
-        <div className={BOX}>
-          <PortfolioSwitcher
-            address={`${BRAND.domain}/p/your-name`}
-            learnerName={SAMPLE_LEARNER_NAME}
-            tabs={capstones.map((capstone, i) => ({
-              label: TAB_LABELS[i],
-              color: `var(--color-skill-${capstone.skill})`,
-              icon: <Model name={moduleModel(capstone.number)} size={36} />,
-              panel: (
-                <>
-                  <p className={EYEBROW}>Module {capstone.number} capstone</p>
-                  <h3 className="mt-2 min-h-[2.4em] font-display text-[1.25rem] font-extrabold leading-tight tracking-[-0.03em] text-foreground text-balance sm:text-[1.5rem]">
-                    {capstone.title}
-                  </h3>
-                  <CapstoneDoc n={capstone.number} className="mt-4 border border-border" />
-                </>
-              ),
-            }))}
-            intro={
-              <>
-                <p className={EYEBROW}>Public portfolio</p>
-                <h2 id="portfolio-heading" className={cn(SECTION_TITLE, 'mt-3')}>
-                  Finish with work you can show
-                </h2>
-                <p className="mt-4 text-body-lg text-ink-muted">One link. No login to view.</p>
-              </>
-            }
-            footer={<HeroCtaLink location="portfolio" className="max-sm:flex-1" />}
-          />
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-3.5">
+        <h2 id="portfolio-heading" className={SECTION_TITLE}>
+          Show the proof
+        </h2>
+        <p className={cn(SECTION_LEAD, 'max-w-[22em] pb-1')}>A page of your work, and a certificate anyone can check.</p>
+      </div>
+
+      <div className="mt-8 grid gap-5 md:mt-[3.25rem] md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <article className={cn(TINT_PANEL, 'flex flex-col')}>
+          <div className={STAGE}>
+            <div className={cn(SHEET, 'w-full max-w-[32.5rem] px-6 pt-[1.375rem] pb-2.5 md:px-9 md:pt-8 md:pb-5')}>
+              <p className="text-[0.875rem] text-ink-muted">{BRAND.domain}/p/your-name</p>
+              <p className="mt-1 mb-6 font-display text-[1.875rem] font-semibold leading-[1.15] tracking-[-0.022em]">
+                {SAMPLE_LEARNER_NAME}
+              </p>
+              <SampleDocs />
+            </div>
+          </div>
+          <div className={TEXT}>
+            <h3 className={CARD_TITLE}>One link, no login to view</h3>
+            <p className="mt-0.5 text-ink-muted">You choose which documents to publish.</p>
+          </div>
+        </article>
+
+        <article className={cn(TINT_PANEL, 'flex flex-col')}>
+          <div className={STAGE}>
+            <div className={cn(SHEET, 'relative w-full max-w-[19.375rem] overflow-hidden px-8 pt-9 pb-[5.25rem]')}>
+              <BrandLogo variant="mark" size="sm" />
+              <p className="mt-[1.625rem] text-[0.875rem] text-ink-muted">Certificate of completion</p>
+              <p className="mt-1 mb-2.5 font-display text-[1.6875rem] font-semibold leading-[1.15] tracking-[-0.022em]">
+                {SAMPLE_LEARNER_NAME}
+              </p>
+              <p className="text-[0.875rem] leading-normal text-ink-muted">{CERTIFICATE_COMPLETION_STATEMENT}</p>
+              <div aria-hidden="true" className="bg-sky-tall absolute inset-x-0 bottom-0 h-11 bg-[position:50%_88%]" />
+            </div>
+          </div>
+          <div className={TEXT}>
+            <h3 className={CARD_TITLE}>Checked in one click</h3>
+            <p className="mt-0.5 text-ink-muted">Add it to LinkedIn when you finish.</p>
+            <TrackedLink
+              href={SAMPLE_CERTIFICATE_SRC}
+              event="home_secondary_cta_click"
+              args={{ location: 'proof', target: 'verify_certificate' }}
+              prefetch={false}
+              className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center')}
+            >
+              See the certificate
+            </TrackedLink>
+          </div>
+        </article>
       </div>
     </section>
   )
