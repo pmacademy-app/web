@@ -81,7 +81,7 @@ async function buildSummary(db: SupabaseClient, now: Date): Promise<OwnerDailySu
   const withStatus = (table: string, status: string) =>
     count(table, db.from(table).select('id', head).eq('status', status))
   const completedYesterday = () =>
-    db.from('user_lesson_progress').select('id', head).eq('status', 'completed').gte('completed_at', from).lt('completed_at', to)
+    db.from('user_lesson_progress').select('user_id', head).eq('status', 'completed').gte('completed_at', from).lt('completed_at', to)
 
   // Not a `head` request: a missing table answers one with an empty 404 that reads as no error.
   const fellowRequests = read('fellow_requests', async () => {
@@ -99,7 +99,8 @@ async function buildSummary(db: SupabaseClient, now: Date): Promise<OwnerDailySu
         .eq('status', 'completed')
         .gte('completed_at', from)
         .lt('completed_at', to)
-        .order('id')
+        .order('user_id')
+        .order('lesson_id')
         .range(a, b)
     )
     const ids = [...new Set(rows.map((row) => row.user_id))]
@@ -113,7 +114,8 @@ async function buildSummary(db: SupabaseClient, now: Date): Promise<OwnerDailySu
           .eq('status', 'completed')
           .lt('completed_at', from)
           .in('user_id', chunk)
-          .order('id')
+          .order('user_id')
+          .order('lesson_id')
           .range(a, b)
       )
       for (const row of before) earlier.add(row.user_id)

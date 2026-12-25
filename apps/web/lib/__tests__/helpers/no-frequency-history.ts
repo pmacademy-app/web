@@ -7,3 +7,4 @@ export async function loadFrequencyHistory(_supabase: unknown, userIds: string[]
 }
 
 export const isFrequencyCapped = () => false
+export const wouldBlockRecap = () => false

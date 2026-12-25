@@ -10,6 +10,7 @@ import {
   LIFECYCLE_SEQUENCE_KEYS,
   matchLifecycleSequences,
   qualifiesStreakAtRisk,
+  STREAK_BROKEN_QUIET_MIN_DAYS,
   type LifecycleSequenceKey,
   type LifecycleUserSnapshot,
 } from '@/lib/notifications/lifecycle/segments'
@@ -112,8 +113,8 @@ function emptyResult(dryRun: boolean, paused: boolean): LifecycleRunResult {
  * The send window is level-triggered (preferred local hour until 22:00), so a learner can be
  * evaluated on two local dates inside one segment window. A per-local-date key would then send
  * the same sequence twice, so the signup-age sequences are keyed per learner (each can only
- * happen once per account). Streak-broken qualifies on exactly one local date per lapse, and
- * streak-at-risk is about one evening, so both keep a per-local-date key and can recur.
+ * happen once per account). Streak-broken is keyed by day 3 of the lapse (the date
+ * older runs used, so nobody gets it twice) and streak-at-risk by its evening, so both can recur.
  */
 export function lifecycleIdempotencyKey(sequenceKey: LifecycleSequenceKey, userId: string, localDate: string): string {
   return sequenceKey === 'lifecycle.streak_broken' || sequenceKey === 'lifecycle.streak_at_risk'
@@ -415,7 +416,13 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
           }
           continue
         }
-        const dateFor = (key: LifecycleSequenceKey) => (key === 'lifecycle.streak_at_risk' ? candidate.localDate : studyDate)
+        const dateFor = (key: LifecycleSequenceKey) => {
+          if (key === 'lifecycle.streak_at_risk') return candidate.localDate
+          if (key === 'lifecycle.streak_broken' && snapshot.lastStreakDate) {
+            return shiftLocalDate(snapshot.lastStreakDate, STREAK_BROKEN_QUIET_MIN_DAYS)
+          }
+          return studyDate
+        }
         matched.push({ ...candidate, keys, dateFor, nudgeCandidate, currentStreak: effectiveCurrentStreak })
       }
 

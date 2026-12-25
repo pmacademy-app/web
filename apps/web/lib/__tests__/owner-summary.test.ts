@@ -18,6 +18,9 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/lib/supabase', () => {
   const result = (q: Query) => {
+    // Its key is user and lesson.
+    const columns = [q.columns, ...q.filters.map(([, column]) => column)]
+    if (q.table === 'user_lesson_progress' && columns.includes('id')) return { data: null, count: null, error: { message: 'no column id' } }
     if (h.fail.has(q.table)) return { data: null, count: null, error: { message: 'boom' } }
     if (q.table === 'email_send_ledger' && q.columns === 'status') {
       const status = h.ledger.get(String(q.filters[0][2]))
@@ -151,6 +154,8 @@ describe('sendOwnerSummary', () => {
     const { needsYou, yesterday, problems } = props()
     expect(needsYou).toContainEqual(expect.objectContaining({ label: 'Testimonials to review', count: null }))
     expect(yesterday).toContainEqual({ label: 'Signups', value: null })
+    expect(yesterday).toContainEqual({ label: 'First lessons finished', value: 0 })
+    expect(yesterday).toContainEqual({ label: 'Lessons finished', value: 0 })
     expect(yesterday).toContainEqual({ label: 'Regular emails sent', value: null })
     expect(problems[0].message).toBe('Failed emails, last 7 days: could not be read')
   })

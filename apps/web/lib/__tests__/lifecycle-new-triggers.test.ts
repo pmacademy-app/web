@@ -103,9 +103,9 @@ describe('first lesson emails at day 7, 14 and 30', () => {
     expect(mocks.enqueue.mock.calls[0][0].idempotencyKey).toBe('lifecycle.d7_never_started-u-1')
   })
 
-  it('leaves out a learner who finished a lesson, and one who already got it', async () => {
+  it('leaves out a learner who opened a lesson, and one who already got it', async () => {
     seed([signedUp('u-1', 8), signedUp('u-2', 8)], {
-      user_lesson_progress: [{ user_id: 'u-1', lesson_id: 'l', status: 'completed' }],
+      user_lesson_progress: [{ user_id: 'u-1', lesson_id: 'l', status: 'in_progress' }],
       email_queue: [{ idempotency_key: 'lifecycle.d7_never_started-u-2' }],
     })
 
@@ -128,6 +128,22 @@ describe('first lesson emails at day 7, 14 and 30', () => {
     expect(dry.lifecycleQueued).toBe(0)
     expect(dry.queuedBySequence['lifecycle.d7_never_started']).toBe(1)
     expect(dry.switchedOff).toContain('lifecycle.d7_never_started')
+  })
+})
+
+describe('streak broken', () => {
+  const quiet = (id: string, lastStudied: string) => user(id, { longest_streak: 5, last_streak_date: lastStudied })
+
+  it('waits for room in the week, and goes once per lapse', async () => {
+    seed([quiet('day-2', '2026-12-23'), quiet('day-3', '2026-12-22'), quiet('day-9', '2026-12-16'), quiet('day-10', '2026-12-15'), quiet('had-it', '2026-12-20')], {
+      // Sent on its third quiet day by the version that only looked at that day.
+      email_queue: [{ idempotency_key: 'lifecycle.streak_broken-had-it-2026-12-23' }],
+    })
+    await run(MORNING)
+    expect(mocks.enqueue.mock.calls.map((c) => c[0].idempotencyKey)).toEqual([
+      'lifecycle.streak_broken-day-3-2026-12-25',
+      'lifecycle.streak_broken-day-9-2026-12-19',
+    ])
   })
 })
 

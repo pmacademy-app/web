@@ -32,6 +32,8 @@ const forceQuerySchema = z.object({
 // run cut off mid-batch leaves claimed rows half done.
 export const maxDuration = 60
 
+const OWNER_SUMMARY_MS = 15_000
+
 export const POST = withRoute(
   {
     actor: { allow: ['cron'] },
@@ -56,12 +58,22 @@ export const POST = withRoute(
     const dryRun = query.dryRun === 'true' || query.nudgeDryRun === 'true'
     const handle = async () => {
       const now = new Date()
-      // One deadline for the summary and the learner run together.
       const deadlineMs = Date.now() + MAX_EXECUTION_MS
       let ownerSummary: string | undefined
       if (!dryRun) {
         try {
-          ownerSummary = (await sendOwnerSummary({ now, deadlineMs })).status
+          // Its own share of the run, so a slow summary never costs the learners theirs.
+          const summary = await sendOwnerSummary({ now, deadlineMs: Date.now() + OWNER_SUMMARY_MS })
+          ownerSummary = summary.status
+          if (summary.status === 'failed') {
+            const { logSystemError } = await import('@/lib/monitoring/logger')
+            await logSystemError({
+              severity: 'error',
+              category: 'cron',
+              operation: 'cron_lifecycle_owner_summary',
+              message: `The daily summary was not sent: ${summary.reason ?? 'unknown'}`,
+            })
+          }
         } catch (err) {
           ownerSummary = 'failed'
           console.warn('[cron/lifecycle] Owner summary failed:', err)

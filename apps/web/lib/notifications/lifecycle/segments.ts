@@ -11,9 +11,9 @@
  *   B — D+3 Started, Not Done  : signed up ~3 days ago, began a lesson but has not yet
  *                                completed the first milestone (any completed lesson).
  *   C — Streak Broken → Quiet  : previously built a streak, it broke, and they have
- *                                since gone quiet (~3 days without activity).
+ *                                since gone quiet (3 to 9 days without activity; one email per lapse).
  *
- *   D7 / D14 / D30           : signed up that long ago (7 day window) and never finished a lesson.
+ *   D7 / D14 / D30           : signed up that long ago (7 day window) and never opened a lesson.
  *   Streak at risk           : evening only, a streak of 3 or more that ends at tonight's midnight.
  *
  * Each user gets AT MOST ONE sequence per run (the first match whose email is switched on and
@@ -34,13 +34,13 @@ export const LIFECYCLE_SEQUENCE_KEYS = [
 
 export type LifecycleSequenceKey = (typeof LIFECYCLE_SEQUENCE_KEYS)[number]
 
-/** First day of each never-finished window; each stays open for `NEVER_FINISHED_WINDOW_DAYS`. */
-const NEVER_FINISHED_START_DAYS = [
+/** First day of each later never-started window; each stays open for `NEVER_STARTED_WINDOW_DAYS`. */
+const NEVER_STARTED_START_DAYS = [
   ['lifecycle.d7_never_started', 7],
   ['lifecycle.d14_never_started', 14],
   ['lifecycle.d30_never_started', 30],
 ] as const
-const NEVER_FINISHED_WINDOW_DAYS = 7
+const NEVER_STARTED_WINDOW_DAYS = 7
 
 export const STREAK_AT_RISK_MIN_STREAK = 3
 
@@ -58,7 +58,8 @@ export const D3_NEVER_STARTED_MAX_AGE_DAYS = 4
 
 /** A previously-active learner counts as "quiet" once this many days pass with no activity. */
 export const STREAK_BROKEN_QUIET_MIN_DAYS = 3
-export const STREAK_BROKEN_QUIET_MAX_DAYS = 4
+/** Exclusive. A week long, so an email limit on day 3 only delays the email. */
+export const STREAK_BROKEN_QUIET_MAX_DAYS = 10
 
 /**
  * Minimum longest-ever streak that marks a learner as having genuinely built a habit.
@@ -169,10 +170,10 @@ export function matchLifecycleSequences(snap: LifecycleUserSnapshot, nowUtc: Dat
   if (qualifiesD3NeverStarted(snap, nowUtc)) matches.push('lifecycle.d3_never_started')
   if (qualifiesD3StartedNotFinished(snap, nowUtc)) matches.push('lifecycle.d3_started_not_finished')
   if (qualifiesStreakBroken(snap)) matches.push('lifecycle.streak_broken')
-  if (!snap.hasCompletedLesson) {
+  if (!snap.hasAnyProgress) {
     const age = signupAgeDays(snap.createdAt, nowUtc)
-    for (const [key, start] of NEVER_FINISHED_START_DAYS) {
-      if (age >= start && age < start + NEVER_FINISHED_WINDOW_DAYS) matches.push(key)
+    for (const [key, start] of NEVER_STARTED_START_DAYS) {
+      if (age >= start && age < start + NEVER_STARTED_WINDOW_DAYS) matches.push(key)
     }
   }
   return matches
