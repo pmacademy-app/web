@@ -35,6 +35,7 @@ export const FOOTER_LINK_GROUPS: FooterLinkGroup[] = [
       { label: 'Sample lesson', href: '/lessons/lesson-001' },
       { label: 'Capstones', href: appHref('/capstones') },
       { label: 'Public portfolio', href: '/#portfolio' },
+      { label: 'PM Fellow', href: '/#fellow' },
       { label: 'Certificate', href: appHref('/progress/certificates') },
     ],
   },

@@ -7,7 +7,7 @@ All notable changes to **Prodily** (`prodily-monorepo`) are documented in this f
 No SQL. Public website, sign-in and onboarding only. The signed-in app keeps its look.
 
 - **New look:** white pages, navy and brand green, a framed cloud sky, new header and footer.
-- **Home:** five sections, with a product window that shows a lesson, a quiz, a capstone and a portfolio.
+- **Home:** six sections, with a product window that shows a lesson, a quiz, a capstone and a portfolio.
 - **All other public pages** rebuilt: curriculum, lessons, frameworks, glossary, blog, FAQ, about, contact, privacy, terms, 404, maintenance, portfolio, case study and certificate check.
 - **New:** glossary search and a blog category filter.
 - **Wording corrected:** Privacy says portfolios are public by default and lists Brevo and Cloudflare Turnstile, certificate codes are described as they are, the pending legal review note is gone, and four module outcomes name the right document.
@@ -16,6 +16,9 @@ No SQL. Public website, sign-in and onboarding only. The signed-in app keeps its
 - **Glossary:** letters open and close, with the A to Z bar pinned to the top. Every term is still in the page for search engines.
 - **Reading aids:** lessons, Privacy and Terms mark the section being read.
 - **Portfolios:** capstone text is shown with its headings, lists and tables. HTML and pictures typed by a learner are not rendered.
+- **Portfolio and PM Fellow promoted:** the free public portfolio has its own heading and button, PM Fellow has its own homepage section, footer link and FAQ answer.
+- **Social links:** LinkedIn, X and Instagram are named in the footer and on Contact, and shown in the phone menu.
+- **Tablets:** the glossary letter bar scrolls instead of widening the page, and form fields keep 16px text so iPads do not zoom.
 
 ## [Public testimonials off] (2026-12-25, branch `fix/testimonials-off`)
 

@@ -126,7 +126,7 @@ export const ARROW_NUDGE =
 
 /** Form fields on public pages. Give each one a visible label (FIELD_LABEL). */
 export const FIELD = `
-  w-full min-h-[3.25rem] rounded-xl border border-border-strong bg-surface px-4 text-[1rem] text-foreground
+  w-full min-h-[3.25rem] rounded-xl border border-border-strong bg-surface px-4 text-[1rem] text-foreground md:text-[1rem]
   placeholder:text-ink-muted
   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1 focus-visible:ring-offset-background
 `

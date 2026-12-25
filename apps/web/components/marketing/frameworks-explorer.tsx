@@ -59,7 +59,7 @@ export function FrameworksExplorer({ frameworks, details = [], header }: Framewo
           hidden={tabs.length === 0}
           className={cn(CONTAINER, 'relative -mt-5 grid gap-4 md:-mt-9 lg:grid-cols-[21.25rem_minmax(0,1fr)] lg:items-start lg:gap-10')}
         >
-          <div role="group" aria-label="Choose a framework" className="flex min-w-0 gap-1.5 overflow-x-auto p-1 pt-8 lg:grid lg:gap-0.5 lg:pt-[4.5rem]">
+          <div role="group" aria-label="Choose a framework" className="flex min-w-0 gap-1.5 overflow-x-auto p-1 pt-8 md:pt-14 lg:grid lg:gap-0.5 lg:pt-[4.5rem]">
             {tabs.map((fw) => (
               <Button
                 key={fw.slug}

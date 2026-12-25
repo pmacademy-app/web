@@ -19,6 +19,7 @@ import { trackHomeSectionView, type HomeSection } from '@/lib/analytics'
 const SECTIONS: ReadonlySet<string> = new Set<HomeSection>([
   'hero',
   'proof',
+  'fellow',
   'leave-with',
   'skill-radar',
   'sample-lesson',

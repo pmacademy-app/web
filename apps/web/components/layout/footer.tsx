@@ -89,7 +89,8 @@ export function Footer() {
               <p className="mb-[1.375rem] mt-[1.125rem] max-w-[15em] text-[0.96875rem] leading-[1.55] text-ink-muted">
                 Learn product. Build the work. Show the proof.
               </p>
-              <SocialLinks className="gap-2.5 [&_a]:size-11 [&_a]:rounded-[0.8125rem] [&_a]:text-ink-muted [&_a:hover]:text-primary" />
+              <p className="mb-2.5 text-[0.9375rem] font-medium">Follow Prodily</p>
+              <SocialLinks named className="flex-wrap" />
             </div>
 
             {columns.map((group) => {
@@ -118,7 +119,7 @@ export function Footer() {
                 <p>{row.heading}</p>
                 <ul className="flex flex-wrap items-center">
                   {row.links.map((link) => (
-                    <li key={link.href} className="after:mx-2.5 after:text-border-strong after:content-['·']">
+                    <li key={link.href} className="max-lg:mr-5 lg:after:mx-2.5 lg:after:text-border-strong lg:after:content-['·']">
                       <FooterLink group={row.heading} link={link} />
                     </li>
                   ))}

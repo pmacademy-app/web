@@ -5,6 +5,7 @@ import { SectionViewTracker } from '@/components/marketing/section-view-tracker'
 import { HeroSection } from '@/components/marketing/sections/hero'
 import { PortfolioSection } from '@/components/marketing/sections/portfolio'
 import { CurriculumSection } from '@/components/marketing/sections/curriculum'
+import { FellowSection } from '@/components/marketing/sections/fellow'
 import { PublishedTestimonialsSection } from '@/components/marketing/sections/published-testimonials'
 import { HomeFaqSection } from '@/components/marketing/sections/home-faq'
 import { FinalCTASection } from '@/components/marketing/sections/final-cta'
@@ -19,8 +20,8 @@ export const metadata: Metadata = {
 }
 
 /**
- * Marketing landing page. Five sections: the hero with its product window, the path, the
- * proof, the questions and the closing sky. `PublishedTestimonialsSection` renders only
+ * Marketing landing page. Six sections: the hero with its product window, the path, the
+ * portfolio, PM Fellow, the questions and the closing sky. `PublishedTestimonialsSection` renders only
  * when at least three real approved rows exist.
  *
  * Sections are server components. The client code is the analytics islands, the product
@@ -46,6 +47,7 @@ export default function MarketingPage() {
       <HeroSection />
       <CurriculumSection />
       <PortfolioSection />
+      <FellowSection />
       <PublishedTestimonialsSection />
       <HomeFaqSection />
       <FinalCTASection />

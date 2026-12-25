@@ -33,7 +33,8 @@ const PAGE = 'app/(marketing)/page.tsx'
 /**
  * Redesign of 25 December 2026 (changed deliberately): the owner approved five sections,
  * the hero, the path, the proof, the questions and the closing sky, plus testimonials
- * (switched off). Order is still pinned.
+ * (switched off). Order is still pinned. 26 December 2026: the owner asked for PM Fellow
+ * to be promoted, so it has its own section after the portfolio.
  */
 const HOME_COMPOSITION = [
   'PageAnalytics',
@@ -41,6 +42,7 @@ const HOME_COMPOSITION = [
   'HeroSection',
   'CurriculumSection',
   'PortfolioSection',
+  'FellowSection',
   'PublishedTestimonialsSection',
   'HomeFaqSection',
   'FinalCTASection',
@@ -55,6 +57,7 @@ const HOME_SECTION_FILES = [
   'components/marketing/sections/curriculum.tsx',
   'components/marketing/sections/module-picker.tsx',
   'components/marketing/sections/portfolio.tsx',
+  'components/marketing/sections/fellow.tsx',
   'components/marketing/sections/published-testimonials.tsx',
   'components/marketing/sections/home-faq.tsx',
   'components/marketing/sections/final-cta.tsx',

@@ -112,6 +112,11 @@ export const FAQ_ITEMS: FAQItem[] = [
       'Your strongest completed work can be presented through a public profile that you can share with hiring managers, teammates, or on LinkedIn.',
   },
   {
+    question: 'What is a PM Fellow?',
+    answer:
+      'A distinction for learners whose public portfolio we have reviewed. Publish at least one capstone, complete your portfolio profile, then request it in Settings. It is free, and it is not employment at Prodily or a job promise.',
+  },
+  {
     question: 'Is Prodily a certification program?',
     answer:
       'Prodily can issue completion credentials, but the focus is on building product judgment and tangible work. A credential should complement your portfolio, not replace it.',

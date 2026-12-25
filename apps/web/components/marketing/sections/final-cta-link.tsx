@@ -1,35 +1,49 @@
 'use client'
 
 /**
- * The closing card's primary action. Same behaviour as `HeroCtaLink`, with its own
- * analytics location: signed-in visitors see "Go to dashboard" after the session check.
+ * The signup link of the closing card, the portfolio panel and the PM Fellow panel. Same
+ * behaviour as `HeroCtaLink`, with its own analytics location: signed-in visitors see
+ * `signedInLabel` after the session check.
  */
 
 import Link from 'next/link'
 
 import { useSessionCta, useSignupHref } from '@/hooks/use-session-cta'
-import { trackDashboardCTAClick, trackHeroCTAClick } from '@/lib/analytics'
+import { trackDashboardCTAClick, trackHeroCTAClick, type HeroCTALocation } from '@/lib/analytics'
 import { BUTTON_WHITE } from '@/components/marketing/styles'
 import { appHref } from '@/lib/hosts'
 import { cn } from '@/lib/utils'
 
-const STYLE = cn(BUTTON_WHITE, 'sm:min-w-[11.5rem]')
+interface FinalCtaLinkProps {
+  location?: HeroCTALocation
+  label?: string
+  signedInLabel?: string
+  signedInPath?: string
+  className?: string
+}
 
-export function FinalCtaLink() {
+export function FinalCtaLink({
+  location = 'final_cta',
+  label = 'Start learning free',
+  signedInLabel = 'Go to dashboard',
+  signedInPath = '/dashboard',
+  className = BUTTON_WHITE,
+}: FinalCtaLinkProps) {
+  const style = cn(className, 'sm:min-w-[11.5rem]')
   const signupHref = useSignupHref()
   const { authenticated } = useSessionCta()
 
   if (authenticated) {
     return (
-      <Link href={appHref('/dashboard')} onClick={() => trackDashboardCTAClick('final_cta')} className={STYLE}>
-        Go to dashboard
+      <Link href={appHref(signedInPath)} onClick={() => trackDashboardCTAClick(location)} className={style}>
+        {signedInLabel}
       </Link>
     )
   }
 
   return (
-    <Link href={signupHref} onClick={() => trackHeroCTAClick('final_cta')} className={STYLE}>
-      Start learning free
+    <Link href={signupHref} onClick={() => trackHeroCTAClick(location)} className={style}>
+      {label}
     </Link>
   )
 }

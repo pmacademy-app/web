@@ -143,7 +143,7 @@ describe('B12-B — behaviour preserved across the split', () => {
       "trackHeroCTAClick('hero')"
     )
     expect(code(read('components/marketing/sections/final-cta-link.tsx'))).toContain(
-      "trackHeroCTAClick('final_cta')"
+      "location = 'final_cta'"
     )
   })
 

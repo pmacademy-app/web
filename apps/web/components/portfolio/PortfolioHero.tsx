@@ -151,6 +151,8 @@ export function PortfolioHero({ user, hasFullCertificate = false, avatarFrame = 
           {/* On a white tray, so the shared buttons keep their own look on the sky. */}
           <div className="mt-6 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-[1rem] bg-surface p-2 text-left text-foreground [&_a]:min-h-11 [&_a]:min-w-11 [&_button]:min-h-11 [&_button]:min-w-11">
             <ShareButton username={username} name={name} />
+            {(isSafeLinkedIn || isSafeGitHub || isSafeWebsite) && (
+            <div className="flex justify-center gap-2 max-sm:basis-full">
             {isSafeLinkedIn && (
               <a href={isSafeLinkedIn} target="_blank" rel="noopener noreferrer" className={SOCIAL} title={`${name}'s LinkedIn Profile`} aria-label={`${name}'s LinkedIn Profile`}>
                 <LinkedInIcon className="size-5" />
@@ -165,6 +167,8 @@ export function PortfolioHero({ user, hasFullCertificate = false, avatarFrame = 
               <a href={isSafeWebsite} target="_blank" rel="noopener noreferrer" className={SOCIAL} title={`${name}'s Personal Website`} aria-label={`${name}'s Personal Website`}>
                 <Globe className="size-5" aria-hidden="true" />
               </a>
+            )}
+            </div>
             )}
           </div>
         </div>

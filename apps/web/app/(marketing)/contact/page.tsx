@@ -62,7 +62,7 @@ export default function ContactPage() {
 
           <section>
             <h2 className={cn(SIDE_HEADING, 'mb-3')}>Follow along</h2>
-            <SocialLinks className="[&_a]:size-11" />
+            <SocialLinks named className="flex-wrap" />
           </section>
 
           <section>

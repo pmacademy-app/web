@@ -20,7 +20,7 @@ declare global {
 
 // ─── Event definitions ────────────────────────────────────────────────────────
 
-export type HeroCTALocation = 'nav' | 'hero' | 'why' | 'portfolio' | 'community' | 'final_cta'
+export type HeroCTALocation = 'nav' | 'hero' | 'why' | 'portfolio' | 'fellow' | 'community' | 'final_cta'
 
 // ─── Marketing homepage (redesign) ───────────────────────────────────────────
 
@@ -28,6 +28,7 @@ export type HeroCTALocation = 'nav' | 'hero' | 'why' | 'portfolio' | 'community'
 export type HomeSection =
   | 'hero'
   | 'proof'
+  | 'fellow'
   | 'leave-with'
   | 'skill-radar'
   | 'sample-lesson'

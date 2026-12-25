@@ -98,9 +98,9 @@ export default async function GlossaryPage() {
         <OpenHashModule />
         <nav
           aria-label="Alphabetical index"
-          className="sticky top-[var(--launch-banner-h,0px)] z-20 border-b border-border bg-background py-2 max-md:-mx-5 max-md:overflow-x-auto max-md:px-5"
+          className="sticky top-[var(--launch-banner-h,0px)] z-20 -mx-5 overflow-x-auto border-b border-border bg-background px-5 py-2 md:-mx-10 md:px-10"
         >
-          <ul className="flex justify-between gap-0.5 max-md:w-max">
+          <ul className="flex w-max min-w-full justify-between gap-0.5">
             {ALPHABET.map((letter) => {
               const count = grouped[letter]?.length ?? 0
               return (

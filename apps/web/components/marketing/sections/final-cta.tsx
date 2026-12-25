@@ -5,7 +5,7 @@ import { CtaCard } from '@/components/marketing/site/page-parts'
 export function FinalCTASection() {
   return (
     <div id="final-cta" data-home-section="final-cta">
-      <CtaCard headingId="cta-heading" title="Start your portfolio today" text="90 lessons and 9 capstones, free.">
+      <CtaCard headingId="cta-heading" title="Start your portfolio today" text="90 lessons, 9 capstones and your own public page, free.">
         <FinalCtaLink />
       </CtaCard>
     </div>

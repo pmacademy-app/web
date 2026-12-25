@@ -11,8 +11,10 @@
  */
 
 import { BrandLogo } from '@/components/brand/BrandLogo'
+import { FinalCtaLink } from '@/components/marketing/sections/final-cta-link'
 import { SampleDocs } from '@/components/marketing/sections/hero-panes'
 import {
+  BUTTON_PRIMARY,
   CARD_TITLE,
   CONTAINER,
   LINK_TEXT,
@@ -41,9 +43,9 @@ export function PortfolioSection() {
     >
       <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-3.5">
         <h2 id="portfolio-heading" className={SECTION_TITLE}>
-          Show the proof
+          Your free public portfolio
         </h2>
-        <p className={cn(SECTION_LEAD, 'max-w-[22em] pb-1')}>A page of your work, and a certificate anyone can check.</p>
+        <p className={cn(SECTION_LEAD, 'max-w-[22em] pb-1')}>Every learner gets a page to send to a hiring manager or add to LinkedIn.</p>
       </div>
 
       <div className="mt-8 grid gap-5 md:mt-[3.25rem] md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -59,7 +61,18 @@ export function PortfolioSection() {
           </div>
           <div className={TEXT}>
             <h3 className={CARD_TITLE}>One link, no login to view</h3>
-            <p className="mt-0.5 text-ink-muted">You choose which documents to publish.</p>
+            <p className="mt-0.5 text-ink-muted">
+              It shows the capstones you publish, your skill radar, your progress and your links.
+            </p>
+            <div className="mt-5 flex">
+              <FinalCtaLink
+                location="portfolio"
+                label="Create your portfolio"
+                signedInLabel="Edit your portfolio"
+                signedInPath="/settings?tab=portfolio"
+                className={cn(BUTTON_PRIMARY, 'max-sm:w-full')}
+              />
+            </div>
           </div>
         </article>
 
@@ -76,7 +89,7 @@ export function PortfolioSection() {
             </div>
           </div>
           <div className={TEXT}>
-            <h3 className={CARD_TITLE}>Checked in one click</h3>
+            <h3 className={CARD_TITLE}>A certificate anyone can check</h3>
             <p className="mt-0.5 text-ink-muted">Add it to LinkedIn when you finish.</p>
             <TrackedLink
               href={SAMPLE_CERTIFICATE_SRC}

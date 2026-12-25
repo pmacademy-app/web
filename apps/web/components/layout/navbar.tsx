@@ -16,6 +16,7 @@ import { SITE_FONTS } from '@/app/site-fonts'
 import { DASHBOARD_HREF, LOGIN_HREF, NAV_LINKS } from '@/config/navigation'
 import { BRAND } from '@/lib/brand'
 import { BrandLogo } from '@/components/brand/BrandLogo'
+import { SocialLinks } from '@/components/brand/SocialLinks'
 import { LaunchBanner } from '@/components/marketing/launch-banner'
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, BUTTON_SMALL } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
@@ -351,6 +352,7 @@ export function Navbar() {
 
               {/* Support, sign in & CTA */}
               <div className="mt-auto flex flex-col gap-2.5">
+                <SocialLinks className="justify-center gap-2.5 [&_a]:size-11 [&_a]:rounded-xl [&_a]:text-ink-body" />
                 <a
                   href="https://buymeacoffee.com/prodily"
                   target="_blank"
