@@ -1,7 +1,6 @@
 import Link from 'next/link'
-import { CheckCircle2, ArrowRight } from 'lucide-react'
 import { sanitizeNextPath } from '@/lib/auth/oauth-intent'
-import { AuthShell } from '@/components/marketing/site/auth-shell'
+import { AuthShell, AUTH_LEAD, AUTH_TITLE } from '@/components/marketing/site/auth-shell'
 import { BUTTON_PRIMARY } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
 
@@ -26,19 +25,15 @@ export default async function VerifiedPage({
   const onboardingHref = verifiedOnboardingHref(params.next)
 
   return (
-    <AuthShell eyebrow="Free, permanently" heading="A clear path into product management.">
-      <span className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <CheckCircle2 className="size-7" aria-hidden="true" />
-      </span>
-      <h1 className="mt-6 font-display text-[clamp(2rem,3.2vw,2.5rem)] font-extrabold leading-[1.05] tracking-[-0.038em] text-foreground text-balance">
-        Email Verified!
+    <AuthShell>
+      <h1 className={AUTH_TITLE}>
+        Your email is confirmed
       </h1>
-      <p className="mt-3 text-[1.0625rem] leading-relaxed text-ink-muted text-pretty">
-        Your email address has been successfully verified. You are ready to start learning.
+      <p className={AUTH_LEAD}>
+        You are ready to start learning.
       </p>
-      <Link href={onboardingHref} className={cn(BUTTON_PRIMARY, 'mt-8 h-14 w-full bg-primary text-primary-foreground hover:bg-primary/90')}>
+      <Link href={onboardingHref} className={cn(BUTTON_PRIMARY, 'mt-7 w-full')}>
         Set up your path
-        <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
       </Link>
     </AuthShell>
   )

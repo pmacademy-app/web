@@ -10,11 +10,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod/mini'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { ArrowRight, Eye, EyeOff, CheckCircle2, KeyRound } from 'lucide-react'
+import { Eye, EyeOff, CheckCircle2, KeyRound } from 'lucide-react'
 import { createBrowserSupabaseClient } from '@/lib/supabase'
-import { AuthShell } from '@/components/marketing/site/auth-shell'
+import { AuthShell, AUTH_LEAD, AUTH_TITLE } from '@/components/marketing/site/auth-shell'
 import { cn } from '@/lib/utils'
-import { FIELD, LINK_TEXT } from '@/components/marketing/styles'
+import { BUTTON_PRIMARY, FIELD, FIELD_LABEL, LINK_TEXT } from '@/components/marketing/styles'
 import { classifyAuthError, resolveApiAuthError } from '@/lib/auth/errors'
 import { AuthErrorNotice } from '@/components/auth/AuthErrorNotice'
 import { AuthSuccessNotice } from '@/components/auth/AuthSuccessNotice'
@@ -24,18 +24,13 @@ import { updatePasswordAction } from './actions'
 import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_MIN_LENGTH_MESSAGE,
-  PASSWORD_PLACEHOLDER,
   PASSWORD_MIN_LENGTH_HINT,
 } from '@/lib/auth/password-policy'
 
-/** Field and label looks for the sign-in pages: 52px tall, radius 14. */
+/** Field look on the sign-in pages: 52px tall. */
 const INPUT = cn(FIELD, 'h-[3.25rem] md:text-base')
-const LABEL = 'mb-2 block text-[0.9375rem] font-semibold text-foreground'
 const ERROR_TEXT = 'mt-1.5 text-[0.8125rem] font-medium text-destructive'
-const SUBMIT =
-  'h-14 w-full rounded-[0.875rem] bg-primary text-[1.0625rem] font-bold text-primary-foreground hover:bg-primary/90'
-const TITLE =
-  'font-display text-[clamp(2rem,3.2vw,2.5rem)] font-extrabold leading-[1.05] tracking-[-0.038em] text-foreground text-balance'
+const SUBMIT = cn(BUTTON_PRIMARY, 'w-full')
 
 const requestSchema = z.object({
   email: z.string().check(
@@ -189,8 +184,8 @@ function ResetPasswordFormContent() {
       {!isUpdateMode ? (
         <form onSubmit={requestForm.handleSubmit(handleResetRequest)} method="post" className="space-y-5" noValidate>
           <div>
-            <label htmlFor="reset-email" className={LABEL}>
-              Email Address
+            <label htmlFor="reset-email" className={FIELD_LABEL}>
+              Email
             </label>
             <Input
               id="reset-email"
@@ -219,14 +214,14 @@ function ResetPasswordFormContent() {
             disabled={isLoading}
             className={SUBMIT}
           >
-            {isPending ? 'Sending Link...' : (<>Send Reset Link <ArrowRight aria-hidden="true" className="size-5" /></>)}
+            {isPending ? 'Sending Link...' : 'Send reset link'}
           </Button>
         </form>
       ) : (
         <form onSubmit={updateForm.handleSubmit(handlePasswordUpdate)} method="post" className="space-y-5" noValidate>
           <div>
-            <label htmlFor="new-password" className={LABEL}>
-              New Password
+            <label htmlFor="new-password" className={FIELD_LABEL}>
+              New password
             </label>
             <div className="relative">
               <Input
@@ -237,7 +232,6 @@ function ResetPasswordFormContent() {
                 disabled={isLoading || isSuccess}
                 error={!!updateForm.formState.errors.newPassword}
                 aria-describedby={updateForm.formState.errors.newPassword ? 'password-error' : 'password-hint'}
-                placeholder={PASSWORD_PLACEHOLDER}
                 className={cn(INPUT, 'pr-12')}
                 {...updateForm.register('newPassword')}
               />
@@ -250,7 +244,7 @@ function ResetPasswordFormContent() {
                 {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            <p id="password-hint" className="mt-1.5 text-[0.8125rem] text-ink-muted">
+            <p id="password-hint" className="sr-only">
               {PASSWORD_MIN_LENGTH_HINT}
             </p>
             {updateForm.formState.errors.newPassword && (
@@ -261,8 +255,8 @@ function ResetPasswordFormContent() {
           </div>
 
           <div>
-            <label htmlFor="confirm-password" className={LABEL}>
-              Confirm New Password
+            <label htmlFor="confirm-password" className={FIELD_LABEL}>
+              Confirm new password
             </label>
             <div className="relative">
               <Input
@@ -273,7 +267,6 @@ function ResetPasswordFormContent() {
                 disabled={isLoading || isSuccess}
                 error={!!updateForm.formState.errors.confirmPassword}
                 aria-describedby={updateForm.formState.errors.confirmPassword ? 'confirm-error' : undefined}
-                placeholder="Re-enter your new password"
                 className={cn(INPUT, 'pr-12')}
                 {...updateForm.register('confirmPassword')}
               />
@@ -315,9 +308,9 @@ function ResetPasswordFormContent() {
         </form>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 border-t border-border pt-4">
-        <Link href="/login" className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center')}>
-          ← Back to Log in
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <Link href="/login" className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center text-[0.875rem] font-normal')}>
+          Back to log in
         </Link>
         <Link
           href={isUpdateMode ? '/reset-password' : '/reset-password?mode=update'}
@@ -336,10 +329,10 @@ function ResetPasswordFormContent() {
 
 export default function ResetPasswordPage() {
   return (
-    <AuthShell eyebrow="Welcome back" heading="Pick up right where you left off.">
+    <AuthShell card="ladder">
       <Suspense
         fallback={
-          <h1 className={TITLE}>Loading Reset Page...</h1>
+          <h1 className={AUTH_TITLE}>Loading Reset Page...</h1>
         }
       >
         <ResetPasswordHeader />
@@ -355,12 +348,12 @@ function ResetPasswordHeader() {
   const isUpdateMode = mode === 'update'
 
   return (
-    <div className="mb-8">
-      <h1 className={TITLE}>{isUpdateMode ? 'Set your new password' : 'Reset Your Password'}</h1>
-      <p className="mt-3 text-[1.0625rem] leading-relaxed text-ink-muted text-pretty">
+    <div className="mb-7">
+      <h1 className={AUTH_TITLE}>{isUpdateMode ? 'Set a new password' : 'Reset your password'}</h1>
+      <p className={AUTH_LEAD}>
         {isUpdateMode
-          ? 'Enter your new password below to secure your account.'
-          : "Enter your email and we'll send you a password reset link."}
+          ? `At least ${MIN_PASSWORD_LENGTH} characters.`
+          : 'Enter your email and we will send you a link.'}
       </p>
     </div>
   )

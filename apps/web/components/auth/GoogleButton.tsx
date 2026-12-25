@@ -49,12 +49,12 @@ export function GoogleButton({
       onClick={handleClick}
       className={cn(
         'inline-flex min-h-[3.25rem] w-full select-none items-center justify-center gap-3 rounded-[0.875rem] border px-4',
-        'border-border-strong bg-surface text-[1rem] font-semibold text-foreground',
+        'border-border-strong bg-surface text-[1rem] font-medium text-foreground',
         'transition-colors outline-none',
         'focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         disabled
           ? 'cursor-not-allowed border-border text-foreground/45'
-          : 'cursor-pointer hover:border-foreground/60 hover:bg-surface-muted active:bg-surface-muted',
+          : 'cursor-pointer hover:border-foreground active:bg-surface-muted',
         className
       )}
     >
@@ -62,7 +62,7 @@ export function GoogleButton({
         aria-hidden="true"
         focusable="false"
         viewBox="0 0 48 48"
-        className="h-[18px] w-[18px] shrink-0"
+        className="h-[19px] w-[19px] shrink-0"
       >
         <path
           fill="#EA4335"

@@ -3,8 +3,8 @@
 import { Suspense, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { AuthShell } from '@/components/marketing/site/auth-shell'
-import { ArrowRight } from 'lucide-react'
+import { AuthShell, AUTH_LEAD, AUTH_TITLE } from '@/components/marketing/site/auth-shell'
+import { BUTTON_PRIMARY, BUTTON_SECONDARY } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
 import { AuthErrorNotice } from '@/components/auth/AuthErrorNotice'
 import { AuthHelpCard } from '@/components/auth/AuthHelpCard'
@@ -109,15 +109,14 @@ function CompleteConsentContent() {
 
   return (
     <>
-      <h1 className="font-display text-[clamp(2rem,3.2vw,2.5rem)] font-extrabold leading-[1.05] tracking-[-0.038em] text-foreground text-balance">
-        One Last Step
+      <h1 className={AUTH_TITLE}>
+        One last step
       </h1>
-      <p className="mt-3 text-[1.0625rem] leading-relaxed text-ink-muted text-pretty">
-        You signed in with Google. Before you start learning, please confirm the two points
-        below.
+      <p className={AUTH_LEAD}>
+        You signed in with Google. Before you start learning, please confirm two points.
       </p>
 
-      <div className="mt-8 space-y-5">
+      <div className="mt-7 space-y-5">
         {error && <AuthErrorNotice error={error} />}
 
         <LegalConsentFields
@@ -136,13 +135,13 @@ function CompleteConsentContent() {
           <Button
             type="button"
             size="lg"
-            className="h-14 w-full rounded-[0.875rem] bg-primary text-[1.0625rem] font-bold text-primary-foreground hover:bg-primary/90"
+            className={cn(BUTTON_PRIMARY, 'w-full')}
             onClick={() => submit('accept')}
             disabled={!bothTicked || busy}
             loading={pendingDecision === 'accept'}
             aria-describedby={bothTicked ? undefined : 'consent-gate-hint'}
           >
-            {pendingDecision === 'accept' ? 'Saving...' : (<>Agree and Continue <ArrowRight aria-hidden="true" className="size-5" /></>)}
+            {pendingDecision === 'accept' ? 'Saving...' : 'Agree and Continue'}
           </Button>
           {!bothTicked && (
             <p id="consent-gate-hint" className="text-center text-[0.8125rem] leading-relaxed text-ink-muted">
@@ -151,7 +150,7 @@ function CompleteConsentContent() {
           )}
         </div>
 
-        <div className="space-y-3 border-t border-border pt-5">
+        <div className="space-y-3">
           {confirmingDecline ? (
             <div className="space-y-3" role="group" aria-labelledby="consent-decline-title">
               <p id="consent-decline-title" className="text-[0.9375rem] leading-relaxed text-foreground">
@@ -164,7 +163,7 @@ function CompleteConsentContent() {
                   type="button"
                   variant="destructive-subtle"
                   size="lg"
-                  className="flex-1 rounded-[0.875rem]"
+                  className="min-h-[3.25rem] rounded-[0.875rem] sm:flex-1"
                   onClick={() => submit('decline')}
                   disabled={busy}
                   loading={pendingDecision === 'decline'}
@@ -175,7 +174,7 @@ function CompleteConsentContent() {
                   type="button"
                   variant="outline"
                   size="lg"
-                  className="flex-1 rounded-[0.875rem]"
+                  className={cn(BUTTON_SECONDARY, 'sm:flex-1')}
                   onClick={() => setConfirmingDecline(false)}
                   disabled={busy}
                 >
@@ -184,22 +183,20 @@ function CompleteConsentContent() {
               </div>
             </div>
           ) : (
-            <div className="text-center">
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                onClick={() => setConfirmingDecline(true)}
-                disabled={busy}
-                className="min-h-11 text-[0.875rem] text-ink-muted hover:text-destructive"
-              >
-                Cancel and delete my new account
-              </Button>
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={() => setConfirmingDecline(true)}
+              disabled={busy}
+              className={cn(BUTTON_SECONDARY, 'w-full')}
+            >
+              Cancel and delete my new account
+            </Button>
           )}
         </div>
 
-        <p className="text-center text-[0.9375rem] leading-relaxed text-ink-muted">
+        <p className="text-[0.875rem] leading-relaxed text-ink-muted">
           Not ready to decide?{' '}
           <Button
             type="button"
@@ -207,7 +204,7 @@ function CompleteConsentContent() {
             size="sm"
             onClick={handleLogout}
             disabled={busy}
-            className="min-h-11 p-0 text-[0.9375rem]"
+            className="min-h-11 p-0 text-[0.875rem]"
           >
             {loggingOut ? 'Logging out...' : 'Log out'}
           </Button>
@@ -224,10 +221,10 @@ function CompleteConsentContent() {
 
 export default function CompleteConsentPage() {
   return (
-    <AuthShell eyebrow="Free, permanently" heading="A clear path into product management.">
+    <AuthShell>
       <Suspense
         fallback={
-          <p className={cn('text-[1.0625rem] text-ink-muted')} role="status">
+          <p className="text-[1.0625rem] text-ink-muted" role="status">
             Loading...
           </p>
         }

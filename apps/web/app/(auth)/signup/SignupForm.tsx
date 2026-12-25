@@ -19,17 +19,15 @@ import { MINIMUM_SIGNUP_AGE } from '@/lib/legal/consent'
 import { LegalConsentFields } from '@/components/auth/LegalConsentFields'
 import { GoogleButton } from '@/components/auth/GoogleButton'
 import { buildGoogleStartHref, isGoogleAuthEnabled } from '@/lib/auth/google-auth'
-import { MIN_PASSWORD_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE, PASSWORD_PLACEHOLDER } from '@/lib/auth/password-policy'
+import { MIN_PASSWORD_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE, } from '@/lib/auth/password-policy'
 import { apiPost } from '@/lib/api/client'
 import { useIsMounted } from '@/hooks/use-is-mounted'
 import { cn } from '@/lib/utils'
-import { FIELD, LINK_TEXT } from '@/components/marketing/styles'
-import { ArrowRight } from 'lucide-react'
+import { BUTTON_PRIMARY, FIELD, FIELD_LABEL, LINK_TEXT } from '@/components/marketing/styles'
 import { HEARD_FROM_OPTIONS, sanitizeHeardFrom, type SignupAttribution } from '@/lib/attribution/signup-attribution'
 
-/** Field and label looks for the sign-in pages: 52px tall, radius 14. */
+/** Field look on the sign-in pages: 52px tall. */
 const INPUT = cn(FIELD, 'h-[3.25rem] md:text-base')
-const LABEL = 'mb-2 block text-[0.9375rem] font-semibold text-foreground'
 const ERROR_TEXT = 'mt-1.5 text-[0.8125rem] font-medium text-destructive'
 
 // Build-time inlined flag, so this is constant for the life of the bundle.
@@ -317,8 +315,8 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
 
       <form onSubmit={onFormSubmit} method="post" className="space-y-5" noValidate>
         <div>
-          <label htmlFor="signup-name" className={LABEL}>
-            Full Name
+          <label htmlFor="signup-name" className={FIELD_LABEL}>
+            Full name
           </label>
           <Input
             id="signup-name"
@@ -340,8 +338,8 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
         </div>
 
         <div>
-          <label htmlFor="signup-email" className={LABEL}>
-            Email Address
+          <label htmlFor="signup-email" className={FIELD_LABEL}>
+            Email
           </label>
           <Input
             id="signup-email"
@@ -363,7 +361,7 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
         </div>
 
         <div>
-          <label htmlFor="signup-password" className={LABEL}>
+          <label htmlFor="signup-password" className={FIELD_LABEL}>
             Password
           </label>
           <Input
@@ -374,7 +372,7 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
             disabled={isLoading}
             error={!!errors.password}
             aria-describedby={errors.password ? 'password-error' : undefined}
-            placeholder={PASSWORD_PLACEHOLDER}
+            placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
             className={INPUT}
             {...register('password')}
           />
@@ -386,7 +384,7 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
         </div>
 
         <div>
-          <label htmlFor="signup-heard-from" className={LABEL}>
+          <label htmlFor="signup-heard-from" className={FIELD_LABEL}>
             How did you hear about Prodily? <span className="font-normal text-ink-muted">(optional)</span>
           </label>
           <select
@@ -428,15 +426,16 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
           loading={isPending}
           disabled={isLoading || !isMounted}
           className={cn(
-            'h-14 w-full rounded-[0.875rem] bg-primary text-[1.0625rem] font-bold text-primary-foreground hover:bg-primary/90',
+            BUTTON_PRIMARY,
+            'w-full',
             !isMounted && 'disabled:opacity-100',
           )}
         >
-          {isPending ? 'Submitting...' : (<>Create Account <ArrowRight aria-hidden="true" className="size-5" /></>)}
+          {isPending ? 'Submitting...' : 'Create account'}
         </Button>
       </form>
 
-      <p className="text-center text-[1rem] text-foreground">
+      <p className="text-[0.875rem] text-ink-muted">
         Already have an account?{' '}
         <Link href={loginHref} className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center')}>
           Log in

@@ -1,4 +1,4 @@
-import { AuthShell } from '@/components/marketing/site/auth-shell'
+import { AuthShell, AUTH_LEAD, AUTH_TITLE } from '@/components/marketing/site/auth-shell'
 import { AuthHelpCard } from '@/components/auth/AuthHelpCard'
 import { ReferralBadge } from '@/components/referral/ReferralBadge'
 import { sanitizeNextPath } from '@/lib/auth/oauth-intent'
@@ -12,13 +12,6 @@ function firstParam(value: string | string[] | undefined): string | null {
   const trimmed = raw?.trim()
   return trimmed ? trimmed : null
 }
-
-/** What a learner gets, in the cards on the picture. Each one is true of the product. */
-const HIGHLIGHTS = [
-  { title: 'Read, recall, apply, retain', body: 'Short lessons, quizzes that explain every answer, and reviews that come back in time.' },
-  { title: 'Nine capstones you keep', body: 'Each module ends in a document you write and can publish.' },
-  { title: 'One link to share', body: 'A public portfolio, with no login to view.' },
-] as const
 
 /**
  * Server-rendered shell for /signup: logo, heading and card render as HTML on the
@@ -40,11 +33,11 @@ export default async function SignupPage({
   const utm = readUtmFromSearchParams(params)
 
   return (
-    <AuthShell eyebrow="Free, permanently" heading="A clear path into product management." cards={HIGHLIGHTS}>
-      <h1 className="font-display text-[clamp(2rem,3.2vw,2.5rem)] font-extrabold leading-[1.05] tracking-[-0.038em] text-foreground text-balance">
-        Create Your Free Account
+    <AuthShell>
+      <h1 className={AUTH_TITLE}>
+        Create your free account
       </h1>
-      <p className="mt-3 text-[1.0625rem] leading-relaxed text-ink-muted text-pretty">
+      <p className={AUTH_LEAD}>
         90 lessons. 9 modules. Always free.
       </p>
 
@@ -54,7 +47,7 @@ export default async function SignupPage({
         </div>
       )}
 
-      <div className="mt-8 space-y-5">
+      <div className="mt-7 space-y-5">
         <SignupForm refCode={refCode} next={next} utm={utm} />
       </div>
 

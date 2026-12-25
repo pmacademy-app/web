@@ -10,7 +10,7 @@ interface AuthHelpCardProps {
 /** Help note under a sign-in form: a hairline, one short paragraph, the support address. */
 export function AuthHelpCard({ title, description }: AuthHelpCardProps) {
   return (
-    <div className="mt-8 border-t border-border pt-6 text-[0.9375rem] leading-relaxed text-ink-muted">
+    <div className="mt-8 border-t border-border pt-5 text-[0.875rem] leading-relaxed text-ink-muted">
       <div>
         <h2 className="inline font-bold text-foreground">{title}</h2> <span>{description}</span>
       </div>

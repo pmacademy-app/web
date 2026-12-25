@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -21,11 +21,10 @@ import { buildGoogleStartHref, isGoogleAuthEnabled } from '@/lib/auth/google-aut
 import { apiPost } from '@/lib/api/client'
 import { useIsMounted } from '@/hooks/use-is-mounted'
 import { cn } from '@/lib/utils'
-import { FIELD, LINK_TEXT } from '@/components/marketing/styles'
+import { BUTTON_PRIMARY, FIELD, FIELD_LABEL, LINK_TEXT } from '@/components/marketing/styles'
 
-/** Field and label looks for the sign-in pages: 52px tall, radius 14. */
+/** Field look on the sign-in pages: 52px tall. */
 const INPUT = cn(FIELD, 'h-[3.25rem] md:text-base')
-const LABEL = 'mb-2 block text-[0.9375rem] font-semibold text-foreground'
 const ERROR_TEXT = 'mt-1.5 text-[0.8125rem] font-medium text-destructive'
 
 // Build-time inlined flag, so this is constant for the life of the bundle.
@@ -238,7 +237,7 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
 
       <form onSubmit={handleSubmit(handleEmailLogin)} method="post" className="space-y-5" noValidate>
         <div>
-          <label htmlFor="login-email" className={LABEL}>
+          <label htmlFor="login-email" className={FIELD_LABEL}>
             Email
           </label>
           <Input
@@ -262,12 +261,12 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
 
         <div>
           <div className="flex items-center justify-between gap-3">
-            <label htmlFor="login-password" className={LABEL}>
+            <label htmlFor="login-password" className={FIELD_LABEL}>
               Password
             </label>
             <Link
               href="/reset-password"
-              className={cn(LINK_TEXT, 'mb-2 inline-flex min-h-11 items-center text-[0.9375rem] no-underline hover:underline')}
+              className={cn(LINK_TEXT, 'mb-1.5 inline-flex min-h-11 items-center text-[0.875rem] font-normal')}
             >
               Forgot password?
             </Link>
@@ -311,18 +310,19 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
           loading={isPending}
           disabled={isLoading || !isMounted}
           className={cn(
-            'h-14 w-full rounded-[0.875rem] bg-primary text-[1.0625rem] font-bold text-primary-foreground hover:bg-primary/90',
+            BUTTON_PRIMARY,
+            'w-full',
             !isMounted && 'disabled:opacity-100',
           )}
         >
-          {isPending ? 'Logging in...' : (<>Log in <ArrowRight aria-hidden="true" className="size-5" /></>)}
+          {isPending ? 'Logging in...' : 'Log in'}
         </Button>
       </form>
 
-      <p className="text-center text-[1rem] text-foreground">
-        Don&apos;t have an account?{' '}
+      <p className="text-[0.875rem] text-ink-muted">
+        New to Prodily?{' '}
         <Link href={signupHref} className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center')}>
-          Sign up
+          Create a free account
         </Link>
       </p>
     </>

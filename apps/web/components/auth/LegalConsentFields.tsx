@@ -49,7 +49,7 @@ export function LegalConsentFields({
               href="/terms"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+              className="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
             >
               Terms of Service
             </Link>{' '}
@@ -58,7 +58,7 @@ export function LegalConsentFields({
               href="/privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+              className="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
             >
               Privacy Policy
             </Link>

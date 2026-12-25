@@ -2,19 +2,7 @@
 
 import React, { useState, useEffect, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import {
-  Loader2,
-  Target,
-  Compass,
-  Sparkles,
-  Briefcase,
-  BookOpen,
-  CheckCircle2,
-  TrendingUp,
-  Rocket,
-  Award,
-  GraduationCap,
-} from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { submitOnboarding, recordOnboardingStep, OnboardingData } from './actions'
 import {
   ONBOARDING_PRIMARY_DESTINATION,
@@ -25,7 +13,9 @@ import {
 import { Button } from '@/components/ui/button'
 import { BrandMarkProdily } from '@/components/brand/BrandLogo'
 import { CURRICULUM_MODULE_META, CurriculumModuleMeta } from '@/lib/curriculum/curriculum-meta'
-import { CurriculumModuleIcon } from '@/components/curriculum/CurriculumModuleIcon'
+import { AuthErrorNotice } from '@/components/auth/AuthErrorNotice'
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, SHEET } from '@/components/marketing/styles'
+import { cn } from '@/lib/utils'
 import { DEFAULT_GOAL_OPTIONS, DEFAULT_EXPERIENCE_OPTIONS } from '@/lib/onboarding/onboarding-defaults'
 import type { OnboardingSettings, OnboardingFieldOption } from '@/lib/settings/types'
 
@@ -63,21 +53,11 @@ interface OnboardingWizardProps {
 // single-screen flow. Only goal + experience are persisted here.
 const DRAFT_STORAGE_KEY = 'prodily_onboarding_path_v1'
 
-// Icons referenced by the default goal/experience option sets, plus a safe fallback.
-const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  Target,
-  Compass,
-  Sparkles,
-  TrendingUp,
-  BookOpen,
-  Briefcase,
-  Award,
-}
-
-function getIconComponent(iconName?: string, fallback = Sparkles) {
-  if (!iconName) return fallback
-  return ICON_MAP[iconName] || fallback
-}
+const QUESTION =
+  'mb-3.5 font-display text-[1.3125rem] font-bold leading-snug tracking-[-0.02em] text-foreground'
+const OPTION =
+  'w-full cursor-pointer rounded-2xl border border-border-strong bg-surface px-5 text-left text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+const OPTION_ON = 'border-primary bg-primary-soft ring-1 ring-primary'
 
 /**
  * Maps the learner's goal + experience to a recommended starting module. Used only to render a
@@ -241,46 +221,33 @@ export default function OnboardingWizard({ profile, onboardingSettings, nextPath
     goal && careerRole ? computeRecommendation(goal, careerRole, goalOptions) : null
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-10">
-      <div className="max-w-xl w-full space-y-6">
+    <div className="mx-auto grid min-h-[100dvh] max-w-[107.5rem] bg-background md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:gap-8 lg:gap-[4.5rem]">
+      <div className="min-w-0 px-5 pt-3 md:pl-10 md:pr-0 md:pt-5 lg:pl-20">
         {/* Brand Header */}
-        <div className="flex flex-col items-center text-center space-y-2">
-          <div className="mb-1">
-            <BrandMarkProdily size="md" priority />
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground tracking-tight">
-            Let&apos;s set up your path
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-md">
-            Two quick choices and you&apos;re learning. You can add your profile and portfolio details
-            anytime in Settings.
-          </p>
+        <div className="flex min-h-11 items-center">
+          <BrandMarkProdily size="sm" priority />
         </div>
 
-        {/* Error Alert */}
-        {errorMsg && (
-          <div
-            className="p-3.5 text-xs rounded-xl bg-destructive/10 border border-destructive/20 text-destructive font-medium flex items-center gap-2"
-            role="alert"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-destructive shrink-0" aria-hidden="true" />
-            {errorMsg}
-          </div>
-        )}
+        <div className="pt-7 md:pb-10 md:pt-12">
+          <h1 className="font-display text-[clamp(2.25rem,3.5vw,3.125rem)] font-bold leading-[1.06] tracking-[-0.035em] text-foreground text-balance">
+            Set up your path
+          </h1>
+          <p className="mt-2.5 text-[1.0625rem] leading-relaxed text-ink-muted text-pretty md:text-[1.1875rem]">
+            Two quick choices and you are learning. You can add your profile and portfolio details
+            anytime in Settings.
+          </p>
 
-        <div className="bg-card p-6 sm:p-8 rounded-2xl border border-border shadow-sm space-y-8">
+          {/* Error Alert */}
+          {errorMsg && (
+            <AuthErrorNotice error={{ message: errorMsg }} className="mt-6" />
+          )}
+
           {/* Goal */}
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-semibold text-foreground">
-              What&apos;s your primary goal? <span className="text-primary" aria-hidden="true">*</span>
-            </legend>
-            <p className="text-[11px] text-muted-foreground">
-              This sets your recommended starting module.
-            </p>
+          <fieldset className="mt-9 min-w-0">
+            <legend className={QUESTION}>What is your main goal?</legend>
             <div className="grid grid-cols-1 gap-2.5" role="radiogroup" aria-label="Primary learning goal" aria-required="true">
               {goalOptions.map((opt) => {
                 const isSelected = goal === opt.id
-                const Icon = getIconComponent(opt.icon, Target)
                 return (
                   <button
                     key={opt.id}
@@ -289,27 +256,16 @@ export default function OnboardingWizard({ profile, onboardingSettings, nextPath
                     aria-checked={isSelected}
                     onClick={() => selectGoal(opt.id)}
                     disabled={isPending}
-                    className={`p-3.5 rounded-xl border text-left flex items-start gap-3.5 transition-all disabled:opacity-60 ${
-                      isSelected
-                        ? 'border-primary bg-primary/5 ring-2 ring-primary/20 shadow-xs'
-                        : 'border-border bg-card hover:bg-muted/40 hover:border-border-strong'
-                    }`}
+                    className={cn(OPTION, 'grid grid-cols-[1.375rem_minmax(0,1fr)] items-center gap-4 py-3.5', isSelected && OPTION_ON)}
                   >
-                    <div className={`p-2.5 rounded-lg shrink-0 ${isSelected ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'}`}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-bold text-foreground">{opt.label}</p>
-                        {opt.badge && (
-                          <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
-                            {opt.badge}
-                          </span>
-                        )}
-                      </div>
-                      {opt.description && <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{opt.description}</p>}
-                    </div>
-                    {isSelected && <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />}
+                    <span
+                      aria-hidden="true"
+                      className={cn('size-[1.375rem] rounded-full', isSelected ? 'border-[0.4375rem] border-primary' : 'border-2 border-border-strong')}
+                    />
+                    <span className="min-w-0">
+                      <span className="block font-semibold leading-snug">{opt.label}</span>
+                      {opt.description && <span className="block text-[0.90625rem] leading-snug text-ink-muted">{opt.description}</span>}
+                    </span>
                   </button>
                 )
               })}
@@ -317,17 +273,11 @@ export default function OnboardingWizard({ profile, onboardingSettings, nextPath
           </fieldset>
 
           {/* Experience */}
-          <fieldset className="space-y-3 pt-2 border-t border-border/60">
-            <legend className="text-sm font-semibold text-foreground">
-              What&apos;s your experience level? <span className="text-primary" aria-hidden="true">*</span>
-            </legend>
-            <p className="text-[11px] text-muted-foreground">
-              Helps us recommend where to start.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="radiogroup" aria-label="Experience level" aria-required="true">
+          <fieldset className="mt-9 min-w-0">
+            <legend className={QUESTION}>How much product experience do you have?</legend>
+            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2" role="radiogroup" aria-label="Experience level" aria-required="true">
               {experienceOptions.map((opt) => {
                 const isSelected = careerRole === opt.id
-                const Icon = getIconComponent(opt.icon, Briefcase)
                 return (
                   <button
                     key={opt.id}
@@ -336,95 +286,64 @@ export default function OnboardingWizard({ profile, onboardingSettings, nextPath
                     aria-checked={isSelected}
                     onClick={() => selectExperience(opt.id)}
                     disabled={isPending}
-                    className={`p-3.5 rounded-xl border text-left flex items-start gap-3 transition-all disabled:opacity-60 ${
-                      isSelected
-                        ? 'border-primary bg-primary/5 ring-2 ring-primary/20 shadow-xs'
-                        : 'border-border bg-card hover:bg-muted/40 hover:border-border-strong'
-                    }`}
+                    className={cn(OPTION, 'min-h-[3.375rem] py-2.5', isSelected && OPTION_ON)}
                   >
-                    <div className={`p-2 rounded-lg shrink-0 ${isSelected ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'}`}>
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-1">
-                        <p className="text-xs font-bold text-foreground">{opt.label}</p>
-                        {opt.badge && (
-                          <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
-                            {opt.badge}
-                          </span>
-                        )}
-                      </div>
-                      {opt.description && <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">{opt.description}</p>}
-                    </div>
-                    {isSelected && <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />}
+                    <span className="block font-medium leading-snug">{opt.label}</span>
+                    {opt.description && <span className="mt-0.5 block text-[0.8125rem] leading-snug text-ink-muted">{opt.description}</span>}
                   </button>
                 )
               })}
             </div>
           </fieldset>
-
-          {/* Arrived from a lesson (?next=): finishing returns there, so say that instead of
-              recommending a module the learner will not land on (W8). */}
-          {nextPath ? (
-            <div
-              data-testid="onboarding-continue-hint"
-              className="flex items-start gap-3 p-4 rounded-xl bg-primary/5 border border-primary/20"
-            >
-              <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary shrink-0 flex items-center justify-center">
-                <GraduationCap className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <p className="flex-1 min-w-0 self-center text-sm font-semibold text-foreground">
-                You&apos;ll continue with the lesson you were reading.
-              </p>
-            </div>
-          ) : null}
-
-          {/* Non-blocking recommendation hint */}
-          {!nextPath && recommendedModule && (
-            <div
-              className="flex items-start gap-3 p-4 rounded-xl bg-primary/5 border border-primary/20 animate-in fade-in duration-200"
-              aria-live="polite"
-            >
-              <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary shrink-0 flex items-center justify-center">
-                <CurriculumModuleIcon slugOrIcon={recommendedModule.slug} className="w-5 h-5" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <GraduationCap className="w-3.5 h-3.5 text-primary" aria-hidden="true" /> Recommended start
-                </p>
-                <p className="text-sm font-bold text-foreground mt-0.5">{recommendedModule.name}</p>
-                <p className="text-xs text-muted-foreground leading-relaxed">{recommendedModule.description}</p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Completion CTAs — one obvious primary action, plus a low-emphasis explore option. */}
-        <div className="flex flex-col sm:flex-row items-center gap-2.5">
-          <Button
-            type="button"
-            onClick={() => handleComplete(ONBOARDING_PRIMARY_DESTINATION)}
-            disabled={isPending}
-            className="w-full sm:flex-1 order-1 sm:order-2 rounded-xl h-11 bg-primary text-white hover:text-white hover:bg-primary/90 font-semibold shadow-xs"
-          >
-            {isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin mr-1.5" aria-hidden="true" />
-            ) : (
-              <Rocket className="w-4 h-4 mr-1.5" aria-hidden="true" />
-            )}
-            {isPending ? 'Launching…' : onboardingPrimaryLabel(hasCompletedLesson, nextPath)}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => handleComplete(ONBOARDING_SECONDARY_DESTINATION)}
-            disabled={isPending}
-            className="w-full sm:flex-1 order-2 sm:order-1 rounded-xl h-11 border-border font-medium text-foreground hover:bg-muted"
-          >
-            Explore Curriculum
-          </Button>
         </div>
       </div>
+
+      <aside className="flex min-w-0 p-2 pt-6 md:p-4 md:pl-0">
+        <div className="bg-sky-tall flex w-full items-end rounded-[1.375rem] px-4 pb-4 pt-[5.625rem] md:rounded-[1.625rem] md:p-6 lg:p-10">
+          <div className={cn(SHEET, 'w-full p-6 md:p-8 md:sticky md:bottom-6')}>
+            {/* Arrived from a lesson (?next=): finishing returns there, so say that instead of
+                recommending a module the learner will not land on (W8). */}
+            {nextPath ? (
+              <p data-testid="onboarding-continue-hint" className="mb-6 font-semibold text-foreground">
+                You&apos;ll continue with the lesson you were reading.
+              </p>
+            ) : null}
+
+            {/* Non-blocking recommendation hint */}
+            {!nextPath && recommendedModule && (
+              <div className="mb-6 animate-in fade-in duration-200 motion-reduce:animate-none" aria-live="polite">
+                <p className="text-[0.875rem] text-ink-muted">Recommended start</p>
+                <p className="mt-1.5 mb-3 font-display text-[1.875rem] font-bold leading-[1.14] tracking-[-0.03em] text-foreground text-balance">
+                  {recommendedModule.name}
+                </p>
+                <p className="text-[0.875rem] leading-relaxed text-ink-muted">{recommendedModule.description}</p>
+              </div>
+            )}
+
+            {/* Completion CTAs: one obvious primary action, plus a low-emphasis explore option. */}
+            <div className="flex flex-col gap-2.5">
+              <Button
+                type="button"
+                onClick={() => handleComplete(ONBOARDING_PRIMARY_DESTINATION)}
+                disabled={isPending}
+                className={cn(BUTTON_PRIMARY, 'w-full whitespace-normal')}
+              >
+                {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                {isPending ? 'Launching…' : onboardingPrimaryLabel(hasCompletedLesson, nextPath)}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleComplete(ONBOARDING_SECONDARY_DESTINATION)}
+                disabled={isPending}
+                className={cn(BUTTON_SECONDARY, 'w-full')}
+              >
+                Explore Curriculum
+              </Button>
+            </div>
+          </div>
+        </div>
+      </aside>
     </div>
   )
 }
