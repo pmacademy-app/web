@@ -51,8 +51,3 @@ export const CURRICULUM_MODULE_META: Record<string, CurriculumModuleMeta> = Obje
     },
   ]),
 )
-
-/** Lookup helper; returns undefined for unknown module slugs. */
-export function getCurriculumModuleMeta(slug: string): CurriculumModuleMeta | undefined {
-  return CURRICULUM_MODULE_META[slug]
-}

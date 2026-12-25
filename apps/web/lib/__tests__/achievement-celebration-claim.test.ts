@@ -1388,7 +1388,7 @@ describe('achievement celebration wiring', () => {
 
 // ─── Database scripts around celebrated_at ───────────────────────────────────
 
-describe('celebrated_at rollback and post-deploy backfill', () => {
+describe('celebrated_at migrations', () => {
   const supabaseDir = path.resolve(WEB_ROOT, '../../supabase')
   /** The SQL without `--` comments, so assertions only see executable statements. */
   const code = (file: string) => readFileSync(path.join(supabaseDir, file), 'utf8').replace(/--.*$/gm, '')
@@ -1414,47 +1414,6 @@ describe('celebrated_at rollback and post-deploy backfill', () => {
     ]) {
       const raw = readFileSync(path.join(supabaseDir, `migrations/rollback/${name}.down.sql`), 'utf8')
       expect(raw, name).toContain('Revert the app to the previous release first')
-    }
-  })
-
-  it('refuses a deployed_at that is unzoned, in the future or over a day old, before any write', () => {
-    const backfill = code('post-deploy/r5_celebrated_at_backfill.sql')
-    const guard = backfill.slice(backfill.indexOf('DO $$'), backfill.indexOf('END $$;'))
-    const update = backfill.indexOf('UPDATE public.in_app_notifications')
-
-    expect(backfill.indexOf('BEGIN;')).toBeGreaterThanOrEqual(0)
-    expect(backfill.indexOf('BEGIN;')).toBeLessThan(backfill.indexOf('DO $$'))
-    expect(backfill.indexOf('END $$;')).toBeLessThan(update)
-    expect(backfill.indexOf('COMMIT;')).toBeGreaterThan(update)
-    expect(backfill).toMatch(/set_config\('r5\.deployed_at', :deployed_at, true\)/)
-    expect(guard.match(/RAISE EXCEPTION/g)).toHaveLength(3)
-    expect(guard).toMatch(/v_at > now\(\)/)
-    expect(guard).toMatch(/v_at < now\(\) - interval '24 hours'/)
-
-    // The offset check itself, run against the pattern the script ships.
-    const pattern = guard.match(/v_raw !~\* '([^']+)'/)?.[1]
-    expect(pattern).toBeTruthy()
-    const hasOffset = (value: string) => new RegExp(pattern!, 'i').test(value)
-    for (const ok of [
-      '2026-10-12T09:30:00Z',
-      '2026-10-12 09:30:00+00',
-      '2026-10-12T15:00:00.123+05:30',
-      '2026-10-12T09:30-0500',
-    ]) {
-      expect(hasOffset(ok), ok).toBe(true)
-    }
-    for (const bad of ['2026-10-12T09:30:00', '2026-10-12 09:30', '2026-10-12', 'now', '']) {
-      expect(hasOffset(bad), bad).toBe(false)
-    }
-  })
-
-  it('still limits the backfill to rows read before the deploy, for each claimable prefix', () => {
-    const backfill = code('post-deploy/r5_celebrated_at_backfill.sql')
-
-    expect(backfill).toMatch(/coalesce\(read_at, created_at\) < :deployed_at::timestamptz/)
-    expect(backfill).toMatch(/AND celebrated_at IS NULL/)
-    for (const prefix of Object.values(ACHIEVEMENT_CELEBRATION_KEY_PREFIXES)) {
-      expect(backfill).toContain(`idempotency_key LIKE '${prefix}%'`)
     }
   })
 

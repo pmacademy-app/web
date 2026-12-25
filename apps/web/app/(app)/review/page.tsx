@@ -16,7 +16,7 @@ export default async function ReviewHubPage() {
     redirect('/login')
   }
 
-  // Own-row reads under RLS (getLearnerDb); audited in docs/ops/backend-phase3-plan.md.
+  // Own-row reads under RLS (getLearnerDb); see docs/SECURITY.md.
   const supabase = await getLearnerDb()
   const queueData = await getReviewQueueData(supabase, authUser.id)
 

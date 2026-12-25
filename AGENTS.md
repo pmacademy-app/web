@@ -3,15 +3,16 @@
 Always-on project guide for any coding agent (Antigravity, Claude Code, others).
 
 ## Stack and layout
-- App: `apps/web` (Next 16.4.6, React 19, Supabase, zod 4, vitest 4, Playwright, ESLint 10 with rules in `apps/web/eslint-rules/`). The root `package.json` only proxies scripts.
+- App: `apps/web` (Next 16.4.6, React 19, Supabase, zod 4, vitest 5, Playwright, ESLint 10 with rules in `apps/web/eslint-rules/`). The root `package.json` only proxies scripts.
 - Next 16 differs from your training data. Read the guide in `apps/web/node_modules/next/dist/docs/` before writing Next code.
 - Database: `supabase/migrations/` plus `rollback/`, `validation/`, `pending-approval/`.
 - Content: `content/` (lessons, glossary) compiled by `scripts/compiler`.
 
 ## Where to read
-- `docs/ROADMAP.md`: what is left and in what order.
-- `tasks/antigravity/`: one brief per task. Do only what your brief says.
-- `docs/INDEX.md`: map of all docs. `08-IMPLEMENTATION-PLAN.md` and `audit/`: finding IDs (read only).
+- `docs/INDEX.md`: map of all docs.
+- `docs/ROADMAP.md`: what is left.
+- Finding IDs such as SEC-07 or AG-13 come from an old audit and plan: `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`.
+- The admin console is a separate repository (`prodily-admin`).
 
 ## Verify (run from `apps/web`)
 - The agent terminal on Windows is PowerShell 5.1: no `grep` or `bash`. Use `git grep`, `npm`, `npx`, `node`.

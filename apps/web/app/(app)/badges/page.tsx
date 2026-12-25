@@ -17,7 +17,7 @@ export default async function BadgesGalleryPage() {
     redirect('/login')
   }
 
-  // Own-row reads under RLS (getLearnerDb); audited in docs/ops/backend-phase3-plan.md.
+  // Own-row reads under RLS (getLearnerDb); see docs/SECURITY.md.
   const supabase = await getLearnerDb()
   const [{ totalEarned, totalAvailable, completionPercentage, allBadges, recentBadge }, profile] = await Promise.all([
     getUserBadgesData(supabase, user.id),

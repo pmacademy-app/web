@@ -127,8 +127,8 @@ export function weeklyAnchorLocalDate(localDate: string, localDayOfWeek: number,
 type QueueClient = ReturnType<typeof createServiceRoleClient>
 
 /**
- * Which of `keys` already have an `email_queue` row. One query per call (callers pass one page
- * of learners, at most a few hundred keys).
+ * Which of `keys` already have an `email_queue` row. One query per 100 keys (callers pass one
+ * page of learners).
  *
  * Never throws: a failed read returns an empty set, and the cron falls back to the unique index
  * on `email_queue.idempotency_key`, which still prevents a second send.
@@ -137,11 +137,17 @@ export async function findQueuedIdempotencyKeys(client: QueueClient, keys: strin
   const unique = [...new Set(keys)]
   if (unique.length === 0) return new Set()
   try {
-    const { data, error } = await client.from('email_queue').select('idempotency_key').in('idempotency_key', unique)
-    if (error || !data) return new Set()
     const found = new Set<string>()
-    for (const row of data as Array<{ idempotency_key: string | null }>) {
-      if (row.idempotency_key) found.add(row.idempotency_key)
+    // In slices of 100: a longer `.in()` list does not fit in the request URL.
+    for (let start = 0; start < unique.length; start += 100) {
+      const { data, error } = await client
+        .from('email_queue')
+        .select('idempotency_key')
+        .in('idempotency_key', unique.slice(start, start + 100))
+      if (error || !data) return new Set()
+      for (const row of data as Array<{ idempotency_key: string | null }>) {
+        if (row.idempotency_key) found.add(row.idempotency_key)
+      }
     }
     return found
   } catch {

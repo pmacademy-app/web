@@ -228,7 +228,7 @@ export const getServerUser = cache(resolveServerUser)
  * every read to that learner even if a query forgets its user_id filter.
  *
  * Use it only for tables whose policies let a learner select their own rows
- * (docs/ops/backend-phase3-plan.md, Plan A step 1). Never for writes, for other
+ * (docs/SECURITY.md section 2). Never for writes, for other
  * users' rows, or for settings tables: those have no learner policy, and a read
  * there returns no rows instead of failing, which would silently drop data.
  *
@@ -436,11 +436,4 @@ export async function getAuthenticatedUserFromRequest(request: Request): Promise
   const promise = resolveAuthenticatedUserFromRequest(request)
   requestAuthCache.set(request, promise)
   return promise
-}
-
-/**
- * Checks if the user profile has completed onboarding (i.e. has a goal set).
- */
-export function isProfileComplete(profile: UserProfile): boolean {
-  return !!profile.goal
 }

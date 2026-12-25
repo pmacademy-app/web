@@ -26,17 +26,20 @@ vi.mock('next/server', () => {
   }
 })
 
+vi.mock('@/lib/notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
 vi.mock('@/lib/notifications/automations/service', () => ({
   EmailAutomationsService: {
     isAutomationEnabled: vi.fn(async () => true),
     isGlobalPauseActive: vi.fn(async () => false),
     getDigestSchedules: vi.fn(async () => ({
       dailyReminder: { enabled: true, hourUtc: 9 },
-      weeklyRecap: { enabled: true, dayOfWeek: 0, hourUtc: 18 },
+      weeklyRecap: { enabled: false, dayOfWeek: 0, hourUtc: 18 },
     })),
     recordDigestRun: vi.fn(async () => undefined),
   },
 }))
+
+vi.mock('@/lib/notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
 
 vi.mock('@/lib/notifications/preferences/defaults', () => ({
   getBatchUserNotificationPreferences: vi.fn(async () => new Map()),
@@ -254,7 +257,8 @@ describe('PROD-05 daily reminder route', () => {
 
   it('keeps a live streak when the learner was active yesterday', async () => {
     vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(
-      supabaseWithUsers([learner('u-1', shiftLocalDate(today, -1), 4)]) as never
+      // With a freeze left the streak email does not cover this learner.
+      supabaseWithUsers([{ ...learner('u-1', shiftLocalDate(today, -1), 4), streak_freezes_available: 1 }]) as never
     )
     const body = await (await handleDailyReminder(reminderRequest())).json()
     expect(body.remindersQueued).toBe(1)

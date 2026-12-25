@@ -51,25 +51,5 @@ export const PRIORITY_MATRIX: Record<NotificationPriorityLevel, PriorityDefiniti
   },
 }
 
-/**
- * Global Rate Limit Thresholds for Resend Free Tier Protection
- */
 /** The preference that decides whether a learner gets broadcast emails, when queued and when sent. */
 export const BROADCAST_EMAIL_CATEGORY = 'learning' as const
-
-export const GLOBAL_RATE_LIMITS = {
-  DAILY_SEND_LIMIT: 90,     // Buffer below 100/day free limit
-  HOURLY_SEND_LIMIT: 30,    // Smooth hourly distribution
-  PER_USER_DAILY_ACHIEVEMENT_LIMIT: 3,
-  PER_USER_DAILY_REMINDER_LIMIT: 1,
-  PER_USER_WEEKLY_RECAP_LIMIT: 1,
-} as const
-
-/**
- * System Timeouts & Processing Window Constants
- */
-export const QUEUE_CONSTANTS = {
-  BATCH_SIZE: 50,
-  EXECUTION_TIMEOUT_MS: 55000,
-  CACHE_TTL_SECONDS: 300,
-} as const

@@ -1,13 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import {
-  globalFeatureFlagService,
-  createDefaultNotificationPreferences,
-  isChannelEnabledByPreferences,
-} from '../notifications'
+import { globalFeatureFlagService } from '../notifications/feature-flags/service'
 import { buildInAppContentFromEvent } from '../notifications/in-app/service'
 import { isSafeNotificationLink } from '../notifications/in-app/secondary-action'
 import {
+  createDefaultNotificationPreferences,
   getBatchUserNotificationPreferences,
+  isChannelEnabledByPreferences,
   NotificationPreferencesReadError,
 } from '../notifications/preferences/defaults'
 

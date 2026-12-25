@@ -12,6 +12,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase'
 import * as supabaseModule from '../supabase'
 
+vi.mock('@/lib/notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
 vi.mock('../notifications/feature-flags/service', () => ({
   globalFeatureFlagService: {
     isEnabled: vi.fn(() => true),
@@ -168,7 +169,7 @@ describe('L2: queue suppression check', () => {
 
 describe('M4: per-provider quota reservation on the queue path (lanes, email-lanes.ts)', () => {
   // A transactional queued email: Resend first (100), then Brevo (300).
-  const tx = () => row({ template_key: 'learning.module_complete' })
+  const tx = () => row({ template_key: 'achievement.certificate' })
 
   it('reserves before dispatch and keeps the reservation on success', async () => {
     vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fakeSupabase({ rows: [tx()] }))

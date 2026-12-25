@@ -1,96 +1,60 @@
-# Learner Portfolio, Verification & Credibility Architecture (Prodily)
+# Learner Portfolio, Fellow and Verification (Prodily)
 
-**Repository:** `prodily-monorepo` (app code at `apps/web/`)
-**Framework:** Next.js 16.4.3 App Router / React 19 / Supabase PostgreSQL  
-**Last Updated:** September 6, 2026  
+Code lives in `apps/web/`. This file is the only home of the PM Fellow and portfolio verification rules.
 
-> This document covers two genuinely separate credibility signals that happen to share similar names: **PM Fellow** (`is_fellow`, manually admin-granted — see §4 and [`docs/admin/fellow-designation.md`](admin/fellow-designation.md)) and **Automatic Portfolio Verification** (`isPortfolioVerified`, criteria-based and admin-overridable — see §4a and [`docs/admin/portfolio-verification.md`](admin/portfolio-verification.md)). A portfolio can have either, both, or neither.
+The two signals below are separate. A portfolio can have either, both or neither.
 
----
-
-## 1. Public Learner Portfolio (`/p/[username]`)
-
-The Public Learner Portfolio is a recruiter-ready, proof-of-work showcase designed to demonstrate practical Product Management judgment and execution.
-
-### A. Identity Hero & Fellow Designation
-- **Route:** `app/p/[username]/page.tsx`
-- **Visibility Toggle:** Governed by `users.is_portfolio_public` (boolean). When `false`, the route returns a 404 / private placeholder.
-- **Fellow Designation (`users.is_fellow`):**
-  - Displays a high-contrast `[ GraduationCap ] Product Management Fellow` badge and subtitle `"Product Management Fellow at Prodily"`.
-  - **Credibility Guarantee:** Strictly represents practitioner review and verification by Prodily administrators. It does **NOT** imply employment at Prodily (strictly no `worksFor: Prodily` in JSON-LD schema or UI).
-- **Automatic Portfolio Verification (`isPortfolioVerified`):** a separate `BadgeCheck` icon next to the learner's name — see §4a below.
-- **Profile Elements:** Learner avatar, full name, `@username` handle, biography, social links (LinkedIn, X, GitHub, Personal Website).
-
-### B. Single Project & Capstone Presentation
-- **Direct Anchor Links & Sharing:** Every capstone artifact includes a direct anchor ID (`#project-[id]` and `#featured-project-[id]`) with `scroll-mt-24` and an inline **`[ Share ]`** button providing instant clipboard copy and animated feedback (`Check` + `"Copied!"`).
-- **Reading Time & Word Count:** Displays dynamically calculated estimated reading time (`Math.max(1, Math.ceil(wordCount / 200)) min read`) alongside word count.
-- **Product Judgment Skills:** Formats curriculum learning objectives into structured *"Product Judgment Skills Demonstrated"* target chips.
-- **Deliverable Typography:** Renders case study deliverables in elegant serif typography (`font-serif text-sm leading-relaxed`) with paragraph spacing, deliverable type tags, and clean expand/collapse reading controls.
-- **Review Badges:** Distinguishes verified submissions (`Reviewed by Prodily` with emerald verification check) from pending submissions (`Submitted to Prodily`).
-
----
-
-## 2. Portfolio Customization & Settings
-
-Learners manage their portfolio configuration at `/settings?tab=portfolio`:
-
-- **Custom Section Layout (`users.portfolio_layout`):** Learners can customize the vertical ordering of sections (`radar`, `capstones`, `progress`, `achievements`) stored as a JSONB array.
-- **Featured Capstone Spotlight (`users.featured_capstone_id`):** Learners can spotlight their best capstone deliverable, rendered prominently in `FeaturedCapstoneCard.tsx`.
-  - **Server-Side Ownership Validation:** The backend strictly validates that the pinned capstone belongs to the authenticated user and is public (`is_public = true`).
-- **Privacy Enforcement:** Private capstones or unverified portfolios are strictly filtered from public queries.
-- **Visitor Analytics (`users.portfolio_view_count`):** Public views atomically increment the view counter via the `increment_portfolio_view_count` stored procedure. Zero PII is logged.
-
----
-
-## 3. Dynamic OpenGraph Card Generator (`/api/og/portfolio/[username]`)
-
-Every public portfolio features a dynamically generated 1200×630 OpenGraph social preview card.
-
-### Visual & Architectural Design
-- **Engine:** Next.js `next/og` (`ImageResponse`) — not `@vercel/og` as a separate package; no external font is fetched (Satori's default sans is used deliberately, to avoid a network dependency on a public, reliability-critical endpoint).
-- **Authentic Branding:** Colors are pulled directly from the app's real **light-theme** design tokens (`theme/tokens.ts` `TOKENS.colors`) — cream background (`#FBFAF6`), white card surfaces, dark navy/foreground text (`#171A17`), green primary (`#1F6B4E`), gold accent (`#D98B24`, used only for the Fellow badge) — plus the exact logo colors (`#019E75` / `#011229`) hardcoded to match `public/brand/logo-mark.svg`. This intentionally matches the actual product's visual language rather than an invented palette.
-- **Layout, top to bottom:**
-  1. **Header:** Prodily logo mark + "Prodily" wordmark on the left; a pill badge on the right reading `★ PM Fellow at Prodily` (gold-tinted, if `is_fellow`) or `Product Portfolio` (neutral).
-  2. **Identity card** (white, rounded, soft shadow): avatar (or gradient-initial fallback), display name, `Product Management Fellow at Prodily` / `Product Management Portfolio` subtitle + `@username`, and a bio line (truncated, or a generic fallback sentence if empty).
-  3. **Stat row**, two cards: **"Applied Proof of Work"** (folder icon, count of the learner's public submitted/reviewed capstones — all of them, not a "verified-only" subset) and **"Evaluated PM Competencies"** (bar-chart icon, up to 4 skill-radar cluster pills, falling back to a default set if no radar data exists).
-  4. **Footer:** a link icon + `{domain}/p/{username}`, and the tagline "Show your work. Show how you think. · Prodily".
-- **Decoupled from Gamification:** No XP counters, level numbers, or lesson counts appear anywhere on the card.
-- **Edge Caching & Performance:**
-  - Emits `Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400` on public portfolios, and a 5-minute shared cache (`s-maxage=300`) on the private-portfolio fallback card.
-  - Updates to portfolio settings or Fellow/Verification status trigger proactive cache purging via `revalidatePath('/api/og/portfolio/' + username)`.
-
----
-
-## 4. PM Fellow Designation
-
-Fellow (`users.is_fellow`) is a manually admin-granted credential — via either a learner-initiated request queue or a legacy admin-browse-all-portfolios queue, both writing the same flag. Only public portfolios (`is_portfolio_public === true`) are eligible; direct API attempts to grant Fellow on a private portfolio are rejected with `HTTP 400 Bad Request`. Full detail: [`docs/admin/fellow-designation.md`](admin/fellow-designation.md).
-
-## 4a. Automatic Portfolio Verification
-
-A genuinely separate, unrelated signal (`isPortfolioVerified` / `users.portfolio_verification_override`): the portfolio is auto-verified the moment its owner has an avatar, a bio, and at least 2 of {LinkedIn, GitHub, website} — no request or admin approval needed. Shown as a `BadgeCheck` icon next to the learner's name on `/p/[username]` (distinct from the Fellow badge/pill). An admin can force-verify or force-reject via a per-user override in the User Detail Drawer. Full detail: [`docs/admin/portfolio-verification.md`](admin/portfolio-verification.md).
-
----
-
-## 5. Certificate System & Public Verification
-
-- **Public Verification Route (`/verify/[certificateId]`):** Publicly validates certificate issuance date, recipient name, and curriculum scope.
-- **LinkedIn Add to Profile:** Generates pre-filled certification links via `buildLinkedInCertificationUrl()` with official Org ID (`107873641`).
-- **No template versioning:** every certificate uses one layout — there is no `template_version` or `credential_hash` field in the schema. The certificate identifier (e.g. `PMA-2026-8F2A7B9C`) is generated by `generateCertificateCode()` and used directly; QR code generation is applied unconditionally to all certificates, not gated by a "v2" tier.
-
----
-
-## 6. Component & Route Map
-
-| Component / Feature | Location | Status |
+| Signal | Stored in | How it is given |
 |---|---|---|
-| **Public Portfolio Page** | `app/p/[username]/page.tsx` | 🟢 Verified in Production |
-| **Capstone Project List** | `components/portfolio/PortfolioCapstones.tsx` | 🟢 Verified in Production |
-| **Featured Capstone Card** | `components/portfolio/FeaturedCapstoneCard.tsx` | 🟢 Verified in Production |
-| **Portfolio Settings Route** | `app/api/settings/portfolio/route.ts` | 🟢 Verified in Production |
-| **Dynamic OpenGraph Route** | `app/api/og/portfolio/[username]/route.tsx` | 🟢 Verified in Production |
-| **Legacy Fellow Queue** | `components/admin/PortfoliosView.tsx` | 🟢 Verified in Production |
-| **Fellow Status API** | `app/api/admin/users/[id]/fellow-status/route.ts` | 🟢 Verified in Production |
-| **Fellow Requests (learner-initiated)** | `app/api/fellow-requests/route.ts`, `components/settings/FellowRequestCard.tsx` | 🟢 Verified in Production |
-| **Portfolio Verification (automatic)** | `lib/portfolio/portfolio-readiness.ts` (`calculatePortfolioVerification`) | 🟢 Verified in Production |
-| **Portfolio Verification Admin Override** | `app/api/admin/users/[id]/portfolio-verification/route.ts`, `components/admin/UserPortfolioVerificationToggle.tsx` | 🟢 Verified in Production |
-| **Certificate Verification** | `app/verify/[certificateId]/page.tsx` | 🟢 Verified in Production |
+| **PM Fellow** | `users.is_fellow` | By an admin |
+| **Profile complete** (portfolio verification) | computed, with `users.portfolio_verification_override` | Automatic, an admin can override |
+
+## 1. Public portfolio (`/p/[username]`)
+
+- Route: `app/(portfolio)/p/[username]/page.tsx`. Each public capstone also has its own page at `/p/[username]/capstones/[moduleSlug]`.
+- Visibility: `users.is_portfolio_public`. A private or unknown portfolio shows the "unavailable" state.
+- Capstones: only public ones are shown. Each has an anchor (`#project-[id]`, `#featured-project-[id]`), a share button, a reading time and a "Reviewed by Prodily" or "Submitted to Prodily" label.
+- Learners edit the portfolio at `/settings?tab=portfolio`: section order (`users.portfolio_layout`) and one featured capstone (`users.featured_capstone_id`), which must be their own and public.
+- Views are counted in `users.portfolio_view_count` through `increment_portfolio_view_count`.
+
+## 2. PM Fellow
+
+**It means:** Prodily administrators reviewed the learner's public portfolio and work, and named them a "Product Management Fellow at Prodily".
+
+**It does not mean:** employment at Prodily (never add `worksFor: Prodily` to the JSON-LD or the UI), a job or recruiter guarantee, or a cohort enrolment.
+
+**A Fellow must have a public portfolio.** The request path needs public visibility, and the admin console refuses a grant on a private portfolio.
+
+### Request flow (learner)
+
+1. The learner is eligible only when **every** readiness item is complete (`lib/portfolio/portfolio-readiness.ts`, `lib/fellow/fellow.ts`): display name, username, public visibility, bio, at least one public capstone, avatar and at least one professional link. This is stricter than "Ready to Share", which needs only the essential items.
+2. Settings shows **Request PM Fellow** (`FellowRequestCard.tsx`). `POST /api/fellow-requests` checks eligibility again on the server and inserts a `pending` row in `fellow_requests`. A unique index allows one pending request per learner.
+3. An admin approves or rejects it in the admin console. A rejection reason, if given, is shown to the learner, who can request again once eligible.
+
+States: `not_eligible`, `eligible`, `pending`, `approved`, `rejected`. A Fellow stays `approved` even if readiness later drops.
+
+### Admin override
+
+An admin does this in the admin console: grant or remove Fellow for any learner, with or without a request. It writes the same `is_fellow` column.
+
+## 3. Profile complete (portfolio verification)
+
+`calculatePortfolioVerification()` in `lib/portfolio/portfolio-readiness.ts` marks a profile complete when it has:
+
+- an avatar,
+- a bio,
+- at least 2 of 3 links: LinkedIn, GitHub, personal website.
+
+It is computed on every read. There is no request. The UI says **"Profile complete"**, never "Verified", because it says nothing about identity or skill.
+
+An admin can override it in the admin console (`users.portfolio_verification_override`: `verified`, `rejected` or `null`). The override wins. `null` means automatic.
+
+## 4. Social preview card
+
+`app/api/og/portfolio/[username]/route.tsx` renders the card with `next/og`: name, avatar, bio, public capstone count, skill clusters, and "PM Fellow at Prodily" or "Product Portfolio". It shows no XP, levels or lesson counts. It is cached, and portfolio or profile changes revalidate it.
+
+## 5. Certificates
+
+- `/verify/[certificateId]` confirms a certificate's date, recipient and scope.
+- "Add to LinkedIn" links come from `lib/certificates/linkedin-url.ts`.
+- Codes come from `generateCertificateCode()`. There is one certificate layout.

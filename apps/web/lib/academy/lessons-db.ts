@@ -33,34 +33,6 @@ import { PublicError } from '@/lib/errors/public-error'
  */
 export type UserLessonProgressRecord = Database['public']['Tables']['user_lesson_progress']['Row']
 
-export async function getUserLessonProgress(
-  userId: string,
-  lessonId: string
-): Promise<UserLessonProgressRecord | null> {
-  const supabase = createServiceRoleClient()
-  const { data, error } = await supabase
-    .from('user_lesson_progress')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('lesson_id', lessonId)
-    .single()
-
-  if (error || !data) return null
-  return data
-}
-
-export async function getUserCompletedLessonIds(userId: string): Promise<string[]> {
-  const supabase = createServiceRoleClient()
-  const { data, error } = await supabase
-    .from('user_lesson_progress')
-    .select('lesson_id')
-    .eq('user_id', userId)
-    .eq('status', 'completed')
-
-  if (error || !data) return []
-  return data.map((r) => r.lesson_id)
-}
-
 export async function upsertUserLessonProgress(
   record: Partial<UserLessonProgressRecord> & { user_id: string; lesson_id: string }
 ): Promise<UserLessonProgressRecord | null> {

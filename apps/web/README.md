@@ -1,16 +1,15 @@
 # Prodily Web Application (`apps/web`)
 
-This directory contains the Next.js 16 web application for **Prodily**, the interactive learning platform for product managers.
+The Next.js 16 app for **Prodily**: marketing site (`prodily.app`) and learner app (`dashboard.prodily.app`). The admin console lives in a separate repository (https://admin.prodily.app).
 
 ---
 
-## 1. Overview & Architecture
+## 1. Overview
 
-Built with a static-first curriculum architecture and a lightweight Supabase PostgreSQL state engine:
-- **Next.js 16.4.3 App Router**: Server Components for zero-bundle-size data fetching and Route Handlers for backend APIs.
-- **Turbopack Build Engine**: Fast compile times and optimized static page generation.
-- **Design Tokens**: Glassmorphic design system configured in `theme/tokens.ts` and `lib/brand.ts`.
-- **Database Model**: PostgreSQL persistence for user state, XP events, streaks, badges, certificates, notification queues, and system error telemetry.
+- Next.js 16.4.6 App Router, React 19.3.1, Server Components and Route Handlers.
+- Lessons are compiled at build time to static JSON.
+- Supabase PostgreSQL holds user state.
+- Design tokens in `theme/tokens.ts` and `lib/brand.ts`. Light theme only.
 
 ---
 
@@ -18,88 +17,65 @@ Built with a static-first curriculum architecture and a lightweight Supabase Pos
 
 ```
 apps/web/
-├── app/                        # Next.js App Router
-│   ├── (app)/                  # Authenticated learner surface:
-│   │   ├── academy/            #   90-lesson curriculum browser & lesson viewer
-│   │   ├── badges/             #   Learner badge showcase
-│   │   ├── capstones/          #   Capstone project submission & showcase
-│   │   ├── dashboard/          #   "What do I do next" home (action-oriented)
-│   │   ├── leaderboard/        #   Global/Cohort/Friends leaderboard rankings
-│   │   ├── notifications/      #   Redirect stub → /dashboard (no real page here —
-│   │   │                       #     the notification UI is the header bell/drawer)
-│   │   ├── progress/           #   "How am I doing": index redirects to /progress/radar;
-│   │   │                       #     subpages radar, badges, capstones, certificates,
-│   │   │                       #     metrics, milestones
-│   │   ├── review/             #   SM-2 flashcard review queue
-│   │   └── settings/           #   Profile, portfolio, security, notification prefs
-│   ├── (auth)/                 # Public auth pages (login, signup, reset-password,
-│   │                           #   verified, email-verified)
-│   ├── (marketing)/            # Public landing page
-│   ├── (portfolio)/
-│   │   └── p/[username]/       # Public learner portfolio
-│   ├── admin/(console)/        # Admin Console operations center (19 workspaces)
-│   ├── api/                    # Serverless API routes (cron, admin, auth, settings, etc.)
-│   ├── maintenance/            # Maintenance-mode holding page
-│   ├── onboarding/             # Post-signup onboarding flow
-│   └── verify/[id]/            # Public certificate authenticity verification
-├── blocks/                     # Custom lesson block components
-├── components/                 # React UI primitives, Admin, Layout, Auth, and Feedback
-├── contexts/                   # React Contexts (breadcrumbs, lesson)
-├── e2e/                        # Playwright E2E browser tests (6 specs in auth/, flows/, root)
-├── emails/                     # React Email templates & rendering components
-├── hooks/                      # Custom client hooks
-├── lib/                        # Core backend services, DB client, aggregations
-│   └── __tests__/              # Vitest unit and integration test suites (273 files, 2026-11-12)
-├── theme/                      # Design system tokens (`theme/tokens.ts`)
-├── types/                      # TypeScript definitions & auto-generated `database.ts`
-├── proxy.ts                    # Next.js 16 request interceptor & auth proxy
-├── vitest.config.mts           # Vitest configuration
-├── playwright.config.ts        # Playwright E2E configuration
-└── vercel.json                 # Vercel deployment configuration (`{ "framework": "nextjs" }`)
+├── app/
+│   ├── (app)/              # academy, badges, capstones, dashboard, leaderboard,
+│   │                       #   notifications (redirect), progress, review, settings
+│   ├── (auth)/             # login, signup, reset-password, verified, email-verified
+│   ├── (marketing)/        # landing, about, blog, contact, curriculum, faq, frameworks,
+│   │                       #   glossary, lessons, privacy, reviews, terms, waitlist
+│   ├── (portfolio)/p/      # public learner portfolio
+│   ├── api/                # route handlers
+│   ├── maintenance/        # maintenance page
+│   ├── onboarding/         # post-signup flow
+│   └── verify/             # certificate verification
+├── blocks/                 # lesson block components
+├── components/             # React components
+├── config/                 # capstone briefs, badges, frameworks, content config
+├── contexts/               # React contexts
+├── e2e/                    # Playwright tests (a11y/, auth/, flows/)
+├── emails/                 # React email templates
+├── hooks/                  # client hooks
+├── lib/                    # services and business logic (tests in __tests__/)
+├── theme/tokens.ts         # design tokens
+├── types/                  # types, including database.ts
+└── proxy.ts                # host routing and auth
 ```
 
 ---
 
-## 3. Key Commands
+## 3. Commands
 
-Run these scripts from within `apps/web/`:
+Run from `apps/web/`:
 
 ```bash
-# Development
-npm run dev                 # Start Turbopack dev server at http://localhost:3000
+npm run dev                 # dev server at http://localhost:3000
+npm run content:compile     # compile lessons and diagrams
+npm run content:validate    # validate lessons only
 
-# Content Compilation
-npm run content:compile     # Compile Markdown lessons & Mermaid diagrams to static JSON
-npm run content:validate    # Validate lesson integrity, IDs, and quiz structure
+npx vitest run lib/__tests__/<file>.test.ts   # one test file
+npm run test:rls            # a focused script (see package.json for the others)
+npx vitest                  # watch mode
+npm run typecheck
+npm run lint
+npm run test:e2e            # Playwright
 
-# Testing & Quality (focused runs locally)
-npx vitest run lib/__tests__/<file>.test.ts   # Run one Vitest file
-npm run test:rls            # Focused domain script (see the other test:* scripts in package.json)
-npx vitest                  # Interactive watch mode (there is no test:watch script)
-npm run typecheck           # TypeScript check (tsc --noEmit)
-npm run lint                # Run ESLint checks
-npm run test:e2e            # Run Playwright E2E browser tests
-
-# Full suite and production build: CI runs these; they tend to time out locally
-npm test                    # Run all Vitest unit and integration test suites
-npm run build               # Compile content and build Next.js production bundle
-npm run start               # Start production server locally
+npm test                    # full suite (CI runs it, it tends to time out locally)
+npm run build               # content build and Next.js build (same note)
+npm run start               # start the built app
 ```
 
 ---
 
 ## 4. Environment Variables
 
-Create `.env.local` in `apps/web/` using `.env.example` as a template. See [`../../docs/DEPLOYMENT.md`](../../docs/DEPLOYMENT.md) for full variable descriptions.
+Create `.env.local` from `.env.example`. Descriptions are in [`../../docs/DEPLOYMENT.md`](../../docs/DEPLOYMENT.md).
 
 ---
 
-## 5. Documentation References
+## 5. Documentation
 
-For full architectural and engineering documentation, refer to the [`docs/`](../../docs/) directory:
-- [`docs/INDEX.md`](../../docs/INDEX.md) — Documentation index and reading map
-- [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) — System architecture & technical debt
-- [`docs/DATABASE.md`](../../docs/DATABASE.md): Database schema & migrations
-- [`docs/TESTING.md`](../../docs/TESTING.md) — Testing strategy & suite inventory
-- [`docs/ADMIN_PANEL.md`](../../docs/ADMIN_PANEL.md) — Admin Console reference
-- [`docs/AUTHENTICATION.md`](../../docs/AUTHENTICATION.md) — Auth flow & session bridge
+- [`docs/INDEX.md`](../../docs/INDEX.md): reading map
+- [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md): architecture
+- [`docs/DATABASE.md`](../../docs/DATABASE.md): schema and migrations
+- [`docs/TESTING.md`](../../docs/TESTING.md): tests and CI
+- [`docs/AUTHENTICATION.md`](../../docs/AUTHENTICATION.md): auth and sessions

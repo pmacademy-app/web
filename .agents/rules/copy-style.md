@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: "apps/web/**/*.tsx, apps/web/**/*.ts, content/**/*.md, docs/**/*.md, tasks/**/*.md"
+globs: "apps/web/**/*.tsx, apps/web/**/*.ts, content/**/*.md, docs/**/*.md"
 ---
 
 # Copy and writing style

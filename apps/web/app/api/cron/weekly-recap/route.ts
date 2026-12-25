@@ -13,6 +13,7 @@ import { selectProofNextStep } from '@/lib/growth/proof-state'
 import { resolveReferralRewardXp } from '@/lib/referral/referral-service'
 import { withCronHeartbeat } from '@/lib/monitoring/cron-heartbeat'
 import { getUserLocalTime } from '@/lib/notifications/timezone'
+import { isFrequencyCapped, loadFrequencyHistory } from '@/lib/notifications/frequency-cap'
 import {
   findQueuedIdempotencyKeys,
   isInWeeklySendWindow,
@@ -80,6 +81,7 @@ export const POST = withRoute(
     let recapsSkippedTimezone = 0
     let recapsSkippedNoActivity = 0
     let recapsSkippedAlreadyQueued = 0
+    let recapsSkippedFrequencyCapped = 0
     let skippedPages = 0
 
     const startTime = Date.now()
@@ -297,10 +299,35 @@ export const POST = withRoute(
           supabase,
           due.flatMap((d) => [d.idempotencyKey, d.legacyKey])
         )
-        const toSend = due.filter((d) => {
+        const notQueued = due.filter((d) => {
           const queued = alreadyQueued.has(d.idempotencyKey) || alreadyQueued.has(d.legacyKey)
           if (queued) recapsSkippedAlreadyQueued++
           return !queued
+        })
+
+        // One history read for the page. Unreadable: nothing is sent to this page. Capped
+        // learners are dropped silently, or every hourly run would write a skipped-event row.
+        let histories: Awaited<ReturnType<typeof loadFrequencyHistory>> = new Map()
+        if (notQueued.length > 0) {
+          try {
+            histories = await loadFrequencyHistory(supabase, notQueued.map((d) => d.user.id))
+          } catch (historyErr) {
+            skippedPages++
+            notQueued.length = 0
+            const { logSystemError } = await import('@/lib/monitoring/logger')
+            void logSystemError({
+              severity: 'error',
+              category: 'cron',
+              operation: 'cron_weekly_recap_history',
+              message: `Email history read failed in /api/cron/weekly-recap; page skipped: ${historyErr instanceof Error ? historyErr.message : String(historyErr)}`,
+            })
+          }
+        }
+        const toSend = notQueued.filter((d) => {
+          const history = histories.get(d.user.id)
+          const capped = history !== undefined && isFrequencyCapped(history)
+          if (capped) recapsSkippedFrequencyCapped++
+          return !capped
         })
 
         // Growth R5 B9: one proof next-step line per recap. A failed read only drops the line.
@@ -336,6 +363,7 @@ export const POST = withRoute(
             category: 'learning',
             priorityLevel: 'medium',
             preloadedPreferences: userPref,
+            preloadedHistory: histories.get(user.id),
           })
           if (result.success) recapsQueued++
         }
@@ -371,6 +399,7 @@ export const POST = withRoute(
       recapsSkippedTimezone,
       recapsSkippedNoActivity,
       recapsSkippedAlreadyQueued,
+      recapsSkippedFrequencyCapped,
       skippedPages,
       // false means the time budget ran out; the next run continues from the saved cursor.
       reachedEnd,

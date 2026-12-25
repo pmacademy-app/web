@@ -31,7 +31,7 @@ Before implementation, the existing entrance was traced end to end:
   page after onboarding, before the learner reached any lesson. It was already skippable, and
   `trackQuickStartSkipped` already existed.
 - **Auth**: email/password with mandatory verification, Turnstile and rate limiting; two 2026-09
-  signup-abuse incident investigations are recorded under `docs/audits/`.
+  signup-abuse incident investigations were recorded at the time.
 
 ### Phase 0 evidence status
 
@@ -86,14 +86,12 @@ funnel data exists.
 
 ### 4.4 — Google OAuth: reviewed and deferred
 
-Google OAuth is **not implemented in Phase 4A.** It is now the deferred **Phase 9** (see
-`docs/PHASE_HISTORY.md`, deleted in `f4343d3`), explicitly **conditional**, and none of its three
+Google OAuth is **not implemented in Phase 4A.** It is now the deferred **Phase 9**, explicitly **conditional**, and none of its three
 entry-gate conditions are met:
 
 1. Phase 2's server-side funnel is not yet providing a measured signup→verified drop rate (>25% is the
    trigger).
-2. The required security review of the two 2026-09 signup-abuse incident investigations
-   (`docs/audits/`) has not been conducted for an OAuth change.
+2. The required security review of the two 2026-09 signup-abuse incident investigations has not been conducted for an OAuth change.
 3. The prerequisite phases have not all shipped.
 
 Email verification, Turnstile and rate limiting are **unchanged** — the plan and the incident record

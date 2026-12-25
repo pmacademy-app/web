@@ -23,6 +23,7 @@ vi.mock('@/lib/growth/proof-state-db', () => ({ loadProofStates: mocks.loadProof
 
 import { applicableNudges, nudgeRoundDue, NUDGE_REMINDER_AFTER_MS } from '@/lib/growth/proof-nudges'
 import { runProofNudgesForPage } from '@/lib/growth/proof-nudges-run'
+import { createDefaultNotificationPreferences } from '@/lib/notifications/preferences/defaults'
 
 const USER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const NOW = new Date('2026-10-20T09:00:00Z')
@@ -243,16 +244,36 @@ describe('runProofNudgesForPage', () => {
 
   it('does not count a nudge no channel delivered, but still records the learner as treated', async () => {
     mocks.createInApp.mockResolvedValue({ success: false, reason: 'user_disabled_portfolio_in_app' })
-    mocks.enqueue.mockResolvedValue({ success: false, reason: "User disabled 'portfolio' notifications for channel 'email'" })
+    // Opted out of portfolio email: the queue is never asked.
+    const preferences = createDefaultNotificationPreferences(USER)
+    preferences.portfolio.email = false
 
-    const result = await run()
+    const result = await runProofNudgesForPage(client(), [{ ...candidate, preferences }], { now: NOW })
 
     expect(result.sent['nudge.portfolio_ready']).toBe(0)
     // The readout's treated arm is everyone assigned to the nudge (a row with no skipped_reason),
     // and the row is what stops the learner being re-evaluated every day.
     expect(events).toEqual([expect.objectContaining({ event_type: 'nudge.portfolio_ready', skipped_reason: null, channels_notified: [] })])
     await run({ now: new Date(NOW.getTime() + DAY) })
-    expect(mocks.enqueue).toHaveBeenCalledTimes(1)
+    expect(mocks.enqueue).not.toHaveBeenCalled()
+  })
+
+  it.each(['frequency_capped', 'check_failed', 'insert_failed'])(
+    'a nudge the queue refuses (%s) leaves no in-app note and no record',
+    async (refusal) => {
+      mocks.enqueue.mockResolvedValue({ success: false, refusal })
+
+      const result = await run()
+
+      expect(result.sent['nudge.portfolio_ready']).toBe(0)
+      expect(events).toEqual([])
+      expect(mocks.createInApp).not.toHaveBeenCalled()
+    },
+  )
+
+  it('a dry run counts a switched-off nudge', async () => {
+    mocks.automationEnabled.mockResolvedValue(false)
+    expect((await run({ dryRun: true })).sent['nudge.portfolio_ready']).toBe(1)
   })
 
   it('counts an email an earlier run already queued as delivered', async () => {

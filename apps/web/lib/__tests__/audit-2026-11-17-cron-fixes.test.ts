@@ -34,7 +34,8 @@ vi.mock('@/lib/notifications/automations/service', () => ({
     isGlobalPauseActive: vi.fn(async () => false),
     getDigestSchedules: vi.fn(async () => ({
       dailyReminder: { enabled: true, hourUtc: 9 },
-      weeklyRecap: { enabled: true, dayOfWeek: 0, hourUtc: 18 },
+      // A recap day away from today, so the daily reminder's recap-day rule never depends on the date.
+      weeklyRecap: { enabled: true, dayOfWeek: (new Date().getUTCDay() + 3) % 7, hourUtc: 18 },
     })),
     recordDigestRun: vi.fn(async () => undefined),
   },

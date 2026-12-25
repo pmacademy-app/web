@@ -18,7 +18,7 @@ import { BROADCAST_EMAIL_CATEGORY } from '@/lib/notifications/constants'
 import { getBatchUserNotificationPreferences } from '@/lib/notifications/preferences/defaults'
 import type { UserNotificationPreferences } from '@/lib/notifications/preferences/types'
 import type { Json } from '@/types/database'
-import { isCancelled } from './broadcast-state'
+import { campaignContent, CAMPAIGN_TEMPLATE, isCancelled, nextInSeries } from './broadcast-state'
 import { isRecentEnough, reportTooOldOnce } from './stale-broadcasts'
 import { applyUserFilters, chunkIds, countMatchingUsers, sampleMatchingUsers } from './user-filter-query'
 import type { AudienceFilters } from './types'
@@ -160,6 +160,9 @@ const nothingDone = (broadcast: BroadcastRecord): BatchExecuteResult => ({
 
 /** The queue drops a template it has no switch for, so a custom one is refused before anyone is added. */
 function assertSendableTemplate(broadcast: BroadcastRecord): void {
+  if (broadcast.template_key === CAMPAIGN_TEMPLATE && !campaignContent(broadcast.recipient_filters)) {
+    throw new BroadcastRefusedError(broadcast.id, `Broadcast ${broadcast.id} was not sent: its text is missing. Nobody was emailed.`)
+  }
   if (AUTOMATION_METADATA.some((meta) => meta.key === broadcast.template_key)) return
   throw new BroadcastRefusedError(
     broadcast.id,
@@ -233,6 +236,8 @@ async function queueForPerson(
   person: Recipient,
   preferences: UserNotificationPreferences | undefined
 ): Promise<Outcome> {
+  // The queue checks learning email only. The panel leaves these people out of a first send too.
+  if (preferences?.productUpdates.email === false) return recordLeftOut(broadcast, person, 'opted_out')
   const { enqueueNotificationItem } = await import('@/lib/notifications/queue/processor')
   const result = await enqueueNotificationItem({
     userId: person.id,
@@ -241,6 +246,7 @@ async function queueForPerson(
     channel: 'email',
     templateKey: broadcast.template_key,
     templateVariables: {
+      ...(broadcast.template_key === CAMPAIGN_TEMPLATE ? campaignContent(broadcast.recipient_filters) : {}),
       userName: person.name || person.email.split('@')[0] || 'Learner',
       appUrl: appOrigin(),
       ...(broadcast.subject_override ? { subjectOverride: broadcast.subject_override } : {}),
@@ -259,6 +265,30 @@ async function queueForPerson(
     return recordLeftOut(broadcast, person, result.refusal)
   }
   return 'not_queued'
+}
+
+/** Adds the next broadcast of a series. Only the run that finished this one calls it, so it happens once. */
+async function scheduleNext(broadcast: BroadcastRecord): Promise<void> {
+  const next = nextInSeries(broadcast)
+  if (!next) return
+  const { error } = await createServiceRoleClient().from('email_broadcasts').insert({
+    name: broadcast.name,
+    description: broadcast.description,
+    template_key: broadcast.template_key,
+    batch_size: broadcast.batch_size,
+    created_by: broadcast.created_by,
+    status: 'scheduled',
+    scheduled_at: next.scheduled_at,
+    recipient_filters: next.recipient_filters as unknown as Json,
+  })
+  if (!error) return
+  await logSystemError({
+    severity: 'error',
+    category: 'cron',
+    operation: 'broadcast_repeat_failed',
+    message: `Broadcast ${broadcast.id} was sent, but the next one of its series could not be added: ${error.message}. Schedule it again in the admin console.`,
+    details: { broadcastId: broadcast.id },
+  })
 }
 
 interface BatchTally {
@@ -579,6 +609,8 @@ export class BroadcastService {
     if (!isSaved) {
       status = (await this.getBroadcast(broadcastId))?.status ?? 'cancelled'
       if (status === 'cancelled') await stopWaitingEmails(broadcastId)
+    } else if (isDone) {
+      await scheduleNext(broadcast)
     } else if (tally.emailOff) {
       await logPaused(broadcast, 'email was paused or switched off while it was being sent')
     }

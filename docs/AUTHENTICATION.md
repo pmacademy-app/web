@@ -1,8 +1,8 @@
 # Authentication Infrastructure & User State Sync: Prodily
 
 **Repository:** `prodily-monorepo` (app code at `apps/web/`)
-**Framework:** Next.js 16.4.3 (Turbopack) / Supabase Auth / PostgreSQL  
-**Last Updated:** September 6, 2026  
+**Framework:** Next.js 16.4.6 (Turbopack) / Supabase Auth / PostgreSQL  
+**Last Updated:** December 25, 2026  
 
 ---
 
@@ -14,11 +14,6 @@ Authentication is powered by Supabase Auth with PKCE flow, custom email renderin
 
 httpOnly cookies are the **only** session store for the web. There is no client session
 bridge and no `localStorage` session.
-
-Before B13-A the refresh token lived in `localStorage` *and* in an httpOnly cookie
-(`F-02`), which made the cookie protection decorative — the same credential sat in a
-store any script on the origin could read — and let the two copies drift apart. The auth
-routes also returned the full session in their JSON bodies (`F-SEC-8`).
 
 | Concern | Web | Native |
 |---|---|---|
@@ -50,20 +45,16 @@ routes also returned the full session in their JSON bodies (`F-SEC-8`).
   cookie names and their `httpOnly`/`secure`/`sameSite`/`path` options.
 - **Server Session Validation:** server code reads cookies to authenticate requests.
 - **Service-Role Operations:** `createServiceRoleClient()` is strictly server-side,
-  bypassing RLS for admin user discovery and system-level operations.
+  bypassing RLS. Which work uses it is listed in [`SECURITY.md`](SECURITY.md) §2.
 - **Request Interception (`apps/web/proxy.ts`):** Edge-level proxy inspects cookies,
   validates JWT tokens, refreshes expired sessions, and enforces platform controls.
-
-> **Deploying B13-A logs every existing user out once.** Sessions established under the
-> old model live in `localStorage`, which the new client does not read. Ship it at a low
-> traffic hour and say so in the release note.
 
 ---
 
 ## 2. User Signup & Verification Lifecycle
 
 ### A. Signup Submission & Existing Account Interception
-- **Registration Form:** `app/(auth)/signup/page.tsx` submits credentials to Supabase Auth `signUp()`.
+- **Registration Form:** `app/(auth)/signup/page.tsx` posts to `/api/auth/signup`.
 - **Existing Account Detection:** If an account already exists for an email, the UI shows:
   > *"An account already exists with this email address. Please log in instead."*
   > **[Go to Login →]** button leading to `/login`.
@@ -77,15 +68,15 @@ routes also returned the full session in their JSON bodies (`F-SEC-8`).
 - **Wrong-Email Recovery:** Provides a *"Entered the wrong email? Sign up again with a different address →"* link to reset form state and correct typos.
 
 ### C. Referral Attribution during Signup
-- When a user arrives via a referral link (`?ref=CODE`), `proxy.ts` (`withReferralCookie()`) stores a 30-day HTTP-only `prodily_referrer` cookie.
+- When a user arrives via a referral link (`?ref=CODE`), `proxy.ts` (`withReferralCookie()`) stores a 30-day HTTP-only `prodily_referrer` cookie, only after the visitor accepts optional cookies.
 - The signup form reads `?ref=` from the current URL and submits it directly in the signup request body; the server (`app/api/auth/signup/route.ts`) uses that value if present, **falling back to the `prodily_referrer` cookie** only when the body doesn't include one (`refCode = parsed.data.refCode || request.cookies.get('prodily_referrer')?.value || null`).
-- `createReferralAttribution()` links the new account to the referrer in `public.referrals` (preventing self-referrals and capping at 10 signups/24h). See [`docs/admin/referrals.md`](admin/referrals.md).
+- `createReferralAttribution()` links the new account to the referrer in `public.referrals` (no self-referral, at most 10 per 24 hours). See [`USER_SYSTEM.md`](USER_SYSTEM.md) §4.
 
 ### D. Google Sign-In ("Continue with Google")
 
 Off unless `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true` at build time. Security controls are in [`SECURITY.md`](SECURITY.md) §3b, setup in [`DEPLOYMENT.md`](DEPLOYMENT.md) §5.
 
-1. **Button.** `/signup` shows the Terms/Privacy and age boxes (`components/auth/LegalConsentFields.tsx`) above both methods. `components/auth/GoogleButton.tsx` stays disabled until both are ticked, then links to `/api/auth/google?terms=1&age=1` (plus `ref` and `next` when present). `/login` shows the same button without the boxes and says "New here? You'll confirm our Terms and age on the next step." `/admin/login` has no Google option.
+1. **Button.** `/signup` shows the Terms/Privacy and age boxes (`components/auth/LegalConsentFields.tsx`) above both methods. `components/auth/GoogleButton.tsx` stays disabled until both are ticked, then links to `/api/auth/google?terms=1&age=1` (plus `ref` and `next` when present). `/login` shows the same button without the boxes and says "New here? You'll confirm our Terms and age on the next step."
 2. **Start** (`app/api/auth/google/route.ts`). Rate limit, then a PKCE `signInWithOAuth({ provider: 'google' })` with `redirectTo` set to `/api/auth/callback`. The verifier goes into `prodily_oauth_pkce` and the signed intent (terms, age, ref, next, iat) into `prodily_oauth_intent`, then the browser is redirected to Google.
 3. **Callback** (`app/api/auth/callback/route.ts`, `?code` branch). Verifies both cookies before exchanging the code, exchanges it with the stored verifier, and checks whether a `public.users` row already exists **before** `ensureUserProfile`.
    - New user: enforce `allowSignups` and `signup_global`, then create the profile with `auth_provider = 'google'` and, if the intent carried both ticks, the server-built consent record. Referral attribution uses the signed `ref`, falling back to the `prodily_referrer` cookie.
@@ -103,13 +94,13 @@ Onboarding completion is recorded in `app_metadata.onboarding_complete` (written
 
 ## 3. Platform Settings & Access Controls
 
-Authentication and route access strictly respect global settings configured in `/admin/settings`:
+An admin changes these in the admin console. Auth and route access follow them. Admins are exempt from the last two.
 
-| Platform Control | When Enabled | When Disabled | Non-Admin Learner Impact | Admin Impact |
-|---|---|---|---|---|
-| **`allowSignups`** | Signups allowed | Signups blocked | Signup API returns `403 Forbidden: "SIGNUPS_DISABLED"` | Unaffected |
-| **`requireEmailVerification`** | Verification required | Verification optional | Unverified learners redirected to `/login?error=email_not_confirmed` and APIs return `403 AUTH_EMAIL_NOT_CONFIRMED` | Exempt |
-| **`maintenanceMode`** | Maintenance active | Normal operation | Learners redirected to `/maintenance` and APIs return `503 MAINTENANCE_MODE` | **Exempt** (Admins have full access) |
+| Setting | Effect |
+|---|---|
+| `allowSignups` off | Signup API returns `403` `SIGNUPS_DISABLED` |
+| `requireEmailVerification` on (off today, owner decision) | Unverified learners go to `/login?error=email_not_confirmed`; APIs return `403 AUTH_EMAIL_NOT_CONFIRMED` |
+| `maintenanceMode` on | Learners go to `/maintenance`; APIs return `503 MAINTENANCE_MODE` |
 
 ---
 
@@ -117,9 +108,10 @@ Authentication and route access strictly respect global settings configured in `
 
 Verification resend requests (`/api/auth/resend-verification`) enforce a database-backed 60-second rate limit:
 - **Table:** `public.rate_limits`
+- **Also limited:** 10 per hour per IP and 60 per hour platform-wide (all fail closed), plus a Turnstile check.
 - **Key Pattern:** `verify_resend:${email}`
 - **Behavior:** Rejects duplicate requests within 60 seconds with `429 Too Many Requests`.
-- **Fallback:** In transient database outages, `evaluatePersistentRateLimit()` falls back to a memory-backed LRU map.
+- **Fallback:** other limits can fall back to memory in a database outage; these fail closed.
 
 ---
 
@@ -127,8 +119,7 @@ Verification resend requests (`/api/auth/resend-verification`) enforce a databas
 
 1. On signup, a record is created in Supabase `auth.users`.
 2. The user profile row in `public.users` is created lazily via `ensureUserProfile()` when the learner verifies their email or logs in.
-3. **Unverified Accounts:** Visible in the Admin Console via service-role left-join of `auth.users` with `public.users`.
-4. **Admin Resend:** Admins can resend verification emails to unconfirmed learners directly from the User Detail Drawer in `/admin/users`.
+3. Unverified accounts are listed, and verification emails re-sent, by an admin in the admin console.
 
 ---
 
@@ -136,7 +127,7 @@ Verification resend requests (`/api/auth/resend-verification`) enforce a databas
 
 - **Password Reset Request:** `app/(auth)/reset-password/page.tsx` initiates reset via Supabase Auth `resetPasswordForEmail()`.
 - **Email Delivery:** Rendered via Send Email Hook action `recovery` pointing to `/reset-password?type=recovery`.
-- **Password Update:** `app/(auth)/reset-password/actions.ts` (`updatePasswordAction`) sets the new password. It only works for a recovery session: the callback's `type=recovery` branch sets a signed, 10-minute, httpOnly, SameSite=Strict `prodily_recovery` marker bound to the user id (`lib/auth/recovery-marker.ts`), and the action requires it, enforces the minimum length and persistent per-IP and per-user limits, then revokes every session of the account. The old `/api/auth/update-password` route was removed (unused).
+- **Password Update:** `app/(auth)/reset-password/actions.ts` (`updatePasswordAction`) sets the new password. It only works for a recovery session: the callback's `type=recovery` branch sets a signed, 10-minute, httpOnly, SameSite=Strict `prodily_recovery` marker bound to the user id (`lib/auth/recovery-marker.ts`), and the action requires it, enforces the minimum length and persistent per-IP and per-user limits, then revokes every session of the account.
 
 ---
 
@@ -144,8 +135,8 @@ Verification resend requests (`/api/auth/resend-verification`) enforce a databas
 
 Settings → Security → Change Email reuses Supabase Auth's native email-change confirmation rather than a custom OTP system.
 
-1. **Initiation** (`POST /api/settings/security/change-email`): requires current-password re-authentication (session hydrated via `setSession`), a server-side duplicate-email check, and is rate-limited. On success it calls `auth.updateUser({ email }, { emailRedirectTo: '<site>/email-verified' })`.
-2. **Confirmation email**: Supabase's Send Email Hook fires with `email_action_type` of `email_change`, `email_change_current`, or `email_change_new` (one per address being notified). `send-email-hook/route.ts` maps **all three** to the dedicated template key **`auth.email_change_verify`** (kept isolated from `auth.verify_email` so an admin-edited custom template for one can never affect the other).
+1. **Initiation** (`POST /api/settings/security/change-email`): requires current-password re-authentication, a server-side duplicate-email check, and is rate-limited. On success it calls `auth.updateUser({ email }, { emailRedirectTo: '<site>/email-verified' })`.
+2. **Confirmation email**: Supabase's Send Email Hook fires with `email_action_type` of `email_change`, `email_change_current`, or `email_change_new` (one per address being notified). `send-email-hook/route.ts` maps **all three** to the dedicated template key **`auth.email_change_verify`** (kept separate from `auth.verify_email` so an edited template for one never affects the other).
 3. **Confirmation click** (`GET /api/auth/callback`): `normalizeOtpType()` collapses the two granular sub-types to the canonical `email_change` before calling `verifyOtp({ token_hash, type })`, since `verifyOtp()` only recognizes the literal `email_change` value.
 4. **On success**: `public.users.email` is synced from `auth.users.email` (there is no database trigger for this — the callback route is the one place every confirmation flows through), a `user.verified` notification is dispatched, and the response **always** redirects to the dedicated `/email-verified` success page — regardless of whether `verifyOtp()` minted a fresh session — never to `/settings` or any other destination.
 5. **On failure** (expired, invalid, or already-used link): redirects to `/email-verified?status=error`, which renders a "Link Expired or Invalid" card with a link back to Settings → Security to request the change again.
@@ -166,10 +157,8 @@ Settings → Security → Change Email reuses Supabase Auth's native email-chang
 
 ## 7a. Logout
 
-`apps/web/lib/auth/logout.ts` is the only client-side logout implementation. Both
-consumers call it and differ only in destination: `components/layout/Topbar.tsx`
-sends the learner to `/login`, and `lib/admin/session.ts` (`signOutAdmin()`, shared
-by `AdminHeader` and `AdminSidebar`) sends the admin to `/admin/login`.
+`apps/web/lib/auth/logout.ts` is the only client-side logout implementation
+(`components/layout/Topbar.tsx` and `Sidebar.tsx` call it and go to `/login`).
 
 Since B13-A, logging out is **one** server call: `POST /api/auth/session` with
 `{ action: 'sign_out' }`. The route revokes the refresh token at the provider using the
@@ -212,48 +201,18 @@ Covered by `apps/web/lib/__tests__/b10a-error-boundaries-and-logout.test.ts` and
 
 ## 7b. Send Email Hook authentication
 
-`app/api/auth/send-email-hook/route.ts` accepts `SEND_EMAIL_HOOK_SECRET` from four
-places, in this order: the `Authorization: Bearer` header, one of three custom
-headers (`x-supabase-auth-secret`, `x-hook-secret`, `x-secret`), a `secret` query
-parameter, and a standardwebhooks/Svix HMAC signature over the raw request body.
-The secret is accepted in three spellings — raw, and with the `v1,` and `whsec_`
-prefixes stripped — because which form is stored depends on how it was copied out
-of the dashboard.
-
-Since B7-D every one of those comparisons is constant-time
-([`SECURITY.md` §4a](SECURITY.md)). The HMAC branch was already correct and is
-unchanged.
-
-**The query-parameter branch was removed in B7-D** (F-SEC-12), after a human
-verified on 2026-09-14 that the production hook is configured with a standard
-`v1,whsec_...` signing secret and therefore authenticates by HMAC, not by a URL
-secret. The route no longer reads query parameters at all.
+The Supabase Send Email hook is enabled and points to
+`https://prodily.app/api/auth/send-email-hook`. The route accepts only a standardwebhooks
+HMAC signature made with `SEND_EMAIL_HOOK_SECRET` (the secret may be stored with or without
+the `v1,` and `whsec_` prefixes). It reads no bearer token, custom header or query parameter
+([`SECURITY.md` §4a](SECURITY.md)).
 
 That HMAC is computed over the **raw body**, which is why this route is one of the
 two auth routes deliberately **not** wrapped in `withRoute`: `resolveActor` would
 have to read the body to authenticate, consuming the stream the route still needs.
 `app/api/auth/callback` is the other exception — it is a redirect-only browser
 endpoint with no JSON envelope, so the canonical error contract does not apply.
-The other eight auth routes are on the wrapper.
-
----
-
-## 8. Status Summary
-
-| Authentication Flow | Location | Status |
-|---|---|---|
-| **User Signup & Form Validation** | `app/(auth)/signup/page.tsx` | 🟢 Verified in Production |
-| **Verification Pending UX** | `app/(auth)/signup/page.tsx` | 🟢 Verified in Production |
-| **Duplicate Account Guard** | `app/(auth)/signup/page.tsx` | 🟢 Verified in Production |
-| **Wrong-Email Recovery & Resend** | `components/auth/ResendVerificationCard.tsx` | 🟢 Verified in Production |
-| **Login & Session Bridge** | `app/(auth)/login/page.tsx`, `proxy.ts` | 🟢 Verified in Production |
-| **Password Recovery & Update** | `app/(auth)/reset-password/page.tsx` | 🟢 Verified in Production |
-| **Platform Behavior Controls** | `apps/web/proxy.ts`, `lib/admin/settings-service.ts` | 🟢 Verified in Production |
-| **Referral Attribution** | `lib/referral/referral-service.ts` | 🟢 Verified in Production |
-| **Persistent 60s Rate Limiter** | `lib/rate-limit.ts`, `public.rate_limits` | 🟢 Verified in Production |
-| **Supabase Auth Hook Handler** | `app/api/auth/send-email-hook/route.ts` | 🟢 Verified in Production |
-| **Email Change & `/email-verified` Flow** | `app/api/settings/security/change-email/route.ts`, `app/api/auth/callback/route.ts`, `app/(auth)/email-verified/page.tsx` | 🟢 Verified in Production |
-| **Google Sign-In & Consent Gate** | `app/api/auth/google/route.ts`, `app/api/auth/callback/route.ts`, `app/(auth)/signup/complete-consent/page.tsx`, `proxy.ts` | 🟡 Built, flag OFF (not yet enabled in any environment) |
+The other auth routes are on the wrapper.
 
 ---
 
@@ -280,7 +239,7 @@ See [ADR-006](decisions/ADR-006-api-error-response-contract.md).
 
 ## Auth Email Delivery Failures
 
-Delivery failures on `/api/auth/send-email-hook` and in `lib/email.ts` are recorded as structured incidents (`domain: auth` / `domain: email`) with the masked recipient, `email_action_type`, provider and status code. Until September 2026 this path emitted only `console.error`, so signup verification and password reset could fail with no admin-visible signal. See [`ERROR_MONITORING.md`](ERROR_MONITORING.md).
+Delivery failures on `/api/auth/send-email-hook` and in `lib/email.ts` are recorded as structured incidents (`domain: auth` / `domain: email`) with the masked recipient, `email_action_type`, provider and status code. See [`ERROR_MONITORING.md`](ERROR_MONITORING.md).
 
 ---
 
