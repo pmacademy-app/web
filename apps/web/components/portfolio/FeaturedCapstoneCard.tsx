@@ -6,20 +6,13 @@ import type { PublicCapstoneItem } from '@/lib/portfolio/portfolio-db'
 import { capstoneSharePath } from '@/lib/portfolio/portfolio'
 import { ArrowRight, Check, CheckCircle2, ChevronDown, ChevronUp, Link2, Quote } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Model, moduleModel } from '@/components/marketing/site/art'
-import { ARROW_NUDGE, BUTTON_PRIMARY, SHADOW_PAPER, skillAccent } from '@/components/marketing/styles'
-import { SKILL_CLUSTER_IDS } from '@/lib/skillRadar'
+import { ARROW_NUDGE, BUTTON_PRIMARY, BUTTON_SMALL, SHEET, TINT_PANEL } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
 
 interface FeaturedCapstoneCardProps {
   capstone: PublicCapstoneItem
   /** The portfolio owner: when given, the card links to the capstone's own page. */
   username?: string
-}
-
-/** The capstone's skill colour, or the brand green when the cluster is not one of the seven. */
-export function capstoneSkillStyle(cluster: string): Record<string, string> | undefined {
-  return (SKILL_CLUSTER_IDS as readonly string[]).includes(cluster) ? skillAccent(cluster) : undefined
 }
 
 export function FeaturedCapstoneCard({ capstone, username }: FeaturedCapstoneCardProps) {
@@ -47,101 +40,41 @@ export function FeaturedCapstoneCard({ capstone, username }: FeaturedCapstoneCar
     <section
       id={`featured-project-${capstone.id}`}
       aria-label="Featured Applied Project"
-      style={capstoneSkillStyle(capstone.competencyCluster)}
-      className="scroll-mt-24 overflow-hidden rounded-[1.375rem] border border-border bg-surface p-2 sm:rounded-3xl sm:p-3"
+      className={cn(TINT_PANEL, 'scroll-mt-24 p-2 md:p-12')}
     >
-      <div className="grid gap-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-3">
-        <div aria-hidden="true" className="bg-tint grid place-items-center rounded-[1.125rem] p-5 sm:rounded-[1.5rem] sm:p-10">
-          <Model name={moduleModel(capstone.moduleNumber)} size={208} className={cn('max-sm:!size-36', SHADOW_PAPER)} />
-        </div>
-
-        <div className="min-w-0 p-4 sm:p-6 lg:p-8">
-          <p className="text-tint flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.9375rem] font-semibold">
-            <span aria-hidden="true" className="h-1.5 w-5 shrink-0 rounded-full bg-[var(--skill,var(--color-primary))]" />
-            Featured Artifact
-            <span className="font-medium text-ink-muted">
-              Module {capstone.moduleNumber.toString().padStart(2, '0')}: {capstone.moduleTitle}
-            </span>
+      <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-14">
+        <div className="order-first min-w-0 p-3 md:p-0">
+          <p className="text-[0.875rem] text-ink-muted">
+            Featured, Module {capstone.moduleNumber} capstone: {capstone.moduleTitle}
           </p>
 
-          <h2 className="mt-4 font-display text-[clamp(1.75rem,3.4vw,2.75rem)] font-extrabold leading-[1.06] tracking-[-0.035em] text-tint text-balance [overflow-wrap:anywhere]">
+          <h2 className="mt-2 font-display text-[clamp(1.875rem,3vw,2.625rem)] font-bold leading-[1.08] tracking-[-0.035em] text-foreground text-balance [overflow-wrap:anywhere]">
             {capstone.title}
           </h2>
 
-          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.9375rem] text-ink-muted">
+          <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.9375rem] text-ink-muted">
             <span className="font-semibold text-foreground">{capstone.deliverableType}</span>
             <span>{formattedDate}</span>
             <span>
               ~{readTimeMinutes} min read ({capstone.wordCount} words)
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 aria-hidden="true" className="size-4 text-primary" />
+              <CheckCircle2 aria-hidden="true" className="size-4 text-brand" />
               {capstone.status === 'reviewed' ? 'Reviewed by Prodily' : 'Submitted to Prodily'}
             </span>
           </p>
 
           {capstone.learningObjectives && capstone.learningObjectives.length > 0 && (
-            <div className="mt-5">
-              <p className="text-[0.8125rem] font-semibold text-ink-muted">Core PM Judgment Skills Evaluated</p>
-              <ul className="mt-2 flex flex-wrap gap-1.5">
-                {capstone.learningObjectives.map((obj, i) => (
-                  <li key={i} className="rounded-[0.625rem] bg-tint px-3 py-1.5 text-[0.875rem] leading-snug text-foreground">
-                    {obj}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div className="mt-5">
-            <div
-              className={cn(
-                'relative whitespace-pre-line text-[1rem] leading-relaxed text-foreground/90 [overflow-wrap:anywhere]',
-                isExpanded ? '' : 'max-h-44 overflow-hidden',
-              )}
-            >
-              {capstone.content}
-              {!isExpanded && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-surface to-transparent" />
-              )}
-            </div>
-
-            <Button
-              type="button"
-              variant="link"
-              onClick={() => setIsExpanded(!isExpanded)}
-              aria-expanded={isExpanded}
-              className="mt-2 h-11 gap-1.5 text-[0.9375rem] font-bold no-underline hover:text-foreground hover:no-underline"
-            >
-              {isExpanded ? (
-                <>
-                  <span>Collapse artifact preview</span>
-                  <ChevronUp aria-hidden="true" className="size-4" />
-                </>
-              ) : (
-                <>
-                  <span>Read complete deliverable ({capstone.wordCount} words)</span>
-                  <ChevronDown aria-hidden="true" className="size-4" />
-                </>
-              )}
-            </Button>
-          </div>
-
-          {capstone.reflection && (
-            <div className="mt-5 rounded-[1rem] bg-tint p-4 text-[0.9375rem]">
-              <p className="flex items-center gap-1.5 font-bold text-tint">
-                <Quote aria-hidden="true" className="size-4" />
-                Learner Retrospective &amp; Reflection
-              </p>
-              <p className="mt-2 italic leading-relaxed text-foreground/80 [overflow-wrap:anywhere]">
-                &ldquo;{capstone.reflection.content}&rdquo;
-              </p>
-            </div>
+            <ul aria-label="What this project covers" className="mt-5 list-disc space-y-1 pl-5 text-[0.9375rem] leading-snug text-ink-muted">
+              {capstone.learningObjectives.map((obj, i) => (
+                <li key={i}>{obj}</li>
+              ))}
+            </ul>
           )}
 
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
             {username && (
-              <Link href={capstoneSharePath(username, capstone.moduleSlug)} className={cn(BUTTON_PRIMARY, 'min-h-12')}>
+              <Link href={capstoneSharePath(username, capstone.moduleSlug)} className={cn(BUTTON_PRIMARY, BUTTON_SMALL)}>
                 Read the case study
                 <ArrowRight aria-hidden="true" className={cn('size-4', ARROW_NUDGE)} />
               </Link>
@@ -152,7 +85,7 @@ export function FeaturedCapstoneCard({ capstone, username }: FeaturedCapstoneCar
               onClick={handleCopyLink}
               aria-label="Share: copy direct link to featured project"
               title="Copy direct link to this project"
-              className="h-12 gap-1.5 rounded-[0.875rem] px-4 text-[0.9375rem] font-bold"
+              className="h-11 gap-1.5 rounded-xl px-4 text-[0.9375rem] font-semibold"
             >
               {copied ? (
                 <>
@@ -167,6 +100,52 @@ export function FeaturedCapstoneCard({ capstone, username }: FeaturedCapstoneCar
               )}
             </Button>
           </div>
+        </div>
+
+        <div className={cn(SHEET, 'min-w-0 p-6 md:p-10')}>
+          <div
+            className={cn(
+              'relative whitespace-pre-line text-[1rem] leading-relaxed text-foreground [overflow-wrap:anywhere]',
+              isExpanded ? '' : 'max-h-64 overflow-hidden',
+            )}
+          >
+            {capstone.content}
+            {!isExpanded && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-surface to-transparent" />
+            )}
+          </div>
+
+          <Button
+            type="button"
+            variant="link"
+            onClick={() => setIsExpanded(!isExpanded)}
+            aria-expanded={isExpanded}
+            className="mt-2 h-auto min-h-11 gap-1.5 whitespace-normal px-0 text-left text-[0.9375rem] font-bold no-underline hover:text-foreground hover:no-underline"
+          >
+            {isExpanded ? (
+              <>
+                <span>Collapse artifact preview</span>
+                <ChevronUp aria-hidden="true" className="size-4" />
+              </>
+            ) : (
+              <>
+                <span>Read complete deliverable ({capstone.wordCount} words)</span>
+                <ChevronDown aria-hidden="true" className="size-4" />
+              </>
+            )}
+          </Button>
+
+          {capstone.reflection && (
+            <div className="mt-5 border-l-[3px] border-brand pl-4 text-[0.9375rem]">
+              <p className="flex items-center gap-1.5 font-bold text-foreground">
+                <Quote aria-hidden="true" className="size-4 text-brand" />
+                Learner Retrospective &amp; Reflection
+              </p>
+              <p className="mt-2 leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
+                &ldquo;{capstone.reflection.content}&rdquo;
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </section>

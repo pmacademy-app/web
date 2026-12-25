@@ -2,6 +2,7 @@ import React from 'react'
 import { Award } from 'lucide-react'
 import type { PublicPortfolioPayload } from '@/lib/portfolio/portfolio-db'
 import { BADGE_DEFINITIONS } from '@/config/badges'
+import { SPLIT_TITLE } from '@/components/marketing/styles'
 
 interface PortfolioAchievementsProps {
   user: PublicPortfolioPayload['user']
@@ -21,9 +22,9 @@ export function PortfolioAchievements({ user, earnedBadgeKeys = [] }: PortfolioA
   ]
 
   return (
-    <section aria-labelledby="achievements-heading" className="overflow-hidden rounded-[1.375rem] border border-border bg-surface sm:rounded-3xl">
+    <section aria-labelledby="achievements-heading" className="overflow-hidden rounded-[1.25rem] border border-border bg-surface md:rounded-[1.625rem]">
       <div className="p-6 sm:p-10">
-        <h2 id="achievements-heading" className="font-display text-[clamp(1.625rem,2.6vw,2.25rem)] font-extrabold leading-[1.1] tracking-[-0.035em] text-foreground text-balance">
+        <h2 id="achievements-heading" className={SPLIT_TITLE}>
           Achievements &amp; Milestones
         </h2>
         <p className="mt-3 text-[1.0625rem] leading-relaxed text-ink-muted text-pretty">
@@ -35,7 +36,7 @@ export function PortfolioAchievements({ user, earnedBadgeKeys = [] }: PortfolioA
         {stats.map((stat) => (
           <div key={stat.label} className="min-w-0 bg-surface p-5 sm:p-6">
             <dt className="text-[0.9375rem] font-semibold text-ink-muted">{stat.label}</dt>
-            <dd className="mt-1 truncate font-display text-[1.5rem] font-extrabold tracking-[-0.03em] text-foreground">{stat.value}</dd>
+            <dd className="mt-1 truncate font-display text-[1.5rem] font-bold tracking-[-0.03em] text-foreground">{stat.value}</dd>
             <dd className="mt-0.5 text-[0.875rem] font-semibold text-primary">{stat.note}</dd>
           </div>
         ))}
@@ -49,8 +50,8 @@ export function PortfolioAchievements({ user, earnedBadgeKeys = [] }: PortfolioA
         ) : (
           <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {earnedBadges.map((b) => (
-              <li key={b.key} className="flex items-center gap-3 rounded-[1rem] bg-tint p-3.5">
-                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[0.75rem] bg-surface text-primary">
+              <li key={b.key} className="flex items-center gap-3 rounded-[1rem] bg-surface-muted p-3.5">
+                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[0.75rem] bg-surface text-brand">
                   <Award className="size-5" />
                 </span>
                 <span className="min-w-0">

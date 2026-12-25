@@ -12,11 +12,11 @@ import { PortfolioCapstones } from '@/components/portfolio/PortfolioCapstones'
 import { PortfolioAchievements } from '@/components/portfolio/PortfolioAchievements'
 import { FeaturedCapstoneCard } from '@/components/portfolio/FeaturedCapstoneCard'
 import { PortfolioViewBeacon } from '@/components/portfolio/PortfolioViewBeacon'
-import { ArrowLeft, ArrowRight, Lock } from 'lucide-react'
+import { ArrowLeft, Lock } from 'lucide-react'
 import { BRAND } from '@/lib/brand'
 import { SITE_FONTS } from '@/app/site-fonts'
 import { CtaCard } from '@/components/marketing/site/page-parts'
-import { ARROW_NUDGE, BUTTON_ACCENT, BUTTON_PRIMARY, BUTTON_SECONDARY } from '@/components/marketing/styles'
+import { BUTTON_PRIMARY, BUTTON_WHITE } from '@/components/marketing/styles'
 import { Footer } from '@/components/layout/footer'
 import { cn } from '@/lib/utils'
 
@@ -124,13 +124,13 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
   if (!portfolio) {
     return (
       <div className={cn(SITE_FONTS, 'bg-site relative min-h-[100dvh] text-foreground')}>
-        <main className="relative z-10 flex min-h-[100dvh] items-center justify-center px-4 pb-10 pt-28">
+        <main className="relative z-10 flex min-h-[100dvh] flex-col p-2 md:p-4">
           <PortfolioTopBar />
-          <div className="w-full max-w-md rounded-[1.375rem] border border-border bg-surface p-8 text-center sm:rounded-3xl sm:p-10">
-            <span className="mx-auto grid size-14 place-items-center rounded-full bg-accent/20 text-foreground">
+          <div className="m-auto w-full max-w-md rounded-[1.25rem] bg-surface-muted px-6 py-12 text-center md:rounded-[1.625rem] md:px-10">
+            <span className="mx-auto grid size-14 place-items-center rounded-full bg-surface text-brand">
               <Lock aria-hidden="true" className="size-7" />
             </span>
-            <h1 className="mt-5 font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.035em] text-foreground">
+            <h1 className="mt-5 font-display text-[1.75rem] font-bold leading-tight tracking-[-0.035em] text-foreground">
               Portfolio Unavailable or Private
             </h1>
             <p className="mt-3 text-[1rem] leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
@@ -162,36 +162,17 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
     isFellow: user.isFellow,
   })
 
-  // Radar and progress share a row when the learner's order puts them side by side;
-  // otherwise each takes the full width.
-  const radarAt = layout.indexOf('radar')
-  const progressAt = layout.indexOf('progress')
-  const pairHalf = radarAt >= 0 && progressAt >= 0 && Math.abs(radarAt - progressAt) === 1
-  const half = pairHalf ? '' : 'lg:col-span-2'
-
   // Dynamic section renderer for user-customized order
   const renderSection = (sectionId: string) => {
     switch (sectionId) {
       case 'radar':
-        return <PortfolioSkillRadar key="radar" skillRadar={skillRadar} className={half} />
+        return <PortfolioSkillRadar key="radar" skillRadar={skillRadar} />
       case 'progress':
-        return <PortfolioProgress key="progress" progress={progress} className={half} />
-      case 'capstones': {
-        const node = (
-          <PortfolioCapstones key="capstones" capstones={capstones} username={username} featuredId={featuredCapstone?.id ?? null} />
-        )
-        return (
-          <div key="capstones" className="pt-6 sm:pt-10 lg:col-span-2">
-            {node}
-          </div>
-        )
-      }
+        return <PortfolioProgress key="progress" progress={progress} />
+      case 'capstones':
+        return <PortfolioCapstones key="capstones" capstones={capstones} username={username} featuredId={featuredCapstone?.id ?? null} />
       case 'achievements':
-        return (
-          <div key="achievements" className="lg:col-span-2">
-            <PortfolioAchievements user={user} earnedBadgeKeys={earnedBadgeKeys} />
-          </div>
-        )
+        return <PortfolioAchievements key="achievements" user={user} earnedBadgeKeys={earnedBadgeKeys} />
       default:
         return null
     }
@@ -211,32 +192,23 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
       <PortfolioViewBeacon username={user.username} />
 
       <main id="main-content" className="relative z-10">
-        <div className="relative">
-          <PortfolioTopBar address={formatPortfolioShareUrl(SITE_ORIGIN, user.username).replace(/^https?:\/\//, '')} />
-          <PortfolioHero
-            user={user}
-            avatarFrame={user.avatarFrame}
-            capstonesCount={capstones.length}
-            hasFullCertificate={progress.totalLessonsCount > 0 && progress.completedLessonsCount >= progress.totalLessonsCount}
-          />
-        </div>
+        <PortfolioHero
+          user={user}
+          address={formatPortfolioShareUrl(SITE_ORIGIN, user.username).replace(/^https?:\/\//, '')}
+          avatarFrame={user.avatarFrame}
+          capstonesCount={capstones.length}
+          hasFullCertificate={progress.totalLessonsCount > 0 && progress.completedLessonsCount >= progress.totalLessonsCount}
+        />
 
-        <div className="mx-auto max-w-[1424px] space-y-3 px-2 pt-3 sm:px-3">
-          {/* Featured Deliverable Spotlight Card (if set and public) */}
+        {/* Featured capstone first, then the learner's own section order. */}
+        <div className="mx-auto max-w-[1200px] space-y-5 px-2 pt-5 md:px-10 md:pt-6">
           {featuredCapstone && <FeaturedCapstoneCard capstone={featuredCapstone} username={username} />}
-
-          {/* User-Configured Section Layout */}
-          <div className="grid gap-3 lg:grid-cols-2 lg:gap-3">{dynamicSections.map(renderSection)}</div>
+          {dynamicSections.map(renderSection)}
         </div>
 
-        <CtaCard title="Build a portfolio like this" text="90 lessons, 9 capstones. Free, permanently." headingId="portfolio-cta-heading">
-          <Link href="/signup" className={BUTTON_SECONDARY}>
-            Start learning free
-            <ArrowRight aria-hidden="true" className={cn('size-4', ARROW_NUDGE)} />
-          </Link>
-          <Link href="/curriculum" className={BUTTON_ACCENT}>
-            See the curriculum
-            <ArrowRight aria-hidden="true" className={cn('size-4', ARROW_NUDGE)} />
+        <CtaCard title="Build one like this" text="90 lessons and 9 capstones, free." headingId="portfolio-cta-heading">
+          <Link href="/signup" className={BUTTON_WHITE}>
+            Start your portfolio
           </Link>
         </CtaCard>
       </main>

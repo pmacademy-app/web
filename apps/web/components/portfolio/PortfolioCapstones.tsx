@@ -6,9 +6,7 @@ import Link from 'next/link'
 import type { PublicCapstoneItem } from '@/lib/portfolio/portfolio-db'
 import { capstoneSharePath } from '@/lib/portfolio/portfolio'
 import { Button } from '@/components/ui/button'
-import { Model, moduleModel } from '@/components/marketing/site/art'
-import { ARROW_NUDGE, SCROLL_OFFSET, SECTION_TITLE } from '@/components/marketing/styles'
-import { capstoneSkillStyle } from '@/components/portfolio/FeaturedCapstoneCard'
+import { ARROW_NUDGE, SCROLL_OFFSET, SHEET, SPLIT_TITLE, TINT_PANEL } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
 
 interface PortfolioCapstonesProps {
@@ -35,11 +33,11 @@ export function PortfolioCapstones({ capstones, username, featuredId = null }: P
 
   if (!capstones || capstones.length === 0) {
     return (
-      <div id="capstones" className={cn(SCROLL_OFFSET, 'rounded-[1.375rem] border border-border bg-surface px-6 py-12 text-center sm:rounded-3xl sm:py-16')}>
-        <span className="mx-auto grid size-14 place-items-center rounded-full bg-primary/10 text-primary">
+      <div id="capstones" className={cn(SCROLL_OFFSET, TINT_PANEL, 'px-6 py-12 text-center sm:py-16')}>
+        <span className="mx-auto grid size-14 place-items-center rounded-full bg-surface text-brand">
           <Award aria-hidden="true" className="size-7" />
         </span>
-        <h3 className="mt-5 font-display text-[1.375rem] font-extrabold tracking-[-0.03em] text-foreground">
+        <h3 className="mt-5 font-display text-[1.375rem] font-bold tracking-[-0.03em] text-foreground">
           No Public Capstones Published Yet
         </h3>
         <p className="mx-auto mt-2 max-w-[46ch] text-[1rem] leading-relaxed text-ink-muted">
@@ -54,15 +52,15 @@ export function PortfolioCapstones({ capstones, username, featuredId = null }: P
   if (others.length === 0) return null
 
   return (
-    <div id="capstones" className={SCROLL_OFFSET}>
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-2 px-1 sm:px-4">
-        <h2 className={SECTION_TITLE}>{featuredId ? 'More published work' : 'Applied Capstones & Projects'}</h2>
+    <div id="capstones" className={cn(SCROLL_OFFSET, 'pt-8 md:pt-14')}>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-2 px-3 md:px-0">
+        <h2 className={SPLIT_TITLE}>{featuredId ? 'More published work' : 'Applied Capstones & Projects'}</h2>
         <p className="text-[1rem] font-semibold text-ink-muted">
           {capstones.length} Applied Project{capstones.length === 1 ? '' : 's'}
         </p>
       </div>
 
-      <ul className="mt-6 grid gap-3 sm:mt-8 md:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-6 grid gap-3 md:grid-cols-2 md:gap-5 md:[&>li:last-child:nth-child(odd)]:col-span-2">
         {others.map((cap) => {
           const isCopied = copiedId === cap.id
           const formattedDate = new Date(cap.submittedAt).toLocaleDateString('en-US', {
@@ -77,16 +75,20 @@ export function PortfolioCapstones({ capstones, username, featuredId = null }: P
             <li key={cap.id} className="min-w-0">
               <article
                 id={`project-${cap.id}`}
-                style={capstoneSkillStyle(cap.competencyCluster)}
-                className="bg-tint relative flex h-full scroll-mt-24 flex-col rounded-[1.375rem] p-3 sm:rounded-[1.75rem]"
+                className={cn(TINT_PANEL, 'relative flex h-full scroll-mt-24 flex-col p-4 md:p-10')}
               >
-                <Model name={moduleModel(cap.moduleNumber)} size={88} className="ml-2 mt-2 sm:ml-3 sm:mt-3" />
+                {/* The opening of the learner's own document. Plain text: React escapes it. */}
+                <div className={cn(SHEET, 'p-6 md:p-8')}>
+                  <p className="line-clamp-4 whitespace-pre-line text-[0.9375rem] leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
+                    {cap.content}
+                  </p>
+                </div>
 
-                <div className="flex flex-1 flex-col px-2 pb-2 pt-5 sm:px-3">
-                  <p className="text-tint text-[0.9375rem] font-semibold leading-snug">
+                <div className="flex flex-1 flex-col px-2 pt-6 md:px-0">
+                  <p className="text-[0.875rem] text-ink-muted">
                     Capstone {cap.moduleNumber}, {cap.moduleTitle}
                   </p>
-                  <h3 className="mt-1.5 font-display text-[1.375rem] font-extrabold leading-[1.12] tracking-[-0.03em] text-foreground text-balance [overflow-wrap:anywhere]">
+                  <h3 className="mt-1.5 font-display text-[1.375rem] font-bold leading-tight tracking-[-0.022em] text-foreground text-balance [overflow-wrap:anywhere]">
                     {username ? (
                       <Link
                         href={capstoneSharePath(username, cap.moduleSlug)}
@@ -102,12 +104,9 @@ export function PortfolioCapstones({ capstones, username, featuredId = null }: P
                     {cap.deliverableType}, {formattedDate}. ~{readTimeMinutes} min read.{' '}
                     {cap.status === 'reviewed' ? 'Reviewed by Prodily.' : 'Submitted to Prodily.'}
                   </p>
-                  <p className="mt-3 line-clamp-3 whitespace-pre-line text-[0.9375rem] leading-relaxed text-foreground/80 [overflow-wrap:anywhere]">
-                    {cap.content}
-                  </p>
 
                   <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-                    <span className="inline-flex min-h-11 items-center gap-1.5 text-[0.9375rem] font-bold text-foreground">
+                    <span className="inline-flex min-h-11 items-center gap-1.5 text-[0.9375rem] font-semibold text-primary">
                       Read it
                       <ArrowRight aria-hidden="true" className={cn('size-4', ARROW_NUDGE)} />
                     </span>

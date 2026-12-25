@@ -4,9 +4,10 @@ import { getDedupedVerifiedCertificate } from '@/lib/certificates/certificates-d
 import { generateCredentialJsonLd } from '@/lib/certificates/certificates'
 import { CertificateCard } from '@/components/certificates/CertificateCard'
 import { CertificateActions } from '@/components/certificates/CertificateActions'
-import { PortfolioTopBar } from '@/components/portfolio/PortfolioHero'
+import { Navbar } from '@/components/layout/navbar'
+import { Footer } from '@/components/layout/footer'
 import { SITE_FONTS } from '@/app/site-fonts'
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, SECTION_TITLE } from '@/components/marketing/styles'
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, SPLIT_TITLE } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
 import { AlertCircle, ArrowLeft, Check } from 'lucide-react'
 import { BRAND } from '@/lib/brand'
@@ -24,6 +25,9 @@ interface PageProps {
 }
 
 const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL || BRAND.siteUrl
+
+const SKIP_LINK =
+  'sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:border focus:border-border focus:bg-surface focus:px-4 focus:py-2'
 
 /**
  * Issued certificates are effectively immutable, so this page is cached rather than
@@ -126,14 +130,17 @@ export default async function CertificateVerificationPage({ params }: PageProps)
 
   if (!cert) {
     return (
-      <div className={cn(SITE_FONTS, 'bg-site min-h-[100dvh] text-foreground')}>
-        <main id="main-content" className="flex min-h-[100dvh] flex-col px-2 pb-10 sm:px-3">
-          <PortfolioTopBar className="static px-0 pt-2 sm:px-0" actionLabel="Start learning free" />
-          <div className="m-auto w-full max-w-md rounded-[1.375rem] border border-border bg-surface p-8 text-center sm:rounded-3xl sm:p-10">
-            <span className="mx-auto grid size-14 place-items-center rounded-full bg-destructive/10 text-destructive">
+      <div className={cn(SITE_FONTS, 'bg-site min-h-[100dvh] pt-[var(--launch-banner-h,0px)] text-foreground')}>
+        <a href="#main-content" className={SKIP_LINK}>
+          Skip to main content
+        </a>
+        <Navbar />
+        <main id="main-content" tabIndex={-1} className="flex min-h-[100dvh] flex-col px-2 pb-10 pt-28 outline-none md:px-4 md:pt-36">
+          <div className="m-auto w-full max-w-md rounded-[1.25rem] bg-surface-muted px-6 py-12 text-center md:rounded-[1.625rem] md:px-10">
+            <span className="mx-auto grid size-14 place-items-center rounded-full bg-surface text-destructive">
               <AlertCircle aria-hidden="true" className="size-7" />
             </span>
-            <h1 className="mt-5 font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.035em] text-foreground">
+            <h1 className="mt-5 font-display text-[1.75rem] font-bold leading-tight tracking-[-0.035em] text-foreground">
               Certificate Code Unverified
             </h1>
             <p className="mt-3 text-[1rem] leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
@@ -144,6 +151,7 @@ export default async function CertificateVerificationPage({ params }: PageProps)
             </Link>
           </div>
         </main>
+        <Footer />
       </div>
     )
   }
@@ -177,7 +185,7 @@ export default async function CertificateVerificationPage({ params }: PageProps)
   ]
 
   return (
-    <div className={cn(SITE_FONTS, 'bg-site min-h-[100dvh] text-foreground')}>
+    <div className={cn(SITE_FONTS, 'bg-site min-h-[100dvh] pt-[var(--launch-banner-h,0px)] text-foreground')}>
       {/* Schema.org Credential JSON-LD (real credentials only) */}
       {copy.isShareableCredential && (
         <script
@@ -186,46 +194,67 @@ export default async function CertificateVerificationPage({ params }: PageProps)
         />
       )}
 
+      <a href="#main-content" className={cn(SKIP_LINK, 'no-print')}>
+        Skip to main content
+      </a>
+      <Navbar />
+
       {/* No positioned or clipping ancestors above the certificate: print lifts it out of the page. */}
-      <main id="main-content" className="mx-auto max-w-[1224px] px-2 pb-12 sm:px-3">
-        <div className="no-print">
-          <PortfolioTopBar className="static mx-0 max-w-none px-0 pt-2 sm:px-0" actionLabel="Start learning free" />
+      <main id="main-content" tabIndex={-1} className="outline-none">
+        <div className="px-2 pt-2 md:px-4 md:pt-4">
+          <div className="bg-sky-close rounded-[1.375rem] px-2 pb-7 pt-[6.25rem] md:rounded-[1.875rem] md:px-6 md:pb-[5.5rem] md:pt-[9.5rem]">
+            <div className="mx-auto max-w-[61.25rem] space-y-3">
+              {copy.isTest && (
+                <div role="alert" className="no-print rounded-[1rem] border border-accent bg-surface p-4 text-foreground">
+                  <p className="flex items-center gap-2 text-[1rem] font-bold">
+                    <AlertCircle aria-hidden="true" className="size-5 shrink-0" />
+                    {TEST_CERTIFICATE_LABEL}
+                  </p>
+                  <p className="mt-1 text-[0.9375rem] leading-snug">{TEST_CERTIFICATE_EXPLANATION}</p>
+                  <p className="mt-2 font-mono text-[0.8125rem] font-bold [overflow-wrap:anywhere]">Code: {cert.certificateCode}</p>
+                </div>
+              )}
+              {/* Official Printable Certificate Layout */}
+              <CertificateCard certificate={cert} />
+            </div>
+          </div>
         </div>
 
-        <div className="grid gap-3 pt-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
-          {/* Credential summary. Print shows only the certificate card, which carries its own test marking. */}
-          <section aria-labelledby="credential-summary" className="no-print rounded-[1.375rem] border border-border bg-surface p-6 sm:rounded-3xl sm:p-8">
-            {copy.isTest ? (
-              <div role="alert" className="rounded-[1rem] border border-accent/50 bg-accent/15 p-4 text-foreground">
-                <p className="flex items-center gap-2 text-[1rem] font-bold">
-                  <AlertCircle aria-hidden="true" className="size-5 shrink-0" />
-                  {TEST_CERTIFICATE_LABEL}
-                </p>
-                <p className="mt-1 text-[0.9375rem] leading-snug">{TEST_CERTIFICATE_EXPLANATION}</p>
-                <p className="mt-2 font-mono text-[0.8125rem] font-bold">Code: {cert.certificateCode}</p>
-              </div>
-            ) : (
+        {/* Credential summary. Print shows only the certificate card, which carries its own test marking. */}
+        <section
+          aria-labelledby="credential-summary"
+          className="no-print mx-auto grid max-w-[75rem] gap-9 px-5 py-14 md:px-10 md:py-24 lg:grid-cols-2 lg:gap-[6.5rem]"
+        >
+          <div className="min-w-0">
+            {!copy.isTest && (
+              <p className="mb-4 inline-flex min-h-9 items-center gap-2 rounded-[0.625rem] bg-primary-soft px-3 text-[0.9375rem] font-semibold text-primary">
+                <Check aria-hidden="true" className="size-4" />
+                Official Prodily Credential Verified
+              </p>
+            )}
+            <h2 id="credential-summary" className={SPLIT_TITLE}>
+              {copy.isTest ? 'Credential Summary' : 'A certificate anyone can check'}
+            </h2>
+            {!copy.isTest && (
               <>
-                <p className="inline-flex min-h-9 items-center gap-2 rounded-[0.625rem] bg-primary/10 px-3 text-[0.9375rem] font-semibold text-primary">
-                  <Check aria-hidden="true" className="size-4" />
-                  Official Prodily Credential Verified
+                <p className="mt-4 max-w-[26em] text-[1.1875rem] leading-[1.55] text-ink-muted text-pretty">
+                  Every certificate has its own public page. Send the link, and the reader sees who earned it and when.
                 </p>
-                <p className="mt-3 text-[0.9375rem] text-ink-muted">
-                  Immutable proof of completion. Issued on {issuedOn}. <span className="font-mono font-semibold text-foreground">Code: {cert.certificateCode}</span>
+                <p className="mt-4 text-[0.9375rem] text-ink-muted">
+                  Immutable proof of completion. Issued on {issuedOn}.{' '}
+                  <span className="font-mono font-semibold text-foreground [overflow-wrap:anywhere]">Code: {cert.certificateCode}</span>
                 </p>
               </>
             )}
-
-            <h2 id="credential-summary" className={cn(SECTION_TITLE, 'mt-5')}>
-              Credential Summary
-            </h2>
-            <p className="mt-3 text-[1rem] leading-relaxed text-ink-muted text-pretty">
+            <p className="mt-4 max-w-[34em] text-[1rem] leading-relaxed text-ink-muted text-pretty">
               {isModuleCert ? MODULE_CERTIFICATE_REQUIREMENT_STATEMENT : CERTIFICATE_REQUIREMENT_STATEMENT}
             </p>
+          </div>
 
-            <dl className="mt-6 divide-y divide-border border-y border-border">
+          <div className="min-w-0">
+            <dl className="divide-y divide-border border-y border-border">
               {rows.map(([label, value]) => (
-                <div key={label} className="flex items-baseline justify-between gap-6 py-3.5">
+                <div key={label} className="flex items-baseline justify-between gap-5 py-[1.0625rem]">
                   <dt className="text-[1rem] text-ink-muted">{label}</dt>
                   <dd className="min-w-0 text-right text-[1rem] font-semibold text-foreground [overflow-wrap:anywhere]">{value}</dd>
                 </div>
@@ -233,34 +262,35 @@ export default async function CertificateVerificationPage({ params }: PageProps)
             </dl>
 
             {!isModuleCert && <p className="mt-5 text-[0.9375rem] font-semibold text-primary">Every lesson finished</p>}
-            {cert.portfolioUrl && (
-              <Link href={cert.portfolioUrl} target="_blank" rel="noopener noreferrer" className={cn(BUTTON_SECONDARY, 'mt-3')}>
-                View Full Portfolio
-              </Link>
-            )}
-          </section>
-
-          <div className="space-y-3">
-            {/* Official Printable Certificate Layout */}
-            <CertificateCard certificate={cert} />
 
             {/* Action Bar (Print, Share, Download PDF, Copy Link, Add to LinkedIn).
                 Not offered for a test certificate: it must not be shared as a credential. */}
             {copy.isShareableCredential && (
-              <CertificateActions
-                verificationUrl={cert.verificationUrl}
-                portfolioUrl={cert.portfolioUrl}
-                certificateCode={cert.certificateCode}
-                careerTitle={cert.levelInfo.title}
-                type={cert.type}
-                issuedAt={cert.issuedAt}
-              />
+              <div className="mt-6">
+                <CertificateActions
+                  verificationUrl={cert.verificationUrl}
+                  portfolioUrl={cert.portfolioUrl}
+                  certificateCode={cert.certificateCode}
+                  careerTitle={cert.levelInfo.title}
+                  type={cert.type}
+                  issuedAt={cert.issuedAt}
+                />
+              </div>
+            )}
+            {!copy.isShareableCredential && cert.portfolioUrl && (
+              <Link href={cert.portfolioUrl} target="_blank" rel="noopener noreferrer" className={cn(BUTTON_SECONDARY, 'mt-3')}>
+                View Full Portfolio
+              </Link>
             )}
           </div>
-        </div>
+        </section>
 
-        <p className="no-print px-2 pt-8 text-center text-[0.9375rem] text-ink-muted">{copy.footerLine}</p>
+        <p className="no-print px-5 pb-12 text-center text-[0.9375rem] text-ink-muted">{copy.footerLine}</p>
       </main>
+
+      <div className="no-print">
+        <Footer />
+      </div>
     </div>
   )
 }

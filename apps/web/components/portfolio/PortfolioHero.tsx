@@ -8,7 +8,8 @@ import { validateOptionalUrl } from '@/lib/portfolio/portfolio'
 import { AvatarFrame } from '@/components/avatar/AvatarFrame'
 import { resolveFrame } from '@/lib/avatar/frames'
 import { BrandLogo } from '@/components/brand/BrandLogo'
-import { BUTTON_PRIMARY, EYEBROW, SHADOW_PAPER } from '@/components/marketing/styles'
+import { BUTTON_SECONDARY, BUTTON_SMALL, SHADOW_PAPER } from '@/components/marketing/styles'
+import { SkyFrame } from '@/components/marketing/site/page-parts'
 import { BRAND } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
@@ -20,6 +21,8 @@ interface PortfolioHeroProps {
   avatarFrame?: string | null
   /** Published capstones, shown as a fact when given. */
   capstonesCount?: number
+  /** The portfolio's public address, shown in the top bar. */
+  address?: string
 }
 
 function LinkedInIcon({ className = 'w-4 h-4' }: { className?: string }) {
@@ -38,42 +41,30 @@ function GitHubIcon({ className = 'w-4 h-4' }: { className?: string }) {
   )
 }
 
-/** White bar at the top of the public portfolio and certificate pages: logo, address, one action. */
-export function PortfolioTopBar({
-  address,
-  actionLabel = 'Build your own, free',
-  className,
-}: {
-  address?: string
-  actionLabel?: string
-  className?: string
-}) {
+/** White bar at the top of the public portfolio: logo, address, one action. */
+export function PortfolioTopBar({ address }: { address?: string }) {
   return (
-    <div className={cn('absolute inset-x-0 top-0 z-10 mx-auto w-full max-w-[1424px] px-2 pt-2 sm:px-3', className)}>
-      <div className="flex min-h-[4.25rem] items-center justify-between gap-3 rounded-[1.25rem] border border-border bg-surface px-4 sm:rounded-[1.5rem] sm:px-6">
-        <div className="flex min-w-0 items-center gap-4">
-          <Link
-            href="/"
-            aria-label={`Go to ${BRAND.fullName} homepage`}
-            className="inline-flex shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-          >
-            <BrandLogo variant="mark-prodily" size="sm" />
-          </Link>
-          {address ? <span className="min-w-0 truncate text-[0.875rem] text-ink-muted max-md:hidden">{address}</span> : null}
-        </div>
-        <Link href="/signup" className={cn(BUTTON_PRIMARY, 'min-h-11 shrink-0 px-4 text-[0.9375rem] sm:px-5')}>
-          {actionLabel}
-        </Link>
-      </div>
+    <div className="mx-auto flex h-[3.75rem] w-full max-w-[1200px] items-center justify-between gap-3 rounded-[0.9375rem] bg-surface pl-4 pr-1.5 text-foreground md:h-[4.25rem] md:rounded-[1.125rem] md:pl-[1.375rem] md:pr-3">
+      <Link
+        href="/"
+        aria-label={`Go to ${BRAND.fullName} homepage`}
+        className="inline-flex min-h-11 shrink-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      >
+        <BrandLogo variant="mark-prodily" size="sm" />
+      </Link>
+      {address ? <span className="min-w-0 truncate text-[0.875rem] text-ink-muted max-md:hidden">{address}</span> : null}
+      <Link href="/signup" className={cn(BUTTON_SECONDARY, BUTTON_SMALL, 'shrink-0 max-[359px]:px-2.5 max-[359px]:text-[0.8125rem]')}>
+        Build your own, free
+      </Link>
     </div>
   )
 }
 
-const PILL = 'inline-flex min-h-10 items-center rounded-[0.75rem] bg-surface px-4 text-[0.9375rem] font-medium text-foreground'
+const PILL = 'inline-flex min-h-9 items-center rounded-[0.75rem] bg-surface px-3.5 text-[0.875rem] font-medium text-foreground'
 const SOCIAL =
-  'flex size-11 items-center justify-center rounded-[0.75rem] bg-surface text-foreground transition-colors duration-200 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+  'flex size-11 items-center justify-center rounded-[0.75rem] border border-border text-foreground transition-colors duration-200 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
-export function PortfolioHero({ user, hasFullCertificate = false, avatarFrame = null, capstonesCount }: PortfolioHeroProps) {
+export function PortfolioHero({ user, hasFullCertificate = false, avatarFrame = null, capstonesCount = 0, address }: PortfolioHeroProps) {
   const { name, username, bio, avatarUrl, linkedinUrl, githubUrl, websiteUrl, currentStreak, totalXp, levelInfo } = user
 
   const getInitials = (text: string) => {
@@ -86,45 +77,70 @@ export function PortfolioHero({ user, hasFullCertificate = false, avatarFrame = 
       .toUpperCase()
   }
 
+  const lead =
+    bio ||
+    (capstonesCount > 0
+      ? `${capstonesCount} product document${capstonesCount === 1 ? '' : 's'}, written during the Prodily curriculum.`
+      : null)
+
   const isSafeLinkedIn = linkedinUrl && validateOptionalUrl(linkedinUrl) ? linkedinUrl : null
   const isSafeGitHub = githubUrl && validateOptionalUrl(githubUrl) ? githubUrl : null
   const isSafeWebsite = websiteUrl && validateOptionalUrl(websiteUrl) ? websiteUrl : null
 
   return (
-    <header className="bg-tint rounded-b-[1.75rem] pb-8 pt-[6.5rem] sm:rounded-b-[3rem] sm:pb-12 sm:pt-32">
-      <div className="mx-auto grid max-w-[1200px] items-center gap-8 px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-14 lg:px-6">
-        <div className="min-w-0 max-lg:order-last">
-          <p className={cn(EYEBROW, 'flex flex-wrap items-center gap-x-2.5 gap-y-1 text-tint')}>
-            <span aria-hidden="true" className="h-1.5 w-5 shrink-0 rounded-full bg-primary" />
-            Product Management Portfolio
-            <span className="font-mono text-[0.8125rem] font-medium normal-case tracking-normal text-ink-muted">@{username}</span>
-          </p>
+    <header className="pt-2 md:pt-4">
+      <SkyFrame className="px-2 pb-[6rem] pt-2 text-center md:pb-[9.5rem] md:pt-4">
+        <PortfolioTopBar address={address} />
+        <div className="mx-auto max-w-[56rem] px-2 pt-10 md:pt-14">
+          {/* The learner's avatar inside its earned frame (lib/avatar/frames.ts). */}
+          <div className="flex justify-center">
+          <AvatarFrame
+            size={112}
+            motion="full"
+            frame={resolveFrame(
+              {
+                totalXp: user.totalXp,
+                currentStreak: user.currentStreak,
+                isFellow: user.isFellow,
+                isPortfolioVerified: user.isPortfolioVerified,
+                hasFullCertificate,
+              },
+              avatarFrame
+            )}
+          >
+            <div className={cn('relative flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-primary/10', SHADOW_PAPER)}>
+              {avatarUrl ? (
+                <Image src={avatarUrl} alt={`${name}'s avatar`} fill unoptimized className="object-cover" sizes="112px" />
+              ) : (
+                <span className="font-display text-3xl font-extrabold text-primary">{getInitials(name || username)}</span>
+              )}
+            </div>
+          </AvatarFrame>
+          </div>
 
-          <h1 className="mt-4 flex flex-wrap items-center gap-x-3 font-display text-[clamp(2.5rem,5.6vw,4.5rem)] font-extrabold leading-[1.02] tracking-[-0.04em] text-foreground [overflow-wrap:anywhere]">
+          <h1 className="mt-6 font-display text-[clamp(2.125rem,5vw,4.5rem)] font-bold leading-[1.06] tracking-[-0.035em] text-surface text-balance [overflow-wrap:anywhere]">
             {name}
             {user.isPortfolioVerified && (
-              <span title="Profile complete" role="img" aria-label="Profile complete">
-                <UserCheck className="size-7 shrink-0 text-primary sm:size-9" aria-hidden="true" />
+              <span title="Profile complete" role="img" aria-label="Profile complete" className="ml-3 inline-block align-middle">
+                <UserCheck className="size-7 text-sky-ink sm:size-9" aria-hidden="true" />
               </span>
             )}
           </h1>
+          <p className="mt-2 text-[0.875rem] font-medium text-sky-ink [overflow-wrap:anywhere]">@{username} · Product Management Portfolio</p>
 
           {user.isFellow && (
-            <p className="mt-2 text-[1.0625rem] font-semibold text-tint">Product Management Fellow at Prodily</p>
+            <p className="mt-2 text-[1.0625rem] font-semibold text-surface">Product Management Fellow at Prodily</p>
           )}
 
-          {bio && (
-            <p className="mt-4 max-w-[56ch] text-[1.125rem] leading-relaxed text-foreground/80 text-pretty [overflow-wrap:anywhere]">{bio}</p>
+          {lead && (
+            <p className="mx-auto mt-5 max-w-[34em] text-[1.0625rem] leading-[1.55] text-sky-ink text-pretty [overflow-wrap:anywhere] md:text-[1.1875rem]">{lead}</p>
           )}
 
-          <ul className="mt-6 flex flex-wrap gap-2">
-            {typeof capstonesCount === 'number' && capstonesCount > 0 && (
+          <ul className="mt-6 flex flex-wrap justify-center gap-2">
+            {capstonesCount > 0 && (
               <li className={PILL}>
                 {capstonesCount} capstone{capstonesCount === 1 ? '' : 's'} published
               </li>
-            )}
-            {user.isFellow && (
-              <li className={cn(PILL, 'bg-[color-mix(in_srgb,var(--color-accent)_28%,var(--color-surface))]')}>Product Management Fellow</li>
             )}
             {hasFullCertificate && <li className={PILL}>Every lesson finished</li>}
             <li className={PILL}>Level {levelInfo.level}</li>
@@ -132,7 +148,8 @@ export function PortfolioHero({ user, hasFullCertificate = false, avatarFrame = 
             <li className={PILL}>{currentStreak} Day Streak</li>
           </ul>
 
-          <div className="mt-6 flex flex-wrap items-center gap-2.5">
+          {/* On a white tray, so the shared buttons keep their own look on the sky. */}
+          <div className="mt-6 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-[1rem] bg-surface p-2 text-left text-foreground">
             <ShareButton username={username} name={name} />
             {isSafeLinkedIn && (
               <a href={isSafeLinkedIn} target="_blank" rel="noopener noreferrer" className={SOCIAL} title={`${name}'s LinkedIn Profile`} aria-label={`${name}'s LinkedIn Profile`}>
@@ -151,33 +168,7 @@ export function PortfolioHero({ user, hasFullCertificate = false, avatarFrame = 
             )}
           </div>
         </div>
-
-        {/* The learner's avatar inside its earned frame (lib/avatar/frames.ts), on a warm panel. */}
-        <div className="grid min-h-[12rem] place-items-center rounded-[1.5rem] bg-[color-mix(in_srgb,var(--color-accent)_22%,var(--color-surface))] sm:rounded-[2rem] lg:min-h-[19rem]">
-          <AvatarFrame
-            size={144}
-            motion="full"
-            frame={resolveFrame(
-              {
-                totalXp: user.totalXp,
-                currentStreak: user.currentStreak,
-                isFellow: user.isFellow,
-                isPortfolioVerified: user.isPortfolioVerified,
-                hasFullCertificate,
-              },
-              avatarFrame
-            )}
-          >
-            <div className={cn('relative flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-primary/10', SHADOW_PAPER)}>
-              {avatarUrl ? (
-                <Image src={avatarUrl} alt={`${name}'s avatar`} fill unoptimized className="object-cover" sizes="144px" />
-              ) : (
-                <span className="font-display text-4xl font-extrabold text-primary">{getInitials(name || username)}</span>
-              )}
-            </div>
-          </AvatarFrame>
-        </div>
-      </div>
+      </SkyFrame>
     </header>
   )
 }
