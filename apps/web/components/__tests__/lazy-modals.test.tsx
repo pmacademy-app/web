@@ -180,6 +180,14 @@ describe('LearnerFeedbackProvider', () => {
     expect(loaded.feedback).toBe(1)
     expect(q('feedback-modal')?.textContent).toBe('Congratulations on Completing the Module!')
   })
+
+  it('opens the review form from the link in the certificate email', async () => {
+    window.history.replaceState(null, '', '/dashboard?review=1')
+    await act(async () => root.render(<LearnerFeedbackProvider />))
+    await settle()
+    window.history.replaceState(null, '', '/')
+    expect(q('feedback-modal')?.textContent).toBe('Share Your Feedback & Review')
+  })
 })
 
 describe('static imports are gone from the eager paths', () => {

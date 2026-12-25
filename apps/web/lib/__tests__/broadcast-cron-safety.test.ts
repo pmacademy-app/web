@@ -172,8 +172,8 @@ describe('everyone gets it once', () => {
     expect(stored(uuid(9_002)).status).toBe('completed')
   })
 
-  it('records people who opted out as skipped with the reason, not as failed', async () => {
-    db.tables.user_notification_preferences = [{ user_id: uuid(2), all_email: false }]
+  it.each(['all_email', 'product_updates_email'])('records people who opted out (%s) as skipped with the reason, not as failed', async (setting) => {
+    db.tables.user_notification_preferences = [{ user_id: uuid(2), [setting]: false }]
 
     await run()
 

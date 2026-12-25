@@ -5,10 +5,11 @@ import { useUsageTimeTracker } from '@/hooks/useUsageTimeTracker'
 import { ContextualFeedbackModalLazy, useOpenedOnce } from '@/components/layout/lazy-modals'
 
 /**
- * Contextual feedback prompts are triggered by three sources:
+ * Contextual feedback prompts are triggered by four sources:
  *  1. 1-hour usage milestone (via useUsageTimeTracker)
  *  2. Module completion (via 'learner:feedback:prompt' CustomEvent with key='module_complete')
  *  3. Capstone completion (via 'learner:feedback:prompt' CustomEvent with key='capstone_complete')
+ *  4. The review link in the certificate email (/dashboard?review=1)
  *
  * Completion pages dispatch: new CustomEvent('learner:feedback:prompt', { detail: { key: 'module_complete' } })
  */
@@ -46,6 +47,10 @@ export function LearnerFeedbackProvider() {
       }
     }
     window.addEventListener('learner:feedback:prompt', handlePromptEvent)
+    // Trigger 4: the review link in the certificate email.
+    if (new URLSearchParams(window.location.search).get('review') === '1') {
+      window.dispatchEvent(new CustomEvent('learner:feedback:prompt', { detail: { key: 'manual' } }))
+    }
     return () => window.removeEventListener('learner:feedback:prompt', handlePromptEvent)
   }, [])
 

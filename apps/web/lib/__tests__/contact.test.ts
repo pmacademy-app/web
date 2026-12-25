@@ -4,6 +4,12 @@ import { NextRequest } from 'next/server'
 import { POST as contactPOST } from '../../app/api/contact/route'
 import { POST as webhookPOST } from '../../app/api/email/webhooks/route'
 
+// after() needs a request scope; the auto-reply has its own tests (contact-auto-reply.test.ts).
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: vi.fn(),
+}))
+
 // Mock state storage
 let mockContactMessages: any[] = []
 let mockRateLimitResult: { success: boolean; limit: number; remaining: number; reset: number } = {

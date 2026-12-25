@@ -25,7 +25,7 @@ vi.mock('@/lib/monitoring/logger', () => ({
 }))
 
 interface Captured {
-  events: Array<{ email_queue_id: string | null; resend_id: string | null; event_type: string }>
+  events: Array<{ email_queue_id: string | null; resend_id: string | null; event_type: string; provider_event_id?: string | null }>
   suppressions: Array<{ email: string; reason: string }>
   queueUpdates: Array<{ id: string; status?: string }>
 }
@@ -58,6 +58,13 @@ function harness(queueRowsByResendId: Record<string, string> = {}) {
       }
       if (table === 'email_delivery_events') {
         return {
+          select: () => ({
+            eq: (_c: string, key: string) => ({
+              maybeSingle: async () => ({
+                data: captured.events.some((e) => e.provider_event_id === key) ? { id: 'seen' } : null,
+              }),
+            }),
+          }),
           insert: async (row: Captured['events'][number]) => {
             captured.events.push(row)
             return { error: null }
@@ -286,5 +293,59 @@ describe('Bounce classification (F-12) and queue correlation (F-11)', () => {
     expect(captured.events[0].event_type).toBe('email.delivered')
     expect(captured.queueUpdates[0]).toMatchObject({ id: 'queue-d', status: 'delivered' })
     expect(captured.suppressions).toHaveLength(0)
+  })
+})
+
+describe('Brevo event deduplication', () => {
+  // Brevo's `id` is the webhook configuration id: the same on every event.
+  const base = { id: 42, email: 'valid.user@example.com', 'message-id': '<mid-dedupe>', ts_event: 1700000000 }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    process.env.BREVO_WEBHOOK_SECRET = 'test_brevo_secret'
+    delete process.env.RESEND_WEBHOOK_SECRET
+  })
+
+  async function post(payload: Record<string, unknown>) {
+    const res = await webhookPost(brevoRequest(payload))
+    expect(res.status).toBe(200)
+  }
+
+  it('processes two different events that share the same webhook id', async () => {
+    const { captured } = harness()
+    await post({ ...base, event: 'click', link: 'https://example.com/a' })
+    await post({ ...base, event: 'click', link: 'https://example.com/b' })
+    await post({ ...base, event: 'opened' })
+    await post({ ...base, event: 'opened', ts_event: 1700000060 })
+    expect(captured.events).toHaveLength(4)
+  })
+
+  it('processes a redelivered event once', async () => {
+    const { captured } = harness()
+    await post({ ...base, event: 'delivered' })
+    await post({ ...base, event: 'delivered' })
+    expect(captured.events).toHaveLength(1)
+  })
+
+  it('suppresses on a hard bounce that follows a delivered event', async () => {
+    const { captured } = harness()
+    await post({ ...base, event: 'delivered' })
+    await post({ ...base, event: 'hard_bounce' })
+    expect(captured.suppressions).toHaveLength(1)
+  })
+
+  it('does not merge distinct events when message-id or timestamps are missing', async () => {
+    const { captured } = harness()
+    const bare = { id: 42, event: 'spam' }
+    await post({ ...bare, email: 'first@example.com' })
+    await post({ ...bare, email: 'second@example.com' })
+    await post({ ...bare, email: 'second@example.com' })
+    expect(captured.suppressions).toHaveLength(2)
+  })
+
+  it('counts an unsubscribe made through Brevo as the learner\'s own', async () => {
+    const { captured } = harness()
+    await post({ ...base, event: 'unsubscribed' })
+    expect(captured.suppressions).toEqual([expect.objectContaining({ reason: 'user_unsubscribe' })])
   })
 })

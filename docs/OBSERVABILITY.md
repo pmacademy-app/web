@@ -12,7 +12,8 @@ Code lives in `apps/web/`. All signals are free. The screens that show them are 
 | How much quota is used? | `email_provider_quota`, and `system_settings` for the optional-email counter. The provider dashboard counts every call, including direct auth mail |
 | Did an admin change something? | `admin_audit_logs` |
 | Are cron jobs running? | `cron_heartbeat:<job>` rows in `system_settings` |
-| Is the app up? | `GET /api/health` |
+| Is the app up? | `GET /api/health`, watched from outside ([`ops/uptime-check.md`](ops/uptime-check.md)) |
+| Did signups stop, lessons fall, unsubscribes rise or the email reserve run low? | `lib/growth/health-alerts.ts`: in the owner's daily summary and the panel's bell |
 | Suspicious sign-ins? | `security_event_counts` ([`SECURITY.md`](SECURITY.md) section 4c) |
 
 ## 2. Server errors outside `withRoute`

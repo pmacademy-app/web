@@ -15,6 +15,7 @@ const { mockSupabase, mockAuthUser, loggedAuditActions } = vi.hoisted(() => {
   return { mockSupabase, mockAuthUser, loggedAuditActions }
 })
 
+vi.mock('@/lib/notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
 vi.mock('@/lib/supabase', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/supabase')>()
   return {

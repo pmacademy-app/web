@@ -1,6 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Json } from '@/lib/supabase'
 import type { UserNotificationPreferences } from '@/lib/notifications/preferences/types'
+import { isChannelEnabledByPreferences } from '@/lib/notifications/preferences/defaults'
+import type { LearnerEmailHistory } from '@/lib/notifications/frequency-cap'
+import { findSuppressedEmails } from '@/lib/notifications/send-window'
 import { EmailAutomationsService } from '@/lib/notifications/automations/service'
 import { enqueueNotificationItem } from '@/lib/notifications/queue/processor'
 import { createInAppNotification } from '@/lib/notifications/in-app/service'
@@ -28,7 +31,9 @@ import { appOrigin } from '@/lib/hosts'
  * - What was sent (or held out) is recorded in notification_events, which is what decides the
  *   reminder and stops repeats, whatever the learner's in-app or email preferences.
  * - An automation toggle off disables that nudge entirely (no in-app either).
- * - `dryRun` counts who would be nudged and writes nothing.
+ * - An email the queue refuses (limit reached, a check that failed) leaves nothing behind: no
+ *   in-app note, no record, so a later run tries again.
+ * - `dryRun` counts who would be nudged (switched-off nudges too) and writes nothing.
  */
 
 export interface NudgeCandidate {
@@ -36,6 +41,8 @@ export interface NudgeCandidate {
   email: string
   name?: string | null
   preferences?: UserNotificationPreferences
+  /** From `loadFrequencyHistory`; the caller has already dropped capped learners. */
+  history?: LearnerEmailHistory
 }
 
 export interface NudgePageResult {
@@ -49,6 +56,8 @@ export interface NudgePageResult {
    * retry from delivering twice).
    */
   failed: number
+  /** The deadline passed before every candidate was looked at. */
+  stopped?: boolean
 }
 
 type Client = SupabaseClient<Database>
@@ -128,6 +137,8 @@ export async function runProofNudgesForPage(
      * first use, so the toggle read (an uncached HTTP call) happens once per run, not per page.
      */
     enabled?: Map<ProofNudgeKey, boolean>
+    /** Epoch ms after which no further group of learners is started. */
+    deadlineMs?: number
   },
 ): Promise<NudgePageResult> {
   const result: NudgePageResult = { sent: { 'nudge.portfolio_ready': 0, 'nudge.fellow_eligible': 0 }, heldOut: 0, skipped: false, failed: 0 }
@@ -137,25 +148,34 @@ export async function runProofNudgesForPage(
   for (const key of PROOF_NUDGE_KEYS) {
     if (!enabled.has(key)) enabled.set(key, await EmailAutomationsService.isAutomationEnabled(key))
   }
-  if (![...enabled.values()].some(Boolean)) return result
+  if (!opts.dryRun && ![...enabled.values()].some(Boolean)) return result
 
   const ids = candidates.map((c) => c.id)
   const [states, history] = await Promise.all([loadProofStates(supabase, ids), loadHistory(supabase, ids)])
   if (!states || !history) return { ...result, skipped: true }
 
   const origin = appOrigin()
+  // A suppressed address is nudged in-app only and never offered to the queue.
+  const suppressed = opts.dryRun ? new Set<string>() : await findSuppressedEmails(supabase, candidates.map((c) => c.email))
 
-  for (const candidate of candidates) {
-    const state = states.get(candidate.id)
-    if (!state) continue
-
-    // One learner's failure must not drop the rest of the page.
-    try {
-      await nudgeCandidate(supabase, candidate, state, history, enabled, origin, opts, result)
-    } catch (err) {
-      result.failed++
-      console.error(`[proof-nudges] Nudge failed for user ${candidate.id}:`, err)
-    }
+  for (let start = 0; start < candidates.length; start += 10) {
+    if (opts.deadlineMs !== undefined && Date.now() >= opts.deadlineMs) return { ...result, stopped: true }
+    await Promise.all(
+      candidates.slice(start, start + 10).map(async (candidate) => {
+        const state = states.get(candidate.id)
+        if (!state) return
+        // One learner's failure must not drop the rest of the page.
+        try {
+          const emailAllowed =
+            !suppressed.has(candidate.email.trim().toLowerCase()) &&
+            (!candidate.preferences || isChannelEnabledByPreferences(candidate.preferences, 'portfolio', 'email'))
+          await nudgeCandidate(supabase, candidate, state, history, enabled, origin, emailAllowed, opts, result)
+        } catch (err) {
+          result.failed++
+          console.error(`[proof-nudges] Nudge failed for user ${candidate.id}:`, err)
+        }
+      })
+    )
   }
 
   return result
@@ -168,11 +188,13 @@ async function nudgeCandidate(
   history: Map<string, NudgeHistory>,
   enabled: Map<ProofNudgeKey, boolean>,
   origin: string,
+  emailAllowed: boolean,
   opts: { now: Date; dryRun?: boolean },
   result: NudgePageResult,
 ): Promise<void> {
   for (const key of applicableNudges(state)) {
-    if (!enabled.get(key)) continue
+    const on = enabled.get(key)
+    if (!on && !opts.dryRun) continue
     const past = history.get(`${candidate.id}:${key}`) ?? EMPTY_NUDGE_HISTORY
     const round = nudgeRoundDue(past, opts.now)
     if (!round) continue
@@ -188,11 +210,37 @@ async function nudgeCandidate(
 
     if (opts.dryRun) {
       result.sent[key]++
+      // A switched-off nudge is only counted; the learner may still get the next one.
+      if (!on) continue
       return
     }
 
     const copy = COPY[key]
     const userName = candidate.name || candidate.email.split('@')[0]
+    // The email goes first: a refusal must leave no in-app note and no record behind.
+    const email = emailAllowed
+      ? await enqueueNotificationItem({
+          userId: candidate.id,
+          toEmail: candidate.email,
+          toName: userName,
+          channel: 'email',
+          templateKey: key,
+          templateVariables: {
+            userName,
+            nudge: key === 'nudge.portfolio_ready' ? 'portfolio_ready' : 'fellow_eligible',
+            isReminder: round === 'reminder',
+            ctaUrl: `${origin}${PORTFOLIO_SETTINGS_HREF}`,
+          },
+          eventId: idempotencyKey,
+          idempotencyKey,
+          eventType: key,
+          category: 'portfolio',
+          priorityLevel: 'low',
+          preloadedPreferences: candidate.preferences,
+          preloadedHistory: candidate.history,
+        })
+      : null
+    if (email && !email.success && !email.duplicate) return
     const inApp = await createInAppNotification({
       userId: candidate.id,
       idempotencyKey,
@@ -201,25 +249,6 @@ async function nudgeCandidate(
       body: round === 'reminder' ? `A quick reminder: ${copy.body}` : copy.body,
       actionUrl: PORTFOLIO_SETTINGS_HREF,
       priority: 'low',
-      preloadedPreferences: candidate.preferences,
-    })
-    const email = await enqueueNotificationItem({
-      userId: candidate.id,
-      toEmail: candidate.email,
-      toName: userName,
-      channel: 'email',
-      templateKey: key,
-      templateVariables: {
-        userName,
-        nudge: key === 'nudge.portfolio_ready' ? 'portfolio_ready' : 'fellow_eligible',
-        isReminder: round === 'reminder',
-        ctaUrl: `${origin}${PORTFOLIO_SETTINGS_HREF}`,
-      },
-      eventId: idempotencyKey,
-      idempotencyKey,
-      eventType: key,
-      category: 'portfolio',
-      priorityLevel: 'low',
       preloadedPreferences: candidate.preferences,
     })
     // The channels that really went out. A duplicate email is one an earlier run queued before it

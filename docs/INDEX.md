@@ -48,6 +48,7 @@ When two sources disagree, trust them in this order: production, the code, the m
 | [`ops/daily-blog.md`](ops/daily-blog.md) | The daily blog job: schedule, checks, how to pause it |
 | [`ops/dashboard-subdomain-plan.md`](ops/dashboard-subdomain-plan.md) | How `dashboard.prodily.app` works and how to roll it back |
 | [`ops/restore-drill.md`](ops/restore-drill.md) | Restoring a database backup |
+| [`ops/uptime-check.md`](ops/uptime-check.md) | An outside monitor on `/api/health` |
 | [`pending-approval/README.md`](../supabase/migrations/pending-approval/README.md) | Hand-run migrations: which are applied, how to run or undo each |
 | [`BASELINE_QUERIES.md`](BASELINE_QUERIES.md) | Read-only SQL behind the activation report |
 | [`MARKETING_EMAIL_HISTORY.md`](MARKETING_EMAIL_HISTORY.md) | Past marketing emails |

@@ -70,6 +70,7 @@ function emailQueueBuilder() {
   return builder
 }
 
+vi.mock('@/lib/notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
 vi.mock('@/lib/supabase', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   return {

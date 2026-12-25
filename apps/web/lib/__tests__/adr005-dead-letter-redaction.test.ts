@@ -14,6 +14,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase'
 import * as supabaseModule from '../supabase'
 
+vi.mock('@/lib/notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
 vi.mock('../notifications/feature-flags/service', () => ({
   globalFeatureFlagService: {
     isEnabled: vi.fn(() => true),

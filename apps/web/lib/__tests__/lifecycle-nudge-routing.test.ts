@@ -26,10 +26,11 @@ vi.mock('@/lib/growth/proof-nudges-run', () => ({ runProofNudgesForPage: mocks.r
 vi.mock('@/lib/growth/proof-state-db', () => ({ loadProofStates: vi.fn(async () => new Map()) }))
 vi.mock('@/lib/notifications/lifecycle/holdout', () => ({ isLifecycleHoldout: mocks.holdout }))
 vi.mock('@/lib/notifications/preferences/defaults', () => ({ getBatchUserNotificationPreferences: mocks.prefs }))
+vi.mock('@/lib/notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
 vi.mock('@/lib/notifications/automations/service', () => ({
   EmailAutomationsService: {
     isGlobalPauseActive: vi.fn(async () => false),
-    getDigestSchedules: vi.fn(async () => ({ dailyReminder: { hourUtc: 9 } })),
+    isAutomationEnabled: vi.fn(async () => true),
   },
 }))
 vi.mock('@/lib/supabase', async (importOriginal) => {

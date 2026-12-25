@@ -7,9 +7,15 @@ import { getBatchUserNotificationPreferences } from '@/lib/notifications/prefere
 import { enqueueNotificationItem } from '@/lib/notifications/queue/processor'
 import { getDueCardsCounts } from '@/lib/flashcards-due-counts'
 import { withCronHeartbeat } from '@/lib/monitoring/cron-heartbeat'
-import { daysSinceLastActivity, shouldSendReminder } from '@/lib/notifications/reminder-cadence'
+import {
+  daysSinceLastActivity,
+  endOfLocalDay,
+  localRecapWeekday,
+  shouldSendReminder,
+} from '@/lib/notifications/reminder-cadence'
+import { isFrequencyCapped, loadFrequencyHistory, wouldBlockRecap } from '@/lib/notifications/frequency-cap'
 import { findQueuedIdempotencyKeys, isInSendWindow } from '@/lib/notifications/send-window'
-import { getStreakStatusSummary } from '@/lib/streaks/streaks'
+import { getDaysDifference, getLocalDateString, getStreakStatusSummary } from '@/lib/streaks/streaks'
 import { createServiceRoleClient } from '@/lib/supabase'
 import { readRunCursor, writeRunCursor } from '@/lib/notifications/run-cursor'
 
@@ -66,6 +72,12 @@ export const POST = withRoute(
     }
 
     const isForced = query.force === 'true'
+    // Same-day rules: no morning reminder when another email covers the learner that day.
+    const recapOn =
+      schedules.weeklyRecap.enabled &&
+      (await EmailAutomationsService.isAutomationEnabled('learning.weekly_recap'))
+    const streakEmailOn = await EmailAutomationsService.isAutomationEnabled('lifecycle.streak_at_risk')
+    const freezeEmailOn = await EmailAutomationsService.isAutomationEnabled('lifecycle.freeze_used')
 
     const supabase = createServiceRoleClient()
     let remindersQueued = 0
@@ -74,6 +86,9 @@ export const POST = withRoute(
     let remindersSkippedNoDueCards = 0
     let remindersSkippedAlreadyQueued = 0
     let remindersSkippedCadence = 0
+    let remindersSkippedRecapDay = 0
+    let remindersSkippedStreakEmail = 0
+    let remindersSkippedFrequencyCapped = 0
     let skippedPages = 0
 
     const startTime = Date.now()
@@ -166,7 +181,7 @@ export const POST = withRoute(
           continue
         }
 
-        const { getUserLocalTime } = await import('@/lib/notifications/timezone')
+        const { getUserLocalTime, resolveLearnerTimezone } = await import('@/lib/notifications/timezone')
         // One clock per page, so the send window, the cadence and the streak agree on "today".
         const now = new Date()
 
@@ -182,12 +197,11 @@ export const POST = withRoute(
         for (const user of users) {
           if (!user.email) continue
           const userPref = prefMap.get(user.id)
-          // Prefer the timezone stored on the preferences row; fall back to the
-          // user's own profile timezone so no-preference-row learners are still
-          // scheduled in their real local window rather than defaulting to UTC.
-          const timezone = userPref?.timezone || user.timezone || 'UTC'
+          // Delivery time only. Streak days below stay in the raw users.timezone, the zone
+          // last_streak_date was written in.
+          const timezone = resolveLearnerTimezone(user.timezone, userPref?.timezone)
           const userLocalTime = getUserLocalTime(timezone, now)
-          const targetHour = userPref?.preferredReminderHour ?? dailySched.hourUtc ?? 9
+          const targetHour = userPref?.preferredReminderHour ?? 9
           if (!isForced && !isInSendWindow(userLocalTime, targetHour)) continue
           dueThisRun.set(user.id, {
             timezone,
@@ -213,13 +227,14 @@ export const POST = withRoute(
             remindersSkippedAlreadyQueued++
             continue
           }
-          const userLocalTime = due.localTime
+          const studyTimezone = user.timezone || 'UTC'
+          const studyToday = getLocalDateString(studyTimezone, now)
 
           // Phase 1.3 — a learner who already registered activity *today* (their
           // `last_streak_date`, stored in local-date terms by the streak engine,
           // equals today) has no need of a "come review" nudge. Skipping them keeps
           // the reminder targeted at the lapsed/quiet audience.
-          if (user.last_streak_date && user.last_streak_date === userLocalTime.localDate) {
+          if (user.last_streak_date && user.last_streak_date === studyToday) {
             remindersSkippedActiveToday++
             continue
           }
@@ -230,11 +245,40 @@ export const POST = withRoute(
           const quietDays = daysSinceLastActivity({
             lastStreakDate: user.last_streak_date,
             createdAt: user.created_at,
-            localDate: userLocalTime.localDate,
-            timezone: due.timezone,
+            localDate: studyToday,
+            timezone: studyTimezone,
           })
           if (!shouldSendReminder(quietDays)) {
             remindersSkippedCadence++
+            continue
+          }
+
+          const daysSinceStudy = user.last_streak_date
+            ? getDaysDifference(user.last_streak_date, studyToday)
+            : null
+
+          // On recap day a learner active in the last 7 days gets the recap instead: with a
+          // limit of 1 email a day, a reminder now would get the recap refused.
+          if (
+            recapOn &&
+            daysSinceStudy !== null &&
+            daysSinceStudy < 7 &&
+            due.localTime.localDayOfWeek === localRecapWeekday(schedules.weeklyRecap, due.timezone, now)
+          ) {
+            remindersSkippedRecapDay++
+            continue
+          }
+
+          // Dropped only when tonight's email really covers this learner: at risk (studied
+          // yesterday, no freeze) or freeze used (two days ago, a freeze available).
+          // shortcut: does not check that the day's regular sends will last until 8 PM; hold
+          // some back for priority 11 when full days (350 sent) become normal.
+          const hasFreeze = (user.streak_freezes_available ?? 0) > 0
+          const eveningEmailCovers =
+            (streakEmailOn && daysSinceStudy === 1 && !hasFreeze) ||
+            (freezeEmailOn && daysSinceStudy === 2 && hasFreeze)
+          if (eveningEmailCovers && (user.current_streak ?? 0) >= 3) {
+            remindersSkippedStreakEmail++
             continue
           }
 
@@ -258,10 +302,38 @@ export const POST = withRoute(
           }
         }
 
-        for (const { user, due } of candidates) {
+        const withDueCards = candidates.filter(({ user }) => (dueCounts?.get(user.id) ?? 0) > 0)
+        remindersSkippedNoDueCards += candidates.length - withDueCards.length
+
+        // One history read for the page. Unreadable: nothing is sent to this page.
+        let histories: Awaited<ReturnType<typeof loadFrequencyHistory>> = new Map()
+        if (withDueCards.length > 0) {
+          try {
+            histories = await loadFrequencyHistory(supabase, withDueCards.map((c) => c.user.id), now)
+          } catch (historyErr) {
+            skippedPages++
+            withDueCards.length = 0
+            const { logSystemError } = await import('@/lib/monitoring/logger')
+            after(() => logSystemError({
+              severity: 'error',
+              category: 'cron',
+              operation: 'cron_daily_reminder_history',
+              message: `Email history read failed in /api/cron/daily-reminder; page skipped: ${historyErr instanceof Error ? historyErr.message : String(historyErr)}`,
+            }))
+          }
+        }
+
+        for (const { user, due } of withDueCards) {
           const dueCount = dueCounts?.get(user.id) ?? 0
-          if (dueCount <= 0) {
-            remindersSkippedNoDueCards++
+          // Silent: an enqueue refusal would write a skipped-event row every hour.
+          const history = histories.get(user.id)
+          // The recap goes to learners who study, so only their reminders leave room for it.
+          const expectsRecap =
+            recapOn &&
+            Boolean(user.last_streak_date) &&
+            getDaysDifference(user.last_streak_date!, getLocalDateString(user.timezone || 'UTC', now)) < 7
+          if (history && (isFrequencyCapped(history, now) || (expectsRecap && wouldBlockRecap(history, now)))) {
+            remindersSkippedFrequencyCapped++
             continue
           }
 
@@ -276,7 +348,7 @@ export const POST = withRoute(
               streakFreezesAvailable: user.streak_freezes_available ?? 0,
               lastActivityDate: user.last_streak_date ?? '',
             },
-            due.timezone,
+            user.timezone || 'UTC',
             now
           )
 
@@ -299,6 +371,8 @@ export const POST = withRoute(
             category: 'learning',
             priorityLevel: 'medium',
             preloadedPreferences: userPref,
+            preloadedHistory: history,
+            expiresAt: endOfLocalDay(due.timezone, now),
           })
           if (result.success) remindersQueued++
         }
@@ -335,6 +409,9 @@ export const POST = withRoute(
       remindersSkippedNoDueCards,
       remindersSkippedAlreadyQueued,
       remindersSkippedCadence,
+      remindersSkippedRecapDay,
+      remindersSkippedStreakEmail,
+      remindersSkippedFrequencyCapped,
       skippedPages,
       // false means the time budget ran out; the next run continues from the saved cursor.
       reachedEnd,

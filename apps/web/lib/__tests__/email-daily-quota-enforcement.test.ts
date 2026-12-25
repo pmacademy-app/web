@@ -55,6 +55,9 @@ vi.mock('../notifications/providers', () => ({
   }),
 }))
 
+// The counter applies to regular email only, and this suite is not about the per-learner limit.
+vi.mock('../notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
+
 import { processEmailQueue } from '../notifications/queue/processor'
 
 function makeQueueRow(overrides: Partial<Record<string, unknown>> = {}) {
@@ -63,7 +66,7 @@ function makeQueueRow(overrides: Partial<Record<string, unknown>> = {}) {
     user_id: 'user-1',
     to_email: 'learner@example.com',
     to_name: 'Learner',
-    template_key: 'auth.welcome',
+    template_key: 'learning.daily_reminder',
     template_variables: {},
     attempt_count: 1,
     max_attempts: 3,

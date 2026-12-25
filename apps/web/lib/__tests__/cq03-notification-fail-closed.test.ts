@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // CQ-03: a failed suppression or preferences read must block the send, not fall
 // through to "not suppressed" / "default preferences (opted in)".
 
+vi.mock('@/lib/notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
 vi.mock('@/lib/notifications/feature-flags/service', () => ({
   globalFeatureFlagService: {
     isEnabled: vi.fn(() => true),
@@ -18,7 +19,8 @@ vi.mock('@/lib/notifications/automations/service', () => ({
     isGlobalPauseActive: vi.fn(async () => false),
     getDigestSchedules: vi.fn(async () => ({
       dailyReminder: { enabled: true, hourUtc: 9 },
-      weeklyRecap: { enabled: true, dayOfWeek: 0, hourUtc: 18 },
+      // A recap day away from today, so the daily reminder's recap-day rule never depends on the date.
+      weeklyRecap: { enabled: true, dayOfWeek: (new Date().getUTCDay() + 3) % 7, hourUtc: 18 },
     })),
     recordDigestRun: vi.fn(async () => undefined),
   },

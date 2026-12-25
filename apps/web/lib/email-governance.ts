@@ -64,7 +64,9 @@ export type GovernedEmailPurpose =
   | 'auth.reauthentication'
   | 'auth.invite'
   | 'contact.acknowledgement'
+  | 'contact.auto_reply'
   | 'support.inbound_forward'
+  | 'owner.daily_summary'
 
 /**
  * Per-recipient budget, by purpose.
@@ -85,10 +87,22 @@ const RECIPIENT_LIMITS: Record<GovernedEmailPurpose, { limit: number; windowMs: 
   // support volume, not for a single person's inbox. Per-submitter throttling for
   // this flow lives on the route's own IP/user rate limit.
   'contact.acknowledgement': { limit: 60, windowMs: 24 * 60 * 60 * 1000 },
+  // The reply to the person who used the public contact form.
+  'contact.auto_reply': { limit: 1, windowMs: 24 * 60 * 60 * 1000 },
   // Copies of inbound mail to hello@ forwarded to the same support inbox. Anyone on
   // the internet can mail that address, so this is a small fixed budget: once it is
   // spent the message is still stored in `contact_messages`, it just is not forwarded.
   'support.inbound_forward': { limit: 40, windowMs: 24 * 60 * 60 * 1000 },
+  // The window also counts failed tries; the per-day idempotency key is what keeps it to one.
+  'owner.daily_summary': { limit: 10, windowMs: 24 * 60 * 60 * 1000 },
+}
+
+/**
+ * Ceilings for a whole purpose over 24 hours. Anyone can type any address into the contact
+ * form, so without this the auto-reply could drain the quota kept for important mail.
+ */
+const DAILY_TOTAL_LIMITS: Partial<Record<GovernedEmailPurpose, number>> = {
+  'contact.auto_reply': 15,
 }
 
 /**
@@ -120,6 +134,8 @@ const IP_EMAIL_LIMIT = { limit: 15, windowMs: 60 * 60 * 1000 }
  *                  account's way back in, which a signup flood must not starve
  *   contact        the support inbox alert for the contact form
  *   support_inbound  forwarded copies of inbound mail to the support address
+ *   owner_summary    the owner's daily summary
+ *   contact_auto_reply  the reply to the person who used the contact form
  *
  * Each auth group gets an eighth of the daily allowance per hour (floor 20), so a burst
  * cannot spend the whole day in one hour, and recovery keeps its own budget. The groups
@@ -128,7 +144,7 @@ const IP_EMAIL_LIMIT = { limit: 15, windowMs: 60 * 60 * 1000 }
  */
 const AGGREGATE_WINDOW_MS = 60 * 60 * 1000
 
-export type GovernedAggregateGroup = 'auth_signup' | 'auth_recovery' | 'contact' | 'support_inbound'
+export type GovernedAggregateGroup = 'auth_signup' | 'auth_recovery' | 'contact' | 'support_inbound' | 'owner_summary' | 'contact_auto_reply'
 
 const AGGREGATE_GROUPS: Record<GovernedEmailPurpose, GovernedAggregateGroup> = {
   'auth.verify_email': 'auth_signup',
@@ -137,7 +153,9 @@ const AGGREGATE_GROUPS: Record<GovernedEmailPurpose, GovernedAggregateGroup> = {
   'auth.email_change_verify': 'auth_recovery',
   'auth.reauthentication': 'auth_recovery',
   'contact.acknowledgement': 'contact',
+  'contact.auto_reply': 'contact_auto_reply',
   'support.inbound_forward': 'support_inbound',
+  'owner.daily_summary': 'owner_summary',
 }
 
 const AGGREGATE_SIZING: Record<GovernedAggregateGroup, { divisor: number; floor: number }> = {
@@ -145,6 +163,8 @@ const AGGREGATE_SIZING: Record<GovernedAggregateGroup, { divisor: number; floor:
   auth_recovery: { divisor: 8, floor: 20 },
   contact: { divisor: 24, floor: 10 },
   support_inbound: { divisor: 24, floor: 10 },
+  owner_summary: { divisor: 24, floor: 10 },
+  contact_auto_reply: { divisor: 24, floor: 10 },
 }
 
 /** The rate-limit key of the platform-wide bucket a purpose draws from. */
@@ -420,6 +440,21 @@ export async function sendGovernedEmail(request: GovernedEmailRequest): Promise<
   if (!aggregateCheck.success) {
     await reportDecision({ purpose, maskedEmail, idempotencyKey, outcome: 'blocked', blocked: 'rate_limited_aggregate' })
     return { sent: false, blocked: 'rate_limited_aggregate', resetInMs: aggregateCheck.resetInMs }
+  }
+
+  // Counted only once the address passed its own limit, so repeats to one address do not
+  // use up the day's total.
+  const dailyTotal = DAILY_TOTAL_LIMITS[purpose]
+  if (dailyTotal) {
+    const totalCheck = await evaluatePersistentRateLimit(`email_daily_total:${purpose}`, {
+      limit: dailyTotal,
+      windowMs: 24 * 60 * 60 * 1000,
+      failClosed: true,
+    })
+    if (!totalCheck.success) {
+      await reportDecision({ purpose, maskedEmail, idempotencyKey, outcome: 'blocked', blocked: 'rate_limited_aggregate' })
+      return { sent: false, blocked: 'rate_limited_aggregate', resetInMs: totalCheck.resetInMs }
+    }
   }
 
   // 5. Durable idempotency claim. Concurrent duplicates lose the claim and return

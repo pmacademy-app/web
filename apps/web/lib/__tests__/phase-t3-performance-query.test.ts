@@ -11,6 +11,7 @@ import { processEmailQueue } from '../notifications/queue/processor'
 import { calculateSM2, SRSRating } from '../srs'
 
 // Mock lesson loader for curriculum and compiled lesson data
+vi.mock('@/lib/notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
 vi.mock('../lesson-loader', () => ({
   fetchCurriculumData: vi.fn().mockResolvedValue({
     lessons: [
@@ -108,7 +109,7 @@ describe('Phase T3 — Performance & Query Architecture Suite', () => {
                 id: `queue-${callCount}-${i}`,
                 user_id: `user-${i}`,
                 to_email: `user${i}@example.com`,
-                template_key: 'learning.daily_reminder',
+                template_key: 'auth.welcome',
                 template_variables: { userName: `User ${i}` },
                 attempt_count: 1,
                 max_attempts: 3,

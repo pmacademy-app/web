@@ -3,6 +3,7 @@ import crypto from 'crypto'
 import { NextRequest } from 'next/server'
 
 // Mock dependencies for isolation
+vi.mock('@/lib/notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
 vi.mock('@/lib/notifications/feature-flags/service', () => ({
   globalFeatureFlagService: {
     isEnabled: vi.fn(() => true),
