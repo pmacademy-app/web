@@ -159,6 +159,11 @@
   --color-primary-hover:     var(--color-primary-hover);
   --color-primary-soft:      var(--color-primary-soft);
   --color-ai:                var(--color-ai);
+  /* Website only: defined under .site-root. */
+  --color-ink-body:          var(--color-ink-body);
+  --color-brand:             var(--color-brand);
+  --color-sky:               var(--color-sky);
+  --color-sky-ink:           var(--color-sky-ink);
 
   /* Colors — Competency */
   --color-skill-discovery:   var(--color-skill-discovery);
@@ -543,19 +548,82 @@ body {
    does not use it.
 ---------------------------------------------------------------------------- */
 
-/* Re-points font-sans (and the bold aliases built on it) at the website face. */
+/* Re-points font-sans (and the bold aliases built on it) at the website face, and
+   re-points the colour tokens so existing utilities take the website look. The
+   signed-in app never carries .site-root, so it keeps the values from :root. */
 .site-root {
   --font-inter: var(--font-site-text);
+
+  --color-background:     #FFFFFF;
+  --color-foreground:     #011229;
+  --color-surface:        #FFFFFF;
+  --color-surface-muted:  #EFF5F2; /* tint panels */
+  --color-ink-muted:      #4B5A66; /* soft text */
+  --color-ink-body:       #2B3B4C; /* long running text and quiet links */
+  --color-border:         #DCE5E2; /* hairlines */
+  --color-border-strong:  #C3D0CC; /* field and line button edges */
+  --color-primary:        #00704F; /* green text and links */
+  --color-primary-hover:  #005A40;
+  --color-primary-soft:   #E6F4EE;
+  --color-focus:          #019E75;
+  --color-locked:         #5E6C77;
+  --color-brand:          #019E75; /* decoration and icons only: never white text on it */
+  --color-sky:            #06302F; /* behind the cloud pictures, under white text */
+  --color-sky-ink:        #E6F2EC; /* soft text on the sky */
+
+  --card:                 #FFFFFF;
+  --card-foreground:      #011229;
+  --popover:              #FFFFFF;
+  --popover-foreground:   #011229;
+  --secondary:            #EFF5F2;
+  --secondary-foreground: #011229;
+  --muted:                #EFF5F2;
+  --muted-foreground:     #4B5A66;
+  --input:                #C3D0CC;
+  --ring:                 #019E75;
+
   /* Deep brand green behind white text. */
-  --site-deep: color-mix(in srgb, var(--color-primary) 82%, var(--color-foreground));
+  --site-deep: var(--color-sky);
+  color: var(--color-foreground);
   font-family: var(--font-site-text), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.6;
 }
 
-/* Page background: warm paper with a quiet dot grid. */
+/* <body> sits outside .site-root, so it is painted here for overscroll and short pages. */
+body:has(.site-root) {
+  background-color: #FFFFFF;
+}
+
+/* Page background of the public layouts. */
 @utility bg-site {
   background-color: var(--color-background);
-  background-image: radial-gradient(var(--color-border) 1px, transparent 1.4px);
-  background-size: 28px 28px;
+}
+
+/* Faint drafting grid behind the footer, fading in from white. */
+@utility bg-footer-grid {
+  background-image:
+    linear-gradient(#FFFFFF, rgb(255 255 255 / 0) 60%),
+    linear-gradient(rgb(1 18 41 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(1 18 41 / 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
+  background-position: 0 0, 50% 0, 50% 0;
+}
+
+/* Cloud skies for the framed sections (components/marketing/site/page-parts.tsx).
+   `sky-hero`: the home hero. `sky-close`: page heads and closing calls to action.
+   `sky-tall`: portrait crops (phone hero, document panels). */
+@utility bg-sky-hero {
+  background: var(--color-sky) url('/marketing/site/sky-hero.webp') 50% 0 / cover no-repeat;
+}
+
+@utility bg-sky-close {
+  background:
+    linear-gradient(rgb(1 36 34 / 0.5), rgb(1 36 34 / 0) 78%),
+    var(--color-sky) url('/marketing/site/sky-close.webp') 50% 45% / cover no-repeat;
+}
+
+@utility bg-sky-tall {
+  background: var(--color-sky) url('/marketing/site/sky-tall.webp') 50% 100% / cover no-repeat;
 }
 
 /* Tints of one skill colour. Set --skill on the element or a parent:

@@ -1,17 +1,31 @@
 /**
- * Building blocks shared by every website page except the homepage (server components).
+ * Building blocks of the public website (server components).
  *
- * - LandscapeHeader: full-width clay landscape with white text. Curriculum and About.
- * - PageHeader: tinted panel with rounded lower corners and one small clay model.
- * - CtaCard: the dark green card that closes a page.
+ * - SkyFrame: the rounded cloud sky inside its white frame.
+ * - PageHead: the opening of a page, sky (centred) or tint (left).
+ * - CtaCard: the sky that closes a page, just above the footer.
+ * - SplitSection: heading in the left column, content in the right one.
+ * - FaqRow: one question that opens.
  *
- * All three run under the fixed navbar, so their top padding already leaves room for it.
+ * The header (components/layout/navbar.tsx) is absolutely positioned over the top of the
+ * page: 32px down on desktop, 16px on phones. SkyFrame `head` and PageHead leave that
+ * room, so put one of them first on the page and the bar sits inside its frame.
  */
 
 import type { ReactNode } from 'react'
+import { Minus, Plus } from 'lucide-react'
 
-import { Landscape, Model, type LandscapeName, type ModelName } from '@/components/marketing/site/art'
-import { EYEBROW, PAGE_TITLE, SECTION_GAP, SECTION_TITLE, SHADOW_PAPER, skillAccent } from '@/components/marketing/styles'
+import type { LandscapeName, ModelName } from '@/components/marketing/site/art'
+import {
+  CONTAINER,
+  EYEBROW,
+  PAGE_TITLE,
+  SECTION_GAP,
+  SECTION_LEAD,
+  SECTION_TITLE,
+  SPLIT_TITLE,
+  skillAccent,
+} from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
 import type { SkillCluster } from '@/types'
 
@@ -25,100 +39,179 @@ export function Eyebrow({ children, className }: { children: ReactNode; classNam
   )
 }
 
-interface PageHeaderProps {
+/** Top padding that clears the header: frame, bar, then the design's own space. */
+const HEAD_SPACE = 'pt-[7.5rem] md:pt-[9.75rem]'
+
+interface SkyFrameProps {
+  /** `hero`: home page. `close`: page heads and closing cards. */
+  picture?: 'hero' | 'close'
+  /** First block of the page: leaves room for the header inside the sky. */
+  head?: boolean
+  /** Classes of the sky itself (padding, height). */
+  className?: string
+  /** id of the heading that names the section. */
+  labelledBy?: string
+  children: ReactNode
+}
+
+export function SkyFrame({ picture = 'close', head = false, className, labelledBy, children }: SkyFrameProps) {
+  return (
+    <div className={cn('px-2 md:px-4', head && 'pt-2 md:pt-4')}>
+      <section
+        aria-labelledby={labelledBy}
+        className={cn(
+          'relative overflow-hidden rounded-[1.375rem] text-surface md:rounded-[1.875rem]',
+          picture === 'hero' ? 'bg-sky-hero' : 'bg-sky-close',
+          head && 'pt-[7rem] md:pt-[8.75rem]',
+          className,
+        )}
+      >
+        {children}
+      </section>
+    </div>
+  )
+}
+
+interface PageHeadProps {
+  tone?: 'sky' | 'tint'
   title: ReactNode
   /** id for the h1, when a section is labelled by it. */
   titleId?: string
-  eyebrow?: ReactNode
   lead?: ReactNode
-  /** Small clay model at the right edge. */
-  model?: ModelName
-  skill?: SkillCluster
-  /** Breadcrumb or back link above the eyebrow. */
+  eyebrow?: ReactNode
+  /** Breadcrumb or back link above the title. */
   above?: ReactNode
   /** Search field, buttons or meta line under the lead. */
   children?: ReactNode
+  skill?: SkillCluster
   className?: string
 }
 
-export function PageHeader({ title, titleId, eyebrow, lead, model, skill, above, children, className }: PageHeaderProps) {
-  return (
-    <header
-      style={skill ? skillAccent(skill) : undefined}
-      className={cn('bg-tint rounded-b-[1.75rem] pb-9 pt-28 sm:rounded-b-[3rem] sm:pb-14 sm:pt-36 lg:pt-40', className)}
-    >
-      <div className="mx-auto flex max-w-[1200px] items-end justify-between gap-10 px-5 lg:px-6">
-        <div className="min-w-0 flex-1">
-          {above ? <div className="mb-4">{above}</div> : null}
-          {eyebrow ? <Eyebrow className="mb-4">{eyebrow}</Eyebrow> : null}
-          <h1 id={titleId} className={cn(PAGE_TITLE, 'max-w-[20ch]')}>
-            {title}
-          </h1>
-          {lead ? <p className="mt-5 max-w-[56ch] text-body-lg leading-relaxed text-foreground/80 text-pretty">{lead}</p> : null}
-          {children ? <div className="mt-7">{children}</div> : null}
+export function PageHead({ tone = 'tint', title, titleId, lead, eyebrow, above, children, skill, className }: PageHeadProps) {
+  const sky = tone === 'sky'
+  const content = (
+    <>
+      {above ? <div className="mb-6">{above}</div> : null}
+      {eyebrow ? <Eyebrow className={cn('mb-4', sky && 'justify-center text-sky-ink')}>{eyebrow}</Eyebrow> : null}
+      <h1 id={titleId} className={cn(PAGE_TITLE, 'max-w-[15em]', sky && 'mx-auto max-w-[17em] text-surface')}>
+        {title}
+      </h1>
+      {lead ? <p className={cn(SECTION_LEAD, 'mt-[1.375rem]', sky && 'mx-auto max-w-[31em] text-sky-ink')}>{lead}</p> : null}
+      {children ? <div className={cn('mt-8', sky && 'flex flex-wrap justify-center gap-3')}>{children}</div> : null}
+    </>
+  )
+
+  if (sky) {
+    return (
+      <header style={skill ? skillAccent(skill) : undefined} className={cn('px-2 pt-2 md:px-4 md:pt-4', className)}>
+        <div
+          className={cn(
+            'bg-sky-close rounded-[1.375rem] px-5 pb-[9.375rem] text-center text-surface md:rounded-[1.875rem] md:px-9 md:pb-[11.5rem]',
+            HEAD_SPACE,
+          )}
+        >
+          {content}
         </div>
-        {model ? <Model name={model} size={128} className={cn('max-lg:hidden', SHADOW_PAPER)} /> : null}
+      </header>
+    )
+  }
+
+  return (
+    <header style={skill ? skillAccent(skill) : undefined} className={cn('px-2 pt-2 md:px-4 md:pt-4', className)}>
+      <div className={cn('rounded-[1.375rem] bg-surface-muted px-5 pb-12 md:rounded-[1.875rem] md:px-9 md:pb-[5.25rem]', HEAD_SPACE, 'md:pt-[10.75rem]')}>
+        <div className="mx-auto max-w-[1120px]">{content}</div>
       </div>
     </header>
   )
 }
 
+interface PageHeaderProps extends Omit<PageHeadProps, 'tone'> {
+  /** No longer drawn. Kept while pages move to PageHead. */
+  model?: ModelName
+}
+
+/** Older name for the tint PageHead. */
+export function PageHeader({ model: _model, ...props }: PageHeaderProps) {
+  return <PageHead {...props} />
+}
+
 interface LandscapeHeaderProps {
   title: ReactNode
   lead?: ReactNode
-  landscape: LandscapeName
-  /** object-position utilities for the picture. */
+  /** No longer drawn. Kept while pages move to PageHead. */
+  landscape?: LandscapeName
   position?: string
   children?: ReactNode
 }
 
-export function LandscapeHeader({ title, lead, landscape, position, children }: LandscapeHeaderProps) {
+/** Older name for the sky PageHead. */
+export function LandscapeHeader({ title, lead, children }: LandscapeHeaderProps) {
   return (
-    <header className="bg-[var(--site-deep)] relative isolate flex flex-col justify-end overflow-hidden pt-72 sm:min-h-[42rem] sm:pt-80 lg:min-h-[44rem]">
-      <div className="absolute inset-x-0 top-0 -z-10 h-80 [mask-image:linear-gradient(to_bottom,black_55%,transparent)] sm:h-[74%] lg:h-[88%] sm:[mask-image:linear-gradient(to_bottom,black_38%,transparent)]">
-        <Landscape name={landscape} preload className={position} />
-      </div>
-      {/* Dark green rises from the bottom, so the white text always sits on a solid tone. */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 max-sm:hidden bg-[linear-gradient(to_top,var(--site-deep)_34%,transparent_78%)]"
-      />
-      <div className="mx-auto grid w-full max-w-[1200px] gap-7 px-5 pb-14 sm:pb-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-14 lg:px-6">
-        <h1 className={cn(PAGE_TITLE, 'text-surface')}>{title}</h1>
-        <div>
-          {lead ? <p className="max-w-[46ch] text-body-lg font-medium leading-relaxed text-surface text-pretty">{lead}</p> : null}
-          {children ? <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">{children}</div> : null}
-        </div>
-      </div>
-    </header>
+    <PageHead tone="sky" title={title} lead={lead}>
+      {children}
+    </PageHead>
   )
 }
 
 interface CtaCardProps {
   title: ReactNode
   text?: ReactNode
-  /** One or two buttons: BUTTON_SECONDARY first, BUTTON_ACCENT second. */
+  /** One or two buttons: BUTTON_WHITE (or SECONDARY) first, BUTTON_GLASS second. */
   children: ReactNode
   headingId?: string
 }
 
 export function CtaCard({ title, text, children, headingId = 'page-cta-heading' }: CtaCardProps) {
   return (
-    <section aria-labelledby={headingId} className={cn(SECTION_GAP, 'mx-auto max-w-[1424px] px-2 sm:px-3')}>
-      <div className="bg-[var(--site-deep)] grid overflow-hidden rounded-[1.75rem] p-2 text-surface sm:rounded-[2.5rem] sm:p-3 lg:grid-cols-2">
-        <div className="flex flex-col justify-between gap-9 p-5 pt-7 sm:p-9 lg:p-12">
-          <div>
-            <h2 id={headingId} className={cn(SECTION_TITLE, 'max-w-[16ch] text-surface')}>
-              {title}
-            </h2>
-            {text ? <p className="mt-4 max-w-[44ch] text-body-lg leading-relaxed text-surface/90 text-pretty">{text}</p> : null}
-          </div>
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">{children}</div>
-        </div>
-        <div className="relative h-56 overflow-hidden rounded-[1.375rem] sm:h-80 sm:rounded-[2rem] lg:h-auto lg:min-h-[24rem]">
-          <Landscape name="sunset" sizes="(min-width: 1024px) 700px, 100vw" className="object-[70%_60%]" />
-        </div>
-      </div>
+    <div className={SECTION_GAP}>
+      <SkyFrame labelledBy={headingId} className="px-5 pb-[8.75rem] pt-[4.5rem] text-center md:pb-[11.875rem] md:pt-28">
+        <h2 id={headingId} className={cn(SECTION_TITLE, 'mx-auto max-w-[18em] text-surface')}>
+          {title}
+        </h2>
+        {text ? <p className={cn(SECTION_LEAD, 'mx-auto mt-[1.375rem] max-w-[31em] text-sky-ink')}>{text}</p> : null}
+        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">{children}</div>
+      </SkyFrame>
+    </div>
+  )
+}
+
+interface SplitSectionProps {
+  title: ReactNode
+  headingId: string
+  className?: string
+  children: ReactNode
+}
+
+/** A section with its h2 on the left. Wrap rows in `HAIRLINE_ROWS` for ruled lists. */
+export function SplitSection({ title, headingId, className, children }: SplitSectionProps) {
+  return (
+    <section
+      aria-labelledby={headingId}
+      className={cn(
+        CONTAINER,
+        SECTION_GAP,
+        'grid gap-6 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-[clamp(2rem,6vw,5.5rem)]',
+        className,
+      )}
+    >
+      <h2 id={headingId} className={SPLIT_TITLE}>
+        {title}
+      </h2>
+      <div className="min-w-0">{children}</div>
     </section>
+  )
+}
+
+/** One question of a list. Put several inside a `HAIRLINE_ROWS` wrapper. */
+export function FaqRow({ question, children, id }: { question: ReactNode; children: ReactNode; id?: string }) {
+  return (
+    <details id={id} className="group">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-5 py-[1.375rem] text-[1.15625rem] font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus [&::-webkit-details-marker]:hidden">
+        {question}
+        <Plus size={20} aria-hidden="true" className="shrink-0 text-primary group-open:hidden" />
+        <Minus size={20} aria-hidden="true" className="hidden shrink-0 text-primary group-open:block" />
+      </summary>
+      <div className="pb-[1.625rem] pr-12 text-ink-body text-pretty">{children}</div>
+    </details>
   )
 }

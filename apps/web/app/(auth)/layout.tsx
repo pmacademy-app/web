@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={cn(SITE_FONTS, 'relative min-h-[100dvh] bg-surface-muted text-foreground')}>
+    <div className={cn(SITE_FONTS, 'bg-site relative min-h-[100dvh] text-foreground')}>
       {/* Skip link: must be the first focusable element */}
       <a
         href="#main-content"

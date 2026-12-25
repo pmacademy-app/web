@@ -45,12 +45,11 @@ describe('Phase 3 Information Architecture & Internal Linking Test Suite', () =>
     expect(navHrefs.includes('/curriculum')).toBe(true)
     expect(navHrefs.includes('/frameworks')).toBe(true)
 
-    const resourceGroup = FOOTER_LINK_GROUPS.find((g) => g.heading === 'Resources')
-    expect(resourceGroup).toBeDefined()
-    const resourceHrefs = resourceGroup?.links.map((l) => l.href)
-    expect(resourceHrefs?.includes('/curriculum')).toBe(true)
-    expect(resourceHrefs?.includes('/frameworks')).toBe(true)
-    expect(resourceHrefs?.includes('/lessons/lesson-001')).toBe(true)
+    // Redesigned footer: curriculum and the sample lesson sit under Product.
+    const footerHrefs = FOOTER_LINK_GROUPS.flatMap((g) => g.links.map((l) => l.href))
+    expect(footerHrefs).toContain('/curriculum')
+    expect(footerHrefs).toContain('/frameworks')
+    expect(footerHrefs).toContain('/lessons/lesson-001')
   })
 
   it('robots.txt allows /frameworks and /glossary', () => {

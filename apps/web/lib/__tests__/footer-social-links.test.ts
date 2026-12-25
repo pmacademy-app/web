@@ -11,15 +11,14 @@ vi.mock('next/link', () => ({
     React.createElement('a', { href, ...rest }, children),
 }))
 
-// Same for next/image, so the badge's src and alt text can be checked.
+// The footer's brand mark goes through next/image.
 vi.mock('next/image', () => ({
-  default: ({ src, alt, width, height }: { src: string; alt: string; width: number; height: number }) =>
-    React.createElement('img', { src, alt, width, height }),
+  default: ({ src, alt }: { src: string; alt: string }) => React.createElement('img', { src, alt }),
 }))
 
 import { Footer } from '@/components/layout/footer'
 import { BRAND } from '@/lib/brand'
-import { PRODUCT_HUNT_BADGE_PATH, PRODUCT_HUNT_LAUNCH_URL } from '@/lib/launch/product-hunt-launch'
+import { PRODUCT_HUNT_LAUNCH_URL } from '@/lib/launch/product-hunt-launch'
 
 const html = renderToString(React.createElement(Footer))
 const dom = new JSDOM(`<!DOCTYPE html><html lang="en"><body>${html}</body></html>`)
@@ -50,13 +49,11 @@ describe('Footer — social links', () => {
     }
   })
 
-  it('shows the Product Hunt badge from our own address, linked to the launch page', () => {
-    const badge = document.querySelector(`a[href="${PRODUCT_HUNT_LAUNCH_URL}"]`)
-    expect(badge?.getAttribute('target')).toBe('_blank')
-    expect(badge?.getAttribute('rel')).toContain('noopener')
-    const image = badge?.querySelector('img')
-    expect(image?.getAttribute('src')).toBe(PRODUCT_HUNT_BADGE_PATH)
-    expect(image?.getAttribute('alt')).toContain('Product Hunt')
+  it('links to the Product Hunt page safely in a new tab', () => {
+    const chip = document.querySelector(`a[href="${PRODUCT_HUNT_LAUNCH_URL}"]`)
+    expect(chip?.textContent).toContain('Product Hunt')
+    expect(chip?.getAttribute('target')).toBe('_blank')
+    expect(chip?.getAttribute('rel')).toContain('noopener')
   })
 
   it('keeps the existing footer navigation intact', () => {
