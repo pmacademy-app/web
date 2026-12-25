@@ -46,7 +46,8 @@ describe('Badge & Achievement System Unit Test Suite', () => {
       expect(progressStreak.progressPercentage).toBe(71)
 
       const progressEarned = calculateBadgeProgress(firstLessonBadge, { ...unearnedStats, lessonsCompletedCount: 1 })
-      expect(progressEarned.isEarned).toBe(true)
+      // Reaching the goal is not earning: only a stored row is (audit 2026-12).
+      expect(progressEarned.isEarned).toBe(false)
       expect(progressEarned.progressPercentage).toBe(100)
     })
   })
@@ -64,6 +65,7 @@ describe('Badge & Achievement System Unit Test Suite', () => {
         longestStreak: 7,
         capstonesSubmittedCount: 1,
         isPortfolioPublic: true,
+        username: 'learner',
       }
 
       const alreadyEarned = new Set<string>(['first_lesson', 'first_perfect_quiz'])

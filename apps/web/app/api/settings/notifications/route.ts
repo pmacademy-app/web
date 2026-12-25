@@ -2,9 +2,22 @@ import { NextResponse } from 'next/server'
 import { requireUserId } from '@/lib/api/actor'
 import { RouteError, withRoute } from '@/lib/api/with-route'
 import { getLearnerDbForRequest } from '@/lib/auth'
+import { liftOwnUnsubscribe, readSuppression } from '@/lib/notifications/preferences/suppression'
 import { createDefaultNotificationPreferences } from '@/lib/notifications/preferences/defaults'
 import { logSystemError } from '@/lib/monitoring/logger'
 import { notificationPreferencesUpdateSchema } from '@/lib/api/contracts/settings'
+
+/** Every category a learner can unsubscribe from. Sign-in and password mails are not one. */
+const OPTIONAL_EMAIL_KEYS = [
+  'learning_email',
+  'achievements_email',
+  'certificates_email',
+  'portfolio_email',
+  'product_updates_email',
+  'marketing_email',
+] as const
+
+const ALL_OPTIONAL_EMAIL_OFF = Object.fromEntries(OPTIONAL_EMAIL_KEYS.map((key) => [key, false]))
 
 export const GET = withRoute(
   {
@@ -22,7 +35,7 @@ export const GET = withRoute(
   try {
     const { data: userRow } = await supabase
       .from('users')
-      .select('timezone')
+      .select('timezone, email')
       .eq('id', authUserId)
       .single()
 
@@ -31,6 +44,16 @@ export const GET = withRoute(
       .select('*')
       .eq('user_id', authUserId)
       .maybeSingle()
+
+    // While the address is suppressed nothing optional is sent, whatever the row says.
+    const email = userRow?.email?.trim().toLowerCase()
+    const suppression = email ? await readSuppression(email) : null
+    const emailState = suppression
+      ? {
+          email_blocked: suppression.reason === 'user_unsubscribe' ? 'unsubscribed' : 'undeliverable',
+        }
+      : {}
+    const emailOverrides = suppression ? ALL_OPTIONAL_EMAIL_OFF : {}
 
     if (!prefRow) {
       const defaultPrefs = createDefaultNotificationPreferences(authUserId)
@@ -51,7 +74,9 @@ export const GET = withRoute(
           marketing_email: defaultPrefs.marketing.email,
           marketing_in_app: defaultPrefs.marketing.inApp,
           preferred_reminder_hour: defaultPrefs.preferredReminderHour,
+          ...emailOverrides,
         },
+        ...emailState,
         timezone: (userRow)?.timezone || 'UTC',
       })
     }
@@ -63,7 +88,9 @@ export const GET = withRoute(
         ...prefRow,
         in_app_enabled: typedPref.all_in_app ?? typedPref.in_app_enabled ?? true,
         email_enabled: typedPref.all_email ?? typedPref.email_enabled ?? true,
+        ...emailOverrides,
       },
+      ...emailState,
       timezone: (userRow)?.timezone || 'UTC',
     })
   } catch (err) {
@@ -99,7 +126,19 @@ export const PATCH = withRoute(
 
     // The schema is strict, so `rest` holds only preference columns. user_id is
     // still set last so nothing in the body can ever point the write at another row.
+    // The form sends only what the learner changed, so a `true` here is something they just
+    // turned on. That lifts their own unsubscribe, never a bounce or a spam complaint.
+    const turnedOn = email_enabled === true || OPTIONAL_EMAIL_KEYS.some((key) => rest[key] === true)
+    let email: string | undefined
+    if (turnedOn) {
+      const { data: userRow } = await learnerDb.from('users').select('email').eq('id', authUserId).single()
+      email = userRow?.email?.trim().toLowerCase()
+    }
+    const liftUnsubscribe = email ? (await readSuppression(email))?.reason === 'user_unsubscribe' : false
+
     const updatePayload: Record<string, unknown> = {
+      // Everything the settings page showed as off stays off once the block is gone.
+      ...(liftUnsubscribe ? ALL_OPTIONAL_EMAIL_OFF : {}),
       ...rest,
       user_id: authUserId,
       updated_at: new Date().toISOString(),
@@ -126,6 +165,11 @@ export const PATCH = withRoute(
         details: { error: error.message },
       })
       throw new RouteError(500, 'SERVER_ERROR', 'Failed to update notification preferences')
+    }
+
+    // After the preferences are written, so the lifted address never sees the old ones.
+    if (liftUnsubscribe && email && !(await liftOwnUnsubscribe(email))) {
+      throw new RouteError(500, 'SERVER_ERROR', 'Your choices were saved, but email is still paused. Please save again.')
     }
 
     return NextResponse.json({ success: true, updated: body })

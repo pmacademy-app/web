@@ -126,6 +126,7 @@ export class FakeQueryBuilder implements PromiseLike<{ data: unknown; error: Err
   private isUpsert: boolean = false
   private mutationValues?: TableRow | TableRow[]
   private onConflictKey?: string
+  private ignoreDuplicates = false
 
   constructor(fake: SupabaseFake, tableName: string) {
     this.fake = fake
@@ -297,7 +298,8 @@ export class FakeQueryBuilder implements PromiseLike<{ data: unknown; error: Err
     return this
   }
 
-  upsert(values: TableRow | TableRow[], options?: { onConflict?: string }): this {
+  upsert(values: TableRow | TableRow[], options?: { onConflict?: string; ignoreDuplicates?: boolean }): this {
+    this.ignoreDuplicates = options?.ignoreDuplicates ?? false
     this.isUpsert = true
     this.mutationValues = values
     this.onConflictKey = options?.onConflict || 'id'
@@ -365,6 +367,7 @@ export class FakeQueryBuilder implements PromiseLike<{ data: unknown; error: Err
       const upserted: TableRow[] = []
       for (const row of rowsToUpsert) {
         const existingIdx = tableRows.findIndex((r) => r[key] === row[key])
+        if (existingIdx >= 0 && this.ignoreDuplicates) continue
         if (existingIdx >= 0) {
           const updatedRow = { ...tableRows[existingIdx], ...row, updated_at: new Date().toISOString() }
           tableRows[existingIdx] = updatedRow

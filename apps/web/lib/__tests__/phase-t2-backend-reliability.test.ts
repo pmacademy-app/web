@@ -34,7 +34,7 @@ import {
   getBatchUserNotificationPreferences,
 } from '@/lib/notifications/preferences/defaults'
 import { enqueueNotificationItem } from '@/lib/notifications/queue/processor'
-import { synchronizeProgressBadges, PROGRESS_DERIVED_BADGE_KEYS } from '@/lib/settings/settings-service'
+import { synchronizeProgressBadges } from '@/lib/settings/settings-service'
 import { recordQuizAttemptAction } from '@/lib/academy/lessons-db'
 import { resolveActor } from '@/lib/api/actor'
 
@@ -371,22 +371,6 @@ describe('Phase T2 — Core Backend Reliability Regression Suite', () => {
   // T2.4 — Progress Reset / Badge Consistency
   // ─────────────────────────────────────────────────────────────────────────────
   describe('T2.4: Progress Reset & Badge Consistency', () => {
-    it('identifies all progress-derived badges and leaves account-level badges untouched', () => {
-      expect(PROGRESS_DERIVED_BADGE_KEYS).toContain('first_lesson')
-      expect(PROGRESS_DERIVED_BADGE_KEYS).toContain('module_complete')
-      expect(PROGRESS_DERIVED_BADGE_KEYS).toContain('curriculum_explorer')
-      expect(PROGRESS_DERIVED_BADGE_KEYS).toContain('pm_academy_graduate')
-      expect(PROGRESS_DERIVED_BADGE_KEYS).toContain('first_perfect_quiz')
-      expect(PROGRESS_DERIVED_BADGE_KEYS).toContain('quiz_master')
-      expect(PROGRESS_DERIVED_BADGE_KEYS).toContain('first_capstone')
-      expect(PROGRESS_DERIVED_BADGE_KEYS).toContain('capstones_all')
-
-      // Account-level badges NOT in progress reset list
-      expect(PROGRESS_DERIVED_BADGE_KEYS).not.toContain('portfolio_published')
-      expect(PROGRESS_DERIVED_BADGE_KEYS).not.toContain('first_level_up')
-      expect(PROGRESS_DERIVED_BADGE_KEYS).not.toContain('streak_7')
-    })
-
     it('full progress reset revokes progress-derived badges from user_badges', async () => {
       const deletedBadgeIds: string[] = []
       const localSupabase = {
@@ -412,14 +396,14 @@ describe('Phase T2 — Core Backend Reliability Regression Suite', () => {
               }),
             }
           }
-          return {
-            delete: vi.fn().mockReturnThis(),
-            eq: vi.fn().mockResolvedValue({ error: null }),
-          }
+          // Nothing is left: no lessons, no capstones.
+          const none = Promise.resolve({ data: [], error: null })
+          const chain = { select: vi.fn().mockReturnThis(), eq: vi.fn(() => Object.assign(none, { in: () => none })) }
+          return chain
         }),
       }
 
-      await synchronizeProgressBadges(localSupabase as never, 'user-reset', true)
+      await synchronizeProgressBadges(localSupabase as never, 'user-reset')
       expect(deletedBadgeIds).toEqual(['b-first-lesson', 'b-grad'])
     })
 
@@ -477,7 +461,7 @@ describe('Phase T2 — Core Backend Reliability Regression Suite', () => {
         }),
       }
 
-      await synchronizeProgressBadges(localSupabase as never, 'user-mod-reset', false)
+      await synchronizeProgressBadges(localSupabase as never, 'user-mod-reset')
       expect(deletedBadgeIds).toEqual(['b-mod'])
     })
   })

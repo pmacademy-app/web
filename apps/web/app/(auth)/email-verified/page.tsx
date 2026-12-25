@@ -3,7 +3,7 @@
 import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { CheckCircle2, XCircle, ArrowRight } from 'lucide-react'
+import { CheckCircle2, XCircle, ArrowRight, MailCheck } from 'lucide-react'
 import { AuthShell } from '@/components/marketing/site/auth-shell'
 import { BUTTON_PRIMARY } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
@@ -20,7 +20,10 @@ const CTA = cn(BUTTON_PRIMARY, 'mt-8 h-14 w-full bg-primary text-primary-foregro
  */
 function EmailVerifiedContent() {
   const searchParams = useSearchParams()
-  const isError = searchParams.get('status') === 'error'
+  const status = searchParams.get('status')
+  const isError = status === 'error'
+  const isPending = status === 'pending'
+  const Icon = isError ? XCircle : isPending ? MailCheck : CheckCircle2
 
   return (
     <>
@@ -30,13 +33,15 @@ function EmailVerifiedContent() {
           isError ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary',
         )}
       >
-        {isError ? <XCircle className="size-7" aria-hidden="true" /> : <CheckCircle2 className="size-7" aria-hidden="true" />}
+        <Icon className="size-7" aria-hidden="true" />
       </span>
-      <h1 className={TITLE}>{isError ? 'Link Expired or Invalid' : 'Email Address Updated!'}</h1>
+      <h1 className={TITLE}>{isError ? 'Link Expired or Invalid' : isPending ? 'One More Confirmation' : 'Email Address Updated!'}</h1>
       <p className={LEAD}>
         {isError
-          ? 'This email confirmation link is no longer valid, as it may have expired or already been used. Your email address has not been changed.'
-          : 'Your new email address has been confirmed and is now active on your account.'}
+          ? 'This email confirmation link is no longer valid, as it may have expired or already been used. If you have not opened the links in both inboxes, request the change again. Settings shows the address that is active now.'
+          : isPending
+            ? 'This link is confirmed, but your email has not changed yet. Open the link we sent to your other inbox (current or new address) to finish.'
+            : 'Your new email address has been confirmed and is now active on your account.'}
       </p>
       <Link href="/settings?tab=security" className={CTA}>
         {isError ? 'Request the Change Again' : 'Go to Security Settings'}

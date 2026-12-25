@@ -135,11 +135,11 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     key: 'streak_comeback',
     name: 'Comeback Kid',
-    description: 'Recovered a broken streak using an earned streak freeze.',
+    description: 'Missed a day and kept your streak with a streak freeze.',
     category: 'streak',
     icon: 'RotateCw',
     targetGoal: 1,
-    criteriaText: '1 freeze recovery',
+    criteriaText: 'Use 1 streak freeze',
   },
 
   // Capstone Badges
@@ -166,11 +166,11 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     key: 'portfolio_published',
     name: 'Public Craftsman',
-    description: 'Published your public portfolio for peers and recruiters.',
+    description: 'Made your portfolio public under your own username.',
     category: 'portfolio',
     icon: 'Globe',
     targetGoal: 1,
-    criteriaText: 'Publish public portfolio',
+    criteriaText: 'Public portfolio with a username',
   },
 
   // Completion Badges

@@ -8,7 +8,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { unstable_cache } from 'next/cache'
 import { isUniqueViolation, type Selected } from '@/lib/db'
-import type { Database } from '@/lib/supabase'
+import { createServiceRoleClient, type Database } from '@/lib/supabase'
 import { BADGE_DEFINITIONS, type BadgeDefinition } from '@/config/badges'
 import { countCompletedModules } from '@/lib/curriculum-registry'
 import {
@@ -119,7 +119,6 @@ async function fetchUserStatsForBadges(
     longestStreak: user?.longest_streak || 0,
     capstonesSubmittedCount,
     isPortfolioPublic: user?.is_portfolio_public ?? true,
-    usedStreakFreeze: (user?.streak_freezes_available ?? 0) > 0,
     email: user?.email || '',
     name: user?.name || '',
     username: user?.username ?? null,
@@ -161,6 +160,27 @@ export async function getBadgeCatalog(supabase: SupabaseClient<Database>): Promi
     })()
   } catch (err) {
     console.warn('[badges-db] Badge catalog unavailable:', err)
+    return []
+  }
+}
+
+/** Keys of the badges stored for a learner, for the public portfolio. Empty when unreadable. */
+export async function getEarnedBadgeKeys(supabase: SupabaseClient<Database>, userId: string): Promise<string[]> {
+  const [catalog, { data, error }] = await Promise.all([
+    getBadgeCatalog(supabase),
+    supabase.from('user_badges').select('badge_id').eq('user_id', userId),
+  ])
+  if (error) console.warn('[badges-db] user_badges read failed:', error.message)
+  const earned = new Set((data ?? []).map((row) => row.badge_id))
+  return catalog.filter((badge) => earned.has(badge.id)).map((badge) => badge.key)
+}
+
+/** getEarnedBadgeKeys for the cached public page, which has no learner session. */
+export async function getPublicEarnedBadgeKeys(userId: string): Promise<string[]> {
+  try {
+    return await getEarnedBadgeKeys(createServiceRoleClient(), userId)
+  } catch (err) {
+    console.warn('[badges-db] Earned badges unavailable:', err)
     return []
   }
 }
@@ -234,6 +254,8 @@ export async function getUserBadgesData(
 export interface AwardBadgesOptions {
   /** Award only these badges. Every eligible badge when omitted. */
   onlyKeys?: readonly string[]
+  /** Set by the streak update that has just spent a freeze. No stored column records it. */
+  usedStreakFreeze?: boolean
 }
 
 /**
@@ -246,7 +268,7 @@ export interface AwardBadgesOptions {
 export async function evaluateAndAwardBadges(
   supabase: SupabaseClient<Database>,
   userId: string,
-  { onlyKeys }: AwardBadgesOptions = {}
+  { onlyKeys, usedStreakFreeze }: AwardBadgesOptions = {}
 ): Promise<BadgeDefinition[]> {
   const [stats, dbBadges, { data: userBadges }] = await Promise.all([
     fetchUserStatsForBadges(supabase, userId, undefined, { strict: true }),
@@ -270,7 +292,7 @@ export async function evaluateAndAwardBadges(
   }
 
   // Evaluate newly eligible badges
-  const newlyEligible = evaluateEligibleBadges(stats, earnedKeys).filter(
+  const newlyEligible = evaluateEligibleBadges({ ...stats, usedStreakFreeze }, earnedKeys).filter(
     (badge) => !onlyKeys || onlyKeys.includes(badge.key)
   )
   if (newlyEligible.length === 0) {

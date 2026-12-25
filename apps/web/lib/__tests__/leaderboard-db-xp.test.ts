@@ -330,8 +330,9 @@ describe('weekly leaderboard RPC path', () => {
 
     expect(payload.entries.length).toBe(2300)
     expect(rpcCalls.map((a) => a.p_offset)).toEqual([0, 1000, 2000])
-    // The JS fallback did not run.
-    expect(rangeCalls.users).toBeUndefined()
+    // The JS fallback did not run. (users is read once, for the portfolio links.)
+    expect(rangeCalls.xp_events).toBeUndefined()
+    expect(rangeCalls.user_lesson_progress).toBeUndefined()
   })
 
   /** The viewer's own users row, as selectSingleRankedUser reads it. */

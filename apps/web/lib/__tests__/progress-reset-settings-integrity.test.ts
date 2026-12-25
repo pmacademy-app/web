@@ -64,12 +64,16 @@ describe('Phase 3: progress reset and platform settings integrity', () => {
     await expect(resetProgress(supabase, 'user-1', 'pm-foundations')).resolves.not.toThrow()
   })
 
-  it('performs full user progress reset and purges capstone submissions cleanly', async () => {
+  it('performs a full progress reset without touching capstones, reflections or flashcards', async () => {
     const { resetProgress } = await import('@/lib/settings/settings-service')
     const { createServiceRoleClient } = await import('@/lib/supabase')
     const supabase = createServiceRoleClient() as any
+    const from = vi.spyOn(supabase, 'from')
 
     await expect(resetProgress(supabase, 'user-1', 'all')).resolves.not.toThrow()
+    const touched = from.mock.calls.map(([table]) => table)
+    expect(touched).not.toContain('reflections')
+    expect(touched).not.toContain('user_flashcard_srs')
   })
 
   it('reads the product settings the learner app runs on', async () => {

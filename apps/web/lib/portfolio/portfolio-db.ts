@@ -114,6 +114,8 @@ export interface PortfolioSettingsData {
   portfolioLayout?: PortfolioSectionId[]
   featuredCapstoneId?: string | null
   portfolioViewCount?: number
+  /** Read only: offered to a learner who has not saved a username. Never used in a link. */
+  suggestedUsername?: string
   /** Admin override for automatic Portfolio Verification, if any (null = automatic). */
   verificationOverride?: PortfolioVerificationOverride
 }
@@ -176,7 +178,7 @@ export async function getPublicPortfolioData(
     // Public submitted capstones (respecting individual is_public opt-out and admin moderation unpublish)
     supabase
       .from('capstone_submissions')
-      .select('id, module_slug, content, submitted_at, status')
+      .select('id, module_slug, brief_version, content, submitted_at, status')
       .eq('user_id', userId)
       .in('status', ['submitted', 'reviewed'])
       .neq('is_public', false)
@@ -213,7 +215,7 @@ export async function getPublicPortfolioData(
 
   // Format capstone cards
   const capstones: PublicCapstoneItem[] = (submissions ?? []).map((sub) => {
-    const def = getCapstoneDefinition(sub.module_slug)
+    const def = getCapstoneDefinition(sub.module_slug, sub.brief_version)
     const reflectionKey = `capstone-${sub.module_slug}`
     const ref = publicReflectionMap.get(reflectionKey)
     const wordCount = (sub.content || '').trim().split(/\s+/).filter(Boolean).length
@@ -450,13 +452,13 @@ export async function getLearnerSubmittedCapstones(
 ): Promise<LearnerSubmittedCapstoneSummary[]> {
   const { data: rows } = await supabase
     .from('capstone_submissions')
-    .select('id, module_slug, is_public, submitted_at, status')
+    .select('id, module_slug, brief_version, is_public, submitted_at, status')
     .eq('user_id', userId)
     .in('status', ['submitted', 'reviewed'])
     .order('submitted_at', { ascending: false })
 
   return (rows ?? []).map((row) => {
-    const def = getCapstoneDefinition(row.module_slug)
+    const def = getCapstoneDefinition(row.module_slug, row.brief_version)
     return {
       id: row.id,
       moduleSlug: row.module_slug,
@@ -516,7 +518,9 @@ export async function getPortfolioSettings(
     : DEFAULT_PORTFOLIO_LAYOUT
 
   return {
-    username: user.username || fallbackUsername,
+    // No saved username, no link: portfolios are public by default, so none is assigned here.
+    username: user.username || '',
+    ...(!user.username && validateUsername(fallbackUsername).isValid ? { suggestedUsername: fallbackUsername } : {}),
     name: user.name || '',
     bio: user.bio || '',
     avatarUrl: user.avatar_url || '',
@@ -539,13 +543,19 @@ export async function updatePortfolioSettings(
   userId: string,
   settings: PortfolioSettingsData
 ): Promise<{ success: boolean; settings: PortfolioSettingsData; previousUsername: string | null }> {
-  // 1. Validate username
-  const usernameCheck = validateUsername(settings.username)
-  if (!usernameCheck.isValid) {
+  const cleanUsername = settings.username.trim().toLowerCase()
+
+  // 1. Validate username. Someone who never claimed one can still save the rest, so nobody has
+  //    to claim a public link just to make their portfolio private. A saved one cannot be emptied.
+  let mayStayEmpty = false
+  if (!cleanUsername) {
+    const { data: current, error } = await supabase.from('users').select('username').eq('id', userId).single()
+    mayStayEmpty = !error && !current.username
+  }
+  const usernameCheck = validateUsername(cleanUsername)
+  if (!usernameCheck.isValid && !mayStayEmpty) {
     throw new PortfolioValidationError(usernameCheck.reason || 'Invalid username.')
   }
-
-  const cleanUsername = settings.username.trim().toLowerCase()
 
   // 2. Validate URLs. https-only on write (N-2); stored http:// values keep
   //    rendering, because the read-side guard is a separate function.
@@ -560,7 +570,7 @@ export async function updatePortfolioSettings(
   }
 
   // 3. Check for unique username collision
-  const { data: existingUsers } = await supabase
+  const { data: existingUsers } = !cleanUsername ? { data: null } : await supabase
     .from('users')
     .select('id')
     // Escaped: `_` is common in usernames and is a single-character wildcard in ILIKE.
@@ -579,7 +589,7 @@ export async function updatePortfolioSettings(
 
   // 4. Update user record
   const updatePayload: TablesUpdate<'users'> = {
-    username: cleanUsername,
+    username: cleanUsername || null,
     name: settings.name.trim() || null,
     bio: settings.bio.trim() || null,
     avatar_url: settings.avatarUrl.trim() || null,
@@ -640,7 +650,7 @@ export async function updatePortfolioSettings(
     throw new Error('Failed to update portfolio settings.')
   }
 
-  if (updatePayload.is_portfolio_public) {
+  if (updatePayload.is_portfolio_public && cleanUsername) {
     try {
       const { data: userRec } = await supabase
         .from('users')

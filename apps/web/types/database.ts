@@ -172,6 +172,7 @@ export type Database = {
       }
       capstone_submissions: {
         Row: {
+          brief_version: number
           content: string
           id: string
           is_public: boolean
@@ -181,12 +182,14 @@ export type Database = {
           review_scores: Json | null
           reviewed_at: string | null
           reviewed_by: string | null
+          revision_content: string | null
           revision_count: number
           status: string
           submitted_at: string
           user_id: string | null
         }
         Insert: {
+          brief_version?: number
           content: string
           id?: string
           is_public?: boolean
@@ -196,12 +199,14 @@ export type Database = {
           review_scores?: Json | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          revision_content?: string | null
           revision_count?: number
           status?: string
           submitted_at?: string
           user_id?: string | null
         }
         Update: {
+          brief_version?: number
           content?: string
           id?: string
           is_public?: boolean
@@ -211,6 +216,7 @@ export type Database = {
           review_scores?: Json | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          revision_content?: string | null
           revision_count?: number
           status?: string
           submitted_at?: string

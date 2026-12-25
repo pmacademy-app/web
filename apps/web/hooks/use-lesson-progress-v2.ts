@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 import { useApiQuery } from '@/lib/api/hooks'
-import { apiPatch, apiPost } from '@/lib/api/client'
+import { apiPatch, apiPost, ApiRequestError } from '@/lib/api/client'
 import type { QuizSubmitProof } from '@/blocks/quiz/check-answer'
 
 export interface LessonProgressV2 {
@@ -17,6 +17,7 @@ export interface LessonProgressV2 {
 export interface QuizAttemptApiResponse {
   success: boolean
   isCompleted?: boolean
+  isPassed?: boolean
   isFirstLesson?: boolean
   totalCompletedLessons?: number
   correctCount?: number
@@ -105,7 +106,8 @@ export function useLessonProgressV2(lessonId: string, initialProgress?: LessonPr
         proof ? { attempts, attemptId: proof.attemptId, receipts: proof.receipts } : { attempts }
       )
       if (!res.ok) {
-        throw new Error(res.error.message)
+        // Keeps the status, so the quiz can say sign in again or wait.
+        throw new ApiRequestError(res.error)
       }
       const raw = res.data
       const data: QuizAttemptApiResponse = {
@@ -118,11 +120,12 @@ export function useLessonProgressV2(lessonId: string, initialProgress?: LessonPr
           prev
             ? {
                 ...prev,
-                status: 'completed',
+                // A completed lesson is never moved back by a lower retake.
+                status: data.isCompleted || prev.status === 'completed' ? 'completed' : 'in_progress',
                 quiz_score:
                   typeof data.scorePercentage === 'number' ? data.scorePercentage : prev.quiz_score,
                 xp_earned: (prev.xp_earned || 0) + (data.xpEarned || 0),
-                completed_at: prev.completed_at || nowIso,
+                completed_at: prev.completed_at || (data.isCompleted ? nowIso : null),
               }
             : prev,
         { revalidate: true }

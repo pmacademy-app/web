@@ -169,7 +169,7 @@ export default async function CertificateVerificationPage({ params }: PageProps)
   const isModuleCert = cert.type === 'module_completion' || cert.type === 'module'
   const rows: ReadonlyArray<readonly [string, string]> = [
     ['Credential Holder', cert.learnerName],
-    ['Username', `@${cert.username}`],
+    ...(cert.username ? [['Username', `@${cert.username}`] as const] : []),
     ['Lessons Completed', `${cert.lessonsCompleted} / 90`],
     ['Modules Completed', `${cert.modulesCompleted} / 9`],
     ['XP Earned', `${cert.totalXp.toLocaleString()} XP`],
@@ -233,9 +233,11 @@ export default async function CertificateVerificationPage({ params }: PageProps)
             </dl>
 
             {!isModuleCert && <p className="mt-5 text-[0.9375rem] font-semibold text-primary">Every lesson finished</p>}
-            <Link href={cert.portfolioUrl} target="_blank" rel="noopener noreferrer" className={cn(BUTTON_SECONDARY, 'mt-3')}>
-              View Full Portfolio
-            </Link>
+            {cert.portfolioUrl && (
+              <Link href={cert.portfolioUrl} target="_blank" rel="noopener noreferrer" className={cn(BUTTON_SECONDARY, 'mt-3')}>
+                View Full Portfolio
+              </Link>
+            )}
           </section>
 
           <div className="space-y-3">

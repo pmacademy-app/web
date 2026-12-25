@@ -114,7 +114,7 @@ export function LeaderboardScopeSwitcher({
   } else if (scope === 'friends') {
     activeEntries = friendEntries
     activePersonalEntry = friendEntries.find((e) => e.isCurrentUser) ?? null
-    if (friendEntries.length <= 1) {
+    if (friendEntries.every((e) => e.isCurrentUser)) {
       emptyStateOverride = {
         title: 'No Friends Added Yet',
         description: 'Add study friends below to compare your weekly consistency with people you know.',

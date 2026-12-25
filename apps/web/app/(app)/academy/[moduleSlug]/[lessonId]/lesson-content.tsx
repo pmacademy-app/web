@@ -65,6 +65,8 @@ import { useQuickStartOptional } from '@/components/quick-start/QuickStartContex
 import { LessonFeedbackWidget } from '@/components/feedback/LessonFeedbackWidget'
 import { LessonCapstonePreview } from '@/components/capstones/LessonCapstonePreview'
 import { getCapstoneHref } from '@/config/capstones'
+import { CURRICULUM_LESSON_COUNT } from '@/lib/curriculum-registry'
+import { marketingUrl } from '@/lib/hosts'
 import { formatPositionLabel, lessonBreadcrumbLabels } from '@/lib/curriculum/lesson-position'
 import { DeepDiveSection } from '@/components/academy/DeepDiveSection'
 import { getBlocksForTab, type TabType } from './lesson-tabs'
@@ -152,7 +154,8 @@ export function isTabUnlocked(tab: TabType, prog: LessonProgressV2 | null | unde
 // ─── Phase 3 first-session helpers (exported for unit testing) ───────────────
 
 /**
- * Phase 3 (3.2): whether a quiz submission response means the lesson is now complete.
+ * Phase 3 (3.2): whether a quiz submission response means the lesson is now complete. A score
+ * below 70 never does, even on a lesson that is already completed: the result stays on screen.
  * When true, the lesson shell renders the completion screen directly on quiz
  * completion, so the learner is never stranded on the quiz tab after skipping the
  * optional reflection.
@@ -162,8 +165,8 @@ export function lessonCompletedFromQuiz(
 ): boolean {
   if (!res) return false
   if (res.isPassed === false) return false
-  if (res.isCompleted === false && !res.isPassed) return false
-  return res.isPassed === true || res.isCompleted === true || res.success === true
+  if (typeof res.isCompleted === 'boolean') return res.isCompleted
+  return res.isPassed === true || res.success === true
 }
 
 /**
@@ -232,7 +235,6 @@ function ReflectionForm({
   mainPrompt,
   prompts,
   initialContent = '',
-  initialIsPublic = false,
   onSaveSuccess,
   onComplete,
 }: {
@@ -240,12 +242,10 @@ function ReflectionForm({
   mainPrompt: string
   prompts: string[]
   initialContent?: string
-  initialIsPublic?: boolean
   onSaveSuccess: () => void
   onComplete: () => void
 }) {
   const [content, setContent] = useState(initialContent)
-  const [isPublic, setIsPublic] = useState(initialIsPublic)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [xpEarned, setXpEarned] = useState<number | null>(null)
@@ -260,7 +260,6 @@ function ReflectionForm({
     const res = await apiPost<{ xpEarned?: number }>('/api/reflections', {
       lesson_id: lesson.id,
       content: content.trim(),
-      is_public: isPublic,
     })
 
     setSaving(false)
@@ -313,19 +312,6 @@ function ReflectionForm({
             className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
           />
 
-          <div className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              id="reflection-public"
-              checked={isPublic}
-              onChange={(e) => setIsPublic(e.target.checked)}
-              className="rounded border-border"
-            />
-            <label htmlFor="reflection-public" className="text-xs text-muted-foreground font-medium">
-              Make this reflection public (visible on portfolio export)
-            </label>
-          </div>
-
           {error && (
             <p className="text-xs text-destructive font-semibold">{error}</p>
           )}
@@ -364,7 +350,6 @@ function ReflectionTabContent({
 
   const { data: reflectionData, isLoading, mutate: mutateReflection } = useApiQuery<{
     content?: string
-    is_public?: boolean
   }>(lesson?.id ? `/api/reflections?lesson_id=${lesson.id}` : null, { revalidateOnFocus: false })
 
   if (isLoading && !reflectionData) {
@@ -382,7 +367,6 @@ function ReflectionTabContent({
       mainPrompt={mainPrompt}
       prompts={prompts}
       initialContent={reflectionData?.content ?? ''}
-      initialIsPublic={reflectionData?.is_public ?? false}
       onSaveSuccess={() => void mutateReflection()}
       onComplete={onComplete}
     />
@@ -586,6 +570,7 @@ export default function LessonPageContent({
 
   const [activeTab, setActiveTab] = useState<TabType>(initialActiveTab)
   const [completedThisSession, setCompletedThisSession] = useState(false)
+  const [courseCompleted, setCourseCompleted] = useState(false)
   // Quiz score for the session, surfaced on the completion screen (Phase 3, 3.2/3.3).
   const [sessionQuizScore, setSessionQuizScore] = useState<number | null>(null)
   const [theorySubmitting, setTheorySubmitting] = useState(false)
@@ -690,6 +675,7 @@ export default function LessonPageContent({
       if (res) {
         trackQuizCompleted(lesson.id, res.score)
         if (lessonCompletedFromQuiz(res)) {
+          setCourseCompleted((res.totalCompletedLessons ?? 0) >= CURRICULUM_LESSON_COUNT)
           trackLessonCompleted(lesson.id, lesson.title, res.xpEarned)
 
           // Phase 3 (3.2): the completion screen was previously reachable only via the
@@ -774,6 +760,39 @@ export default function LessonPageContent({
 
   // ── Lesson Completed screen ────────────────────────────────────────────────
   if (completedThisSession) {
+    // Every lesson done, whichever was last. The certificate needs the lessons only.
+    if (courseCompleted) {
+      return (
+        <div className="max-w-md mx-auto text-center py-16 space-y-8 animate-scale-up">
+          <div className="flex justify-center">
+            <div className="flex items-center justify-center w-20 h-20 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-warning shadow-sm">
+              <Trophy className="h-10 w-10" />
+            </div>
+          </div>
+          <div className="space-y-3">
+            <h1 className="text-3xl font-bold font-serif text-foreground">Course Completed!</h1>
+            <p className="text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
+              You have completed all {CURRICULUM_LESSON_COUNT} lessons. Get your certificate on the certificates page.
+            </p>
+          </div>
+          <div className="flex flex-col gap-3">
+            <Link
+              href="/progress/certificates"
+              className="inline-flex items-center justify-center rounded-xl bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow hover:bg-primary/95 transition-all"
+            >
+              View Certificate
+            </Link>
+            <Link
+              href="/academy"
+              className="inline-flex items-center justify-center rounded-xl border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground hover:bg-accent/40 transition-all"
+            >
+              Back to Curriculum
+            </Link>
+          </div>
+        </div>
+      )
+    }
+
     // A module is complete when the globalOrder is divisible by 10 (lessons 10, 20, 30... 90)
     const isModuleComplete = globalOrder % 10 === 0
 
@@ -839,13 +858,15 @@ export default function LessonPageContent({
               <button
                 type="button"
                 onClick={() => {
+                  // The public lesson page: this address needs a sign-in.
+                  const url = marketingUrl(`/lessons/${lesson.slug}`)
                   if (navigator.share) {
                     navigator.share({
                       title: `Completed Module ${moduleNumber} on Prodily`,
-                      url: window.location.href,
+                      url,
                     }).catch(() => {})
                   } else {
-                    navigator.clipboard.writeText(window.location.href).then(() => {
+                    navigator.clipboard.writeText(url).then(() => {
                       showClientToast('Link Copied', 'Achievement link copied to clipboard.', 'success')
                     }).catch(() => {
                       showClientToast('Copy Failed', 'Unable to copy link to clipboard.', 'error')
@@ -883,7 +904,7 @@ export default function LessonPageContent({
         </div>
 
         <div className="flex flex-col gap-3">
-          {nextLessonUrl ? (
+          {nextLessonUrl && (
             <Link
               href={nextLessonUrl}
               className="inline-flex items-center justify-center rounded-xl bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow hover:bg-primary/95 transition-all"
@@ -891,10 +912,6 @@ export default function LessonPageContent({
               {/* Phase 3 (3.3): name the next lesson so the milestone points somewhere concrete. */}
               {nextLessonCtaLabel(nextLessonTitle)}
             </Link>
-          ) : (
-            <div className="p-4 rounded-xl bg-amber-500/10 text-amber-700 border border-amber-500/20 text-sm font-bold">
-              👑 You have completed all 90 lessons!
-            </div>
           )}
           {prevLessonUrl && (
             <Link

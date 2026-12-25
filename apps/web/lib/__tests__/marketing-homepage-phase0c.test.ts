@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 
+import { CAPSTONE_DEFINITIONS } from '@/config/capstones'
 import { HOME_CAPSTONES } from '@/config/marketing'
 
 /**
@@ -156,9 +157,7 @@ describe('Phase 0.C — claims are traceable to the repository', () => {
     ) as { lessons: unknown[] }
     expect(curriculum.lessons).toHaveLength(90)
 
-    const capstones = code(read('config/capstones.ts'))
-    const moduleSlugs = [...capstones.matchAll(/moduleSlug:\s*'([a-z]+)'/g)].map((m) => m[1])
-    expect(new Set(moduleSlugs).size).toBe(9)
+    expect(Object.keys(CAPSTONE_DEFINITIONS)).toHaveLength(9)
 
     // Changed deliberately: the hero states the counts once, in its sub line, instead of
     // a separate "90 Lessons / 9 Capstones" row that repeated it.

@@ -5,6 +5,7 @@ import path from 'node:path'
 // Growth R5 phase 2-4 review fixes that are not covered by their feature suites.
 
 const cache = vi.hoisted(() => ({ revalidatePath: vi.fn() }))
+vi.mock('@/lib/badges/evaluate-after-xp', () => ({ evaluateBadgesAfterXp: vi.fn() }))
 vi.mock('next/cache', () => ({ revalidatePath: cache.revalidatePath, revalidateTag: vi.fn() }))
 
 import { revalidateCapstoneOgCards } from '@/lib/og/revalidate-capstone-cards'

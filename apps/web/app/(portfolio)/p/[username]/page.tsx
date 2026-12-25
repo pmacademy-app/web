@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { getDedupedPublicPortfolioData, DEFAULT_PORTFOLIO_LAYOUT } from '@/lib/portfolio/portfolio-db'
 import { generateProfilePageJsonLd, formatPortfolioShareUrl } from '@/lib/portfolio/portfolio'
 import { portfolioOgCardPath } from '@/lib/og/card-paths'
+import { getPublicEarnedBadgeKeys } from '@/lib/badges/badges-db'
 import { PortfolioHero, PortfolioTopBar } from '@/components/portfolio/PortfolioHero'
 import { PortfolioSkillRadar } from '@/components/portfolio/PortfolioSkillRadar'
 import { PortfolioProgress } from '@/components/portfolio/PortfolioProgress'
@@ -146,6 +147,7 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
 
   const { user, progress, skillRadar, capstones, featuredCapstone } = portfolio
   const layout = user.portfolioLayout || DEFAULT_PORTFOLIO_LAYOUT
+  const earnedBadgeKeys = await getPublicEarnedBadgeKeys(user.id)
 
   // Generate ProfilePage + Person Schema JSON-LD
   const profilePageJsonLd = generateProfilePageJsonLd({
@@ -187,7 +189,7 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
       case 'achievements':
         return (
           <div key="achievements" className="lg:col-span-2">
-            <PortfolioAchievements user={user} progress={progress} capstonesCount={capstones.length} />
+            <PortfolioAchievements user={user} earnedBadgeKeys={earnedBadgeKeys} />
           </div>
         )
       default:

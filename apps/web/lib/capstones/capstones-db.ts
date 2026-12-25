@@ -8,10 +8,16 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Json } from '@/lib/supabase'
-import { getAllCapstoneDefinitions, getCapstoneDefinition, getCurriculumModuleForCapstone } from '@/config/capstones'
+import {
+  getAllCapstoneDefinitions,
+  getCapstoneDefinition,
+  getCurriculumModuleForCapstone,
+} from '@/config/capstones'
 import {
   deriveCapstoneStatus,
   getLatestReviewAction,
+  briefVersionForText,
+  resolveBriefVersion,
   validateCapstoneSubmission,
   validateCapstoneTransition,
   type CapstoneStatus,
@@ -134,7 +140,9 @@ export async function getModuleCapstonesOverview(
 
   return definitions.map((def) => {
     const sub = submissionMap.get(def.moduleSlug) ?? null
-    
+    // The edition the work was written against names it.
+    const brief = getCapstoneDefinition(def.moduleSlug, resolveBriefVersion(def.moduleSlug, sub)) ?? def
+
     const moduleLessonIds = getLessonIdsForModule(getCurriculumModuleForCapstone(def.moduleSlug))
     const totalLessons = moduleLessonIds.length > 0 ? moduleLessonIds.length : 10
     const lessonsCompleted = moduleLessonIds.length > 0
@@ -154,9 +162,9 @@ export async function getModuleCapstonesOverview(
       moduleSlug: def.moduleSlug,
       moduleNumber: def.moduleNumber,
       moduleTitle: def.moduleTitle,
-      capstoneTitle: def.title,
-      deliverableType: def.deliverableType,
-      estimatedHours: def.estimatedHours,
+      capstoneTitle: brief.title,
+      deliverableType: brief.deliverableType,
+      estimatedHours: brief.estimatedHours,
       status,
       submission: sub,
       lessonsCompleted,
@@ -236,7 +244,9 @@ export async function loadCapstoneSubmission(
 }
 
 /**
- * Saves or updates a draft capstone submission.
+ * Saves or updates a draft capstone submission. On a reviewed capstone the text goes to
+ * `revision_content`, so the reviewed (or approved) version stays as it is until the learner sends
+ * the new one.
  */
 export async function saveDraftAction(
   supabase: SupabaseClient<Database>,
@@ -245,13 +255,15 @@ export async function saveDraftAction(
   content: string
 ): Promise<{ success: boolean; submission: CapstoneSubmissionRow }> {
   // Check for existing draft or submission
-  const { data: existingList } = await supabase
+  const { data: existingList, error: readError } = await supabase
     .from('capstone_submissions')
     .select('*')
     .eq('user_id', userId)
     .eq('module_slug', moduleSlug)
     .order('submitted_at', { ascending: false })
     .limit(1)
+  // An unread row is not a missing row: carrying on would add a second one.
+  if (readError) throw readError
 
   const existing = existingList && existingList.length > 0 ? existingList[0] : null
 
@@ -276,12 +288,34 @@ export async function saveDraftAction(
     }
   }
 
+  if (existing?.status === 'submitted') {
+    throw new PublicError(
+      'This capstone was already submitted, probably in another tab. This text was not saved to your account. Copy anything you want to keep, then reload.',
+      { status: 409, code: 'INVALID_STATE' }
+    )
+  }
+
+  if (existing?.status === 'reviewed') {
+    if (!getLatestReviewAction(existing)) {
+      throw new PublicError(
+        'This capstone was already reviewed and can no longer be edited. This text was not saved to your account. Copy anything you want to keep, then reload.',
+        { status: 409, code: 'INVALID_STATE' }
+      )
+    }
+    const { data: revised, error: revisionError } = await supabase
+      .from('capstone_submissions')
+      .update({ revision_content: content })
+      .eq('id', existing.id)
+      .select()
+      .single()
+
+    if (revisionError) throw revisionError
+    return { success: true, submission: revised! }
+  }
+
   // Validate state transition
   const transition = validateCapstoneTransition(existing?.status, 'draft', 'learner')
   if (!transition.allowed) {
-    if (existing) {
-      return { success: true, submission: existing }
-    }
     throw new PublicError(transition.reason || 'Cannot modify capstone in current state.', { status: 409, code: 'INVALID_STATE' })
   }
 
@@ -295,6 +329,7 @@ export async function saveDraftAction(
         content,
         status: 'draft',
         submitted_at: now,
+        brief_version: briefVersionForText(moduleSlug, existing, content),
       })
       .eq('id', existing.id)
       .select()
@@ -308,6 +343,7 @@ export async function saveDraftAction(
       .insert({
         user_id: userId,
         module_slug: moduleSlug,
+        brief_version: briefVersionForText(moduleSlug, null, content),
         content,
         status: 'draft',
         is_public: false,
@@ -321,6 +357,39 @@ export async function saveDraftAction(
   }
 
   return { success: true, submission: result }
+}
+
+const REFLECTION_NOT_SAVED =
+  ' Your reflection was not saved. Copy it from the box below if you want to keep it.'
+
+/** Saves the note sent with a capstone. False when there was one and it could not be stored. */
+async function saveCapstoneReflection(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  moduleSlug: string,
+  content: string | undefined,
+  isPublic: boolean
+): Promise<boolean> {
+  if (!content?.trim()) return true
+
+  const lessonId = `capstone-${moduleSlug}`
+  const { data: stored, error: readError } = await supabase
+    .from('reflections')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('lesson_id', lessonId)
+    .limit(1)
+
+  let error = readError
+  if (!error) {
+    const write =
+      stored && stored.length > 0
+        ? await supabase.from('reflections').update({ content, is_public: isPublic }).eq('id', stored[0].id)
+        : await supabase.from('reflections').insert({ user_id: userId, lesson_id: lessonId, content, is_public: isPublic })
+    error = write.error
+  }
+  if (error) console.error(`[capstones-db] Failed to save capstone reflection for ${moduleSlug}:`, error)
+  return !error
 }
 
 /**
@@ -340,25 +409,38 @@ export async function submitCapstoneAction(
   submission: CapstoneSubmissionRow
   xpEarned: number
   message?: string
+  reflectionSaved?: boolean
 }> {
   // 1. Fetch existing row to preserve or update
-  const { data: existingList } = await supabase
+  const { data: existingList, error: readError } = await supabase
     .from('capstone_submissions')
     .select('*')
     .eq('user_id', userId)
     .eq('module_slug', moduleSlug)
     .order('submitted_at', { ascending: false })
     .limit(1)
+  // An unread row is not a missing row: carrying on would add a second one.
+  if (readError) throw readError
 
   const existing = existingList && existingList.length > 0 ? existingList[0] : null
 
-  // 2. Idempotent duplicate submission protection
+  // 2. Idempotent duplicate submission protection. Only the same text is a repeat: different text
+  // (a second tab) was not submitted, and saying otherwise would lose it.
   if (existing && existing.status === 'submitted') {
+    if (existing.content !== content) {
+      throw new PublicError(
+        'This capstone was already submitted, probably from another tab, with different text. This text was not submitted. It is still on this screen: copy it before you reload.',
+        { status: 409, code: 'INVALID_STATE' }
+      )
+    }
+    // The first answer may have been lost, and the reflection edited since: save it here too.
+    const reflectionSaved = await saveCapstoneReflection(supabase, userId, moduleSlug, reflectionContent, reflectionIsPublic)
     return {
       success: true,
       submission: existing,
       xpEarned: 0,
-      message: 'Capstone already submitted.',
+      message: 'Capstone already submitted.' + (reflectionSaved ? '' : REFLECTION_NOT_SAVED),
+      reflectionSaved,
     }
   }
 
@@ -461,7 +543,8 @@ export async function submitCapstoneAction(
   }
 
   // 5. Validate submission content
-  const validation = validateCapstoneSubmission(moduleSlug, content)
+  const briefVersion = briefVersionForText(moduleSlug, existing, content)
+  const validation = validateCapstoneSubmission(moduleSlug, content, briefVersion)
   if (!validation.isValid) {
     throw new PublicError(validation.reason || 'Submission requirements not met.', { status: 400, code: 'VALIDATION' })
   }
@@ -488,9 +571,11 @@ export async function submitCapstoneAction(
       is_public: effectiveIsPublic,
       submitted_at: now,
       revision_count: nextRevisionCount,
+      brief_version: briefVersion,
     }
 
     if (isResubmission) {
+      updatePayload.revision_content = null
       const history: Json[] = Array.isArray(existing.review_history) ? [...existing.review_history] : []
       const alreadyInHistory = history.some(
         (h) => (h as Record<string, unknown>)?.reviewed_at === existing.reviewed_at
@@ -531,6 +616,7 @@ export async function submitCapstoneAction(
       .insert({
         user_id: userId,
         module_slug: moduleSlug,
+        brief_version: briefVersion,
         content,
         status: 'submitted',
         is_public: effectiveIsPublic,
@@ -543,35 +629,9 @@ export async function submitCapstoneAction(
     result = inserted!
   }
 
-  // 5. Save associated reflection if provided
-  if (reflectionContent && reflectionContent.trim().length > 0) {
-    const reflectionKey = `capstone-${moduleSlug}`
-    const { data: existingRef } = await supabase
-      .from('reflections')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('lesson_id', reflectionKey)
-      .limit(1)
-
-    if (existingRef && existingRef.length > 0) {
-      await supabase
-        .from('reflections')
-        .update({
-          content: reflectionContent,
-          is_public: reflectionIsPublic,
-        })
-        .eq('id', existingRef[0].id)
-    } else {
-      await supabase
-        .from('reflections')
-        .insert({
-          user_id: userId,
-          lesson_id: reflectionKey,
-          content: reflectionContent,
-          is_public: reflectionIsPublic,
-        })
-    }
-  }
+  // 5. Save associated reflection if provided. A failure does not undo the submission, but the
+  // learner is told: the row is submitted, so they cannot send the reflection again.
+  const reflectionSaved = await saveCapstoneReflection(supabase, userId, moduleSlug, reflectionContent, reflectionIsPublic)
 
   // 6. Award capstone XP idempotently via xp_events ledger
   const alreadyAwarded = await hasXpEvent(supabase, userId, 'capstone', moduleSlug)
@@ -621,6 +681,9 @@ export async function submitCapstoneAction(
     success: true,
     submission: result,
     xpEarned,
-    message: alreadyAwarded ? 'Capstone submitted (XP previously awarded).' : `Capstone submitted! ${xpEarned} XP awarded.`,
+    message:
+      (alreadyAwarded ? 'Capstone submitted (XP previously awarded).' : `Capstone submitted! ${xpEarned} XP awarded.`) +
+      (reflectionSaved ? '' : REFLECTION_NOT_SAVED),
+    reflectionSaved,
   }
 }
