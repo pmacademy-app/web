@@ -101,7 +101,9 @@ describe('ModuleCompleted email', () => {
       moduleSlug: 'growth',
     })
     expect(html).toContain('/capstones/metrics')
-    expect(text).toContain('one step closer')
+    expect(text).toContain('send it for review')
+    // An approved capstone can stay private, so the email never promises a place on the portfolio.
+    expect(text).not.toMatch(/(add it to|on) your portfolio/i)
   })
 })
 
@@ -141,7 +143,7 @@ describe('lifecycle emails', () => {
 
   it.each([
     ['lifecycle.d3_started_not_finished', 'Pick up where you left off'],
-    ['lifecycle.streak_broken', 'Your streak is waiting for you'],
+    ['lifecycle.streak_broken', 'Start a new streak today'],
   ])('%s shows its own heading and the next proof step', async (key, heading) => {
     const { html, text } = await renderEmailTemplate(key, { userName: 'Jordan', sequence: key, ...step })
     expect(text).toContain(heading)

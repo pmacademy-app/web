@@ -1423,21 +1423,20 @@ Registered in `apps/web/emails/index.ts`:
 |---|---|---|---|
 | `auth.verify_email` | `VerifyEmail` | `Confirm your Prodily email address` | Critical Auth |
 | `auth.password_reset` | `PasswordReset` | `Reset your Prodily password` | Critical Auth |
-| `auth.email_change_verify` | `VerifyEmail` | `Confirm your new Prodily email address` | Critical Auth |
+| `auth.email_change_verify` | `VerifyEmail` | `Confirm an email change on Prodily` | Critical Auth |
 | `admin.direct_message` | `DirectMessageEmail` | `{{subject}}` | Direct Admin |
 | `auth.welcome` | `WelcomeEmail` | `Welcome to Prodily!` | Lifecycle Automation |
-| `learning.module_complete` | `ModuleCompletedEmail` | `Module Complete: {{moduleName}}!` | Achievement Automation |
-| `achievement.badge_earned` | `BadgeEarnedEmail` | `New Badge Unlocked: {{badgeName}}!` | Achievement Automation |
-| `achievement.level_up` | `LevelUpEmail` | `Level Up Unlocked: Level {{newLevel}}!` | Achievement Automation |
-| `achievement.certificate` | `CertificateEarned` | `Your Prodily Certificate is Ready!` | Achievement Automation |
-| `achievement.portfolio_published` | `PortfolioPublished` | `Your Public Portfolio is Live!` | Feature Showcase |
-| `achievement.fellow_granted` | `FellowGranted` | `You're now a Prodily PM Fellow!` | Achievement Automation |
+| `learning.module_complete` | `ModuleCompletedEmail` | `You finished {{moduleName}}` | Achievement Automation |
+| `achievement.badge_earned` | `BadgeEarnedEmail` | `You earned the {{badgeName}} badge` | Achievement Automation |
+| `achievement.level_up` | `LevelUpEmail` | `You reached level {{newLevel}}` | Achievement Automation |
+| `achievement.certificate` | `CertificateEarned` | `Your Prodily certificate is ready` | Achievement Automation |
+| `achievement.portfolio_published` | `PortfolioPublished` | `Your portfolio is live` | Feature Showcase |
+| `achievement.fellow_granted` | `FellowGranted` | `You're now a Prodily PM Fellow` | Achievement Automation |
 | `achievement.capstone_published` | `CapstonePublished` | `Your capstone is published` | Achievement Automation |
 | `nudge.portfolio_ready` | `ProofNudgeEmail` | `Your portfolio is ready to share` | Lifecycle Nudge |
 | `nudge.fellow_eligible` | `ProofNudgeEmail` | `You qualify for PM Fellow` | Lifecycle Nudge |
-| `learning.weekly_recap` | `WeeklyRecap` | `Your Week in Prodily` | Scheduled Digest |
-| `learning.daily_reminder` | `DailyReminder` | `Keep your learning streak alive on Prodily!` | Daily Automation |
-| `inactive.resume_learning` | `WelcomeEmail` | `Resume your learning path on Prodily` | Lifecycle Automation |
+| `learning.weekly_recap` | `WeeklyRecap` | `Your week on Prodily` | Scheduled Digest |
+| `learning.daily_reminder` | `DailyReminder` | `Your flashcards are ready to review` | Daily Automation |
 | `lifecycle.d1_never_started` | `LifecycleEmail` | `Ready to start your first lesson on Prodily?` | Lifecycle Automation |
 | `lifecycle.d3_started_not_finished` | `LifecycleEmail` | `Pick up where you left off on Prodily` | Lifecycle Automation |
-| `lifecycle.streak_broken` | `LifecycleEmail` | `Your learning streak is waiting on Prodily` | Lifecycle Automation |
+| `lifecycle.streak_broken` | `LifecycleEmail` | `Start a new streak with one lesson` | Lifecycle Automation |

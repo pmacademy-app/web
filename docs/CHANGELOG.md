@@ -2,7 +2,16 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
-## [Email automations] (built 2026-12-25, branches `feat/automation-batch-1` to `-3`, not merged yet)
+## [Email wording] (2026-12-25, branch `feat/email-copy`)
+
+No SQL. Same change in the admin repo.
+
+- **Plainer text** in the learner emails, with new subject lines and no claims the product does not keep.
+- **Email change** has its own text. It used to read like a new sign-up.
+- **Day 1 email** links straight to lesson 1.
+- **Removed:** `inactive.resume_learning`, which nothing sent.
+
+## [Email automations] (2026-12-25, web PR 157, `7b39a2e4`)
 
 No SQL. The panel half is in the admin repo under the same branch names. Deploy this site first.
 

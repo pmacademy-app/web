@@ -21,7 +21,7 @@ describe('Production Remediation Invariants', () => {
       verificationUrl: mockVerificationUrl,
     })
 
-    expect(renderedVerification.html).toContain('Verify Email Address')
+    expect(renderedVerification.html).toContain('Confirm my email')
     expect(renderedVerification.subject).toContain('Confirm your')
   })
 })
