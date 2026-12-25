@@ -106,43 +106,6 @@ export async function isLessonUnlocked(
 }
 
 /**
- * Legacy unlock check: accepts lesson order number, constructs the
- * old-style slug for the preceding lesson, and queries the lesson_id column
- * with the slug value. Used by the v1 route during the Phase 1.3 transition
- * where rows were written with slug values before the ID backfill in Phase 1.4.
- *
- * @deprecated Use isLessonUnlocked() with stable IDs for v2 routes
- */
-export async function isLessonUnlockedByOrderNumber(
-  supabase: SupabaseClient<Database>,
-  userId: string,
-  lessonNumber: number
-): Promise<boolean> {
-  if (lessonNumber <= 1) return true
-
-  const { data: user } = await supabase
-    .from('users')
-    .select('curriculum_access_override')
-    .eq('id', userId)
-    .maybeSingle()
-
-  if (user?.curriculum_access_override) return true
-
-  const prevNum = lessonNumber - 1
-  // During Phase 1.3, old rows still have slug values in the lesson_id column
-  const prevLessonSlug = `lesson-${String(prevNum).padStart(3, '0')}`
-
-  const { data: prevProgress } = await supabase
-    .from('user_lesson_progress')
-    .select('status')
-    .eq('user_id', userId)
-    .eq('lesson_id', prevLessonSlug)
-    .maybeSingle()
-
-  return !!prevProgress && prevProgress.status === 'completed'
-}
-
-/**
  * Phase 6 — authoritative server-side access decision under the module-entry unlock model.
  *
  * Loads the learner's override flag and their full progress set once, splits it into
@@ -216,53 +179,4 @@ export function resolveLessonAccessFromRows(
     treatment: opts.treatment,
     override: opts.override,
   })
-}
-
-/**
- * Returns the index of the first locked lesson for a user.
- * The user is allowed to access any lesson with an index strictly less than this returned index.
- * If all lessons are unlocked (or if the curriculum override is on), returns -1.
- * 
- * @param supabase - Server-side Supabase client
- * @param userId - Authenticated user's UUID
- * @param curriculumLessonIds - Array of stable les_XXXXXX IDs in the correct global order
- */
-export async function getFirstLockedLessonIndex(
-  supabase: SupabaseClient<Database>,
-  userId: string,
-  curriculumLessonIds: string[]
-): Promise<number> {
-  // Check if user has curriculum_access_override set to true
-  const { data: user } = await supabase
-    .from('users')
-    .select('curriculum_access_override')
-    .eq('id', userId)
-    .maybeSingle()
-
-  if (user?.curriculum_access_override) return -1 // All unlocked
-
-  // Fetch all completed lessons for user
-  const { data: progress } = await supabase
-    .from('user_lesson_progress')
-    .select('lesson_id')
-    .eq('user_id', userId)
-    .eq('status', 'completed')
-
-  const completedIds = new Set(progress?.map((p) => p.lesson_id) || [])
-
-  // Find first lesson in curriculum that is NOT completed
-  let firstUncompletedIndex = -1
-  for (let i = 0; i < curriculumLessonIds.length; i++) {
-    if (!completedIds.has(curriculumLessonIds[i])) {
-      firstUncompletedIndex = i
-      break
-    }
-  }
-
-  // If all completed, return -1
-  if (firstUncompletedIndex === -1) return -1
-
-  // The user can access `firstUncompletedIndex` since it's the next in line.
-  // The first LOCKED index is the one immediately after that.
-  return firstUncompletedIndex + 1
 }

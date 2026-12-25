@@ -1,38 +1,43 @@
 # Security Threat Model & Access Control: Prodily
 
 **Repository:** `prodily-monorepo` (app code at `apps/web/`)
-**Last Updated:** September 6, 2026  
+**Last Updated:** December 25, 2026  
 
 ---
 
-## 1. Role-Based Access Control (RBAC) Architecture
+## 1. Admin Access
 
-Access to administrative features and Route Handlers (`/admin`, `/api/admin/*`) is governed by:
+This app has no admin pages or admin API: the admin console is a separate repository on its own host (`/admin` here only redirects there or returns 404).
 
-1. **Proxy Middleware Protection (`apps/web/proxy.ts`)**: Intercepts requests to `/admin` routes and checks the authenticated Supabase JWT session. As a fast path, it also trusts a `user.app_metadata?.is_admin` JWT claim before falling back to the database check.
-2. **`lib/admin/guard.ts`, the actual per-request enforcement layer**: `requireAdminUser()` (used by every `/api/admin/**` route handler) and `logAdminAction()`, with per-request result caching via a `WeakMap`.
-   - **Database Role Check (the only rule)**: access is granted only when `users.is_admin === true` in PostgreSQL, read with the service-role client. `lib/admin/authorization.ts` exposes the same rule as `isAdminUser()` for the console layout.
-   - **No email allowlist**: the `ADMIN_EMAILS` environment variable is no longer read anywhere. The verified auth email is still recorded in audit logs, but it never grants access.
-   - **Changing admin status**: only the service role or `postgres` can change `users.is_admin` (the `guard_privileged_user_columns` trigger rejects `authenticated` and `anon`). Grant or remove access from the admin console. The one-time migration from the old env list is the owner-run snippet `supabase/migrations/pending-approval/admin_backfill_from_admin_emails.sql`.
-   - **Admin deletion**: `DELETE /api/admin/users/[id]` returns 403 for any account with `is_admin = true`. An admin must be demoted before the account can be deleted.
+- Admin status is only `public.users.is_admin`. There is no email allowlist, and `ADMIN_EMAILS` is not read.
+- Only the service role or `postgres` can change it (the `guard_privileged_user_columns` trigger). An admin grants or removes it in the admin console.
+- The console refuses to delete an admin account until it is demoted.
+- In this app, `proxy.ts` trusts the server-signed `app_metadata.is_admin` claim to exempt admins from maintenance mode, email verification and the consent gate. Admins cannot sign in with Google (§3b).
+- First-time setup: `supabase/migrations/pending-approval/admin_backfill_from_admin_emails.sql` ([`DEPLOYMENT.md`](DEPLOYMENT.md) §2.1).
 
 ---
 
-## 2. Row Level Security (RLS) Policies
+## 2. Database Access and Row Level Security
 
-All user-owned database tables enforce strict RLS policies:
+Learner pages and routes read, and do their own-row writes, with the learner's token (`getLearnerDb()` and `getLearnerDbForRequest()` in `lib/auth.ts`), so Row Level Security limits them to that learner. Use these only for tables that have a learner policy: a table without one returns no rows instead of failing. Without a token they fall back to the service role.
 
-- `users`: Users can read any profile; users can update only their own profile row (`auth.uid() = id`).
-- `user_lesson_progress`: Users can read and write only their own progress (`auth.uid() = user_id`).
-- `xp_events`: Users can read their own XP events; insert permitted for authenticated user (`auth.uid() = user_id`). Direct updates or deletes are DENIED.
-- `in_app_notifications`: Users can read and update only their own notifications (`auth.uid() = user_id`).
-- `system_errors` & `admin_audit_logs`: Read and write permitted ONLY to service-role clients. Client users have 0 access.
+These stay on the service role by design, after the server has checked who is asking: XP, streaks, badges, certificates, capstone writes, the lesson completion RPC, referrals, Fellow requests, cohorts, friends, leaderboard, announcements, account reset and delete, and every write to `users`.
+
+Policies that matter:
+
+- `users`: learners can read only their own row. They cannot insert, update or delete it (`20261027000002`, applied 2026-11-21).
+- `user_lesson_progress` and `xp_events`: learners can only read their own rows.
+- `in_app_notifications`: learners read their own and can update only `is_read` and `read_at`.
+- `system_errors` and `admin_audit_logs`: service role only.
+
+Server code must never create a service-role client in a client component.
 
 ---
 
 ## 3. Webhook & API Authentication Security
 
 1. **Supabase Auth Hook (`/api/auth/send-email-hook`)**:
+   - The Supabase hook is enabled and points to `https://prodily.app/api/auth/send-email-hook`.
    - Verifies requests using Standard Webhooks (Svix) HMAC-SHA256 signatures (`webhook-signature` or `svix-signature`) over `${webhook-id}.${webhook-timestamp}.${body}` using `SEND_EMAIL_HOOK_SECRET`.
    - Enforces a 5-minute (300 second) maximum timestamp drift to prevent replay attacks.
    - Bearer token and custom header bypasses have been removed (SEC-16).
@@ -52,11 +57,12 @@ Cookie-authenticated mutating endpoints (POST, PUT, PATCH, DELETE) across `/api/
 
 ## 3a. Signup Abuse Controls (added 2026-09-07)
 
-`POST /api/auth/signup` previously had **no rate limiting of any kind**, which allowed ~1,233 automated accounts to be created in ~25 hours (see `docs/archive/INCIDENT_2026-09-06_SIGNUP_ABUSE.md`, deleted in `1dbd2a4`; read it with `git show 1dbd2a4^:docs/archive/INCIDENT_2026-09-06_SIGNUP_ABUSE.md`). It now enforces, via the persistent cross-instance rate limiter (`lib/rate-limit.ts`):
-- **5 signups / 15 minutes** per client IP (`x-forwarded-for` / `x-real-ip`).
-- **3 signups / 24 hours** per canonicalized email — Gmail `local+tag@gmail.com` addresses collapse to `local@gmail.com` before the check, closing the specific alias-abuse pattern seen in the incident.
+`POST /api/auth/signup` once had no rate limit, which let about 1,233 automated accounts be created in about 25 hours (read the report with `git show 1dbd2a4^:docs/archive/INCIDENT_2026-09-06_SIGNUP_ABUSE.md`). It now enforces, with the persistent limiter (`lib/rate-limit.ts`, fail closed):
 
-No CAPTCHA/bot-challenge provider is configured anywhere in the codebase today. If signup abuse resumes after the above limits, that is the next control to add.
+- **5 signups / 15 minutes** per client IP.
+- **3 signups / 24 hours** per canonicalized email (Gmail `local+tag` addresses count as one).
+- A platform-wide hourly ceiling (`signup_global`, `lib/auth/signup-limits.ts`), shared with Google sign-up.
+- **Cloudflare Turnstile**, verified on the server, with its own hourly Siteverify budget. `/api/auth/resend-verification` uses it too. A production build fails without `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
 
 ---
 
@@ -79,44 +85,19 @@ Google sign-in is behind `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED` (off by default; `GET
 
 ## 4. Secret Safety & Environment Handling
 
-- **Server-Only Secrets**: `SUPABASE_SERVICE_ROLE_KEY`, `SEND_EMAIL_HOOK_SECRET`, `CRON_SECRET`, `BREVO_API_KEY`, `BREVO_WEBHOOK_SECRET`, `RESEND_API_KEY`, and `RESEND_WEBHOOK_SECRET` are strictly server-side.
+- **Server-Only Secrets**: `SUPABASE_SERVICE_ROLE_KEY`, `SEND_EMAIL_HOOK_SECRET`, `CRON_SECRET`, `TURNSTILE_SECRET_KEY`, `OAUTH_STATE_SECRET`, `QUIZ_RECEIPT_SECRET`, `SESSION_HANDOFF_SECRET`, `INTERNAL_REVALIDATE_SECRET`, `BREVO_API_KEY`, `BREVO_WEBHOOK_SECRET`, `RESEND_API_KEY`, and `RESEND_WEBHOOK_SECRET` are strictly server-side.
 - **Client Expose Prevention**: Never import service-role client into client components (`'use client'`).
-- **Secret Sanitization**: `lib/monitoring/redaction.ts` is the single redaction implementation, applied to logged messages, to `details` payloads recursively, to queue template variables before they reach `notification_events` (the `email_dead_letter` table was dropped by `20261031000001`), and to the outgoing message of `apiError()`. It redacts by value shape (provider keys `xkeysib-`/`xsmtpsib-`/`re_`, `whsec_` and Svix signatures, JWTs, database connection credentials, `Authorization` and cookie headers, session tokens, one-time auth tokens in URLs, passwords) **and** by key name for structured payloads. Email addresses are masked rather than dropped so the recipient domain stays diagnosable. See [ADR-005](decisions/ADR-005-sensitive-data-redaction.md). Admin API responses use `adminErrorMessage()`, which sanitizes rather than genericizes: the operator keeps the diagnostic text, credentials and connection strings do not survive.
+- **Secret Sanitization**: `lib/monitoring/redaction.ts` is the single redaction implementation, applied to logged messages, to `details` payloads recursively, to queue template variables before they reach `notification_events` and to the outgoing message of `apiError()`. It redacts by value shape (provider keys `xkeysib-`/`xsmtpsib-`/`re_`, `whsec_` and Svix signatures, JWTs, database connection credentials, `Authorization` and cookie headers, session tokens, one-time auth tokens in URLs, passwords) **and** by key name for structured payloads. Email addresses are masked rather than dropped so the recipient domain stays diagnosable. See [ADR-005](decisions/ADR-005-sensitive-data-redaction.md).
 
 ---
 
 ## 4a. Constant-Time Secret Comparison
 
-`lib/security/constant-time.ts` is the single implementation used everywhere a
-caller-supplied shared secret is compared against one this system holds:
+`lib/security/constant-time.ts` is the one way to compare a caller-supplied shared secret: the `CRON_SECRET` bearer on the cron routes (`resolveActor()`) and the `INTERNAL_REVALIDATE_SECRET` on `/api/internal/revalidate`. Both sides are hashed to SHA-256 before `timingSafeEqual`, so the secret's length does not leak.
 
-- `resolveActor()` — the `CRON_SECRET` bearer token on the six cron routes.
-- `/api/auth/send-email-hook` — the `SEND_EMAIL_HOOK_SECRET` on its header and
-  query-parameter branches.
+HMAC signatures (the auth hook and `/api/email/webhooks`) are compared with `timingSafeEqual` behind a length check, which is correct because a signature's length is not secret.
 
-Both sides are hashed to SHA-256 before `timingSafeEqual`. That is not decoration:
-`timingSafeEqual` throws when the buffers differ in length, and the obvious guard —
-comparing lengths first — leaks the secret's length through both timing and the
-early return. Fixed-width digests remove the length channel entirely.
-`secretMatchesAny()` evaluates every candidate without short-circuiting, so the work
-done does not reveal which accepted spelling of the secret matched.
-
-HMAC signature verification is a different problem and keeps its own path: the
-Supabase auth hook and `/api/email/webhooks` compare signatures with
-`timingSafeEqual` guarded by a length check, which is correct there because a
-signature's length is fixed by its encoding and is not secret.
-
-**F-SEC-12 is closed.** The auth hook's remaining acceptance paths — `Authorization:
-Bearer`, three custom headers, and the standardwebhooks HMAC signature — all compare
-in constant time, and the query-parameter path is **removed**. The route no longer
-reads `nextUrl.searchParams` at all, so no secret can travel in a URL to this
-endpoint.
-
-Removal was gated on confirming production did not depend on it. A human verified
-the Supabase Send Email Hook configuration on 2026-09-14: the configured secret is
-in the standard `v1,whsec_...` form, which authenticates by HMAC over the raw
-request body. Post-deploy verification of email delivery is still outstanding — see
-ISSUE-27.
+The auth hook accepts only the HMAC signature. It takes no bearer token, custom header or URL secret, and reads no query parameters. The post-deploy email check is still to be recorded ([`ISSUES_KNOWN.md`](ISSUES_KNOWN.md) ISSUE-27).
 
 ---
 
@@ -153,8 +134,8 @@ Refusal and failure paths count themselves in `public.security_event_counts` thr
 `recordSecurityEvent()` in `apps/web/lib/security/security-events.ts`, which calls the
 `record_security_event` RPC with the service role. The admin console (separate repository)
 reads the counts and writes one rule-based summary per day to `public.security_digests`. No AI
-is involved. Both tables come from the held migration
-`supabase/migrations/pending-approval/20261119000007_security_events.sql`.
+is involved. Both tables come from
+`supabase/migrations/pending-approval/20261119000007_security_events.sql`, applied by hand on 2026-11-21.
 
 What is stored: one row per IST calendar day, event type, app, IP bucket and subject, with a
 count, first and last time seen, and one sample path. The subject (email or user id) is stored
@@ -163,9 +144,8 @@ The IP is reduced to its network (`/24` for IPv4, `/48` for IPv6). Paths lose th
 string. A day stops taking new keys at 50000 rows; existing keys keep counting.
 
 Behaviour: the call never throws and never delays the response (`after()` inside a request,
-a detached promise outside one). Until the migration is applied the RPC is missing (PostgREST
-`PGRST202`); the helper then pauses itself for 10 minutes per process instead of logging every
-event. Retention: counters 30 days, digests 365 days (`lib/retention/policy.ts`).
+a detached promise outside one). If the RPC is missing (PostgREST `PGRST202`) the helper pauses
+for 10 minutes per process. Retention: counters 30 days, digests 365 days (`lib/retention/policy.ts`).
 
 | Event type | Recorded when | Where |
 |---|---|---|

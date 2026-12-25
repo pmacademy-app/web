@@ -1,34 +1,32 @@
-# Phase 0.B — Baseline Queries
+# Baseline Queries (Phase 0.B)
 
-**Purpose:** the SQL behind the Phase 0.B baseline (see `docs/PHASE_HISTORY.md`, deleted in `f4343d3`; read it with `git show f4343d3^:docs/PHASE_HISTORY.md`. The original `IMPLEMENTATION_PLAN.md` was retired 2026-10-01).
+**Purpose:** the SQL behind the baseline report. The original plan text: `git show f4343d3^:docs/PHASE_HISTORY.md`.
 **Status:** read-only. Nothing here inserts, updates or deletes.
-**Implementation:** `apps/web/lib/admin/baseline-aggregation.ts` (pure functions, unit-tested) + `apps/web/scripts/baseline-report.ts` (runner).
+**Implementation:** `apps/web/lib/baseline/baseline-aggregation.ts` (pure functions, unit-tested) + `apps/web/scripts/baseline-report.ts` (runner).
 
 ```bash
 npm run baseline:report
 ```
 
-Writes `docs/reports/baseline-<YYYY-MM-DD>.md`. Add `-- --stdout` to print instead.
+Run from `apps/web/`. Writes `docs/reports/baseline-<YYYY-MM-DD>.md`. Add `-- --stdout` to print instead.
 
 ---
 
 ## Why not GA4
 
-`components/legal/ConsentGatedAnalytics.tsx` injects GA4 and GTM **only after** the visitor accepts optional cookies, and `lib/analytics.ts:trackEvent` returns early when `window.gtag` is absent. Every GA4 number therefore describes consenting visitors only, by an unknown factor. Phases 1–8 are judged on activation and retention, so their baseline comes from rows the server already writes.
-
-**No schema change was made for this phase.** Every query below runs against tables that already exist.
+`components/legal/ConsentGatedAnalytics.tsx` injects GA4 and GTM **only after** the visitor accepts optional cookies, and `lib/analytics.ts:trackEvent` returns early when `window.gtag` is absent. Every GA4 number therefore describes consenting visitors only, by an unknown factor. Activation and retention are judged from rows the server already writes.
 
 ---
 
 ## Evidence grades
 
-Same convention as the plan: **[FACT]** = measured from existing rows · **[INFERENCE]** = derived with a stated assumption · **[HYPOTHESIS]** = not answerable here.
+**[FACT]** = measured from existing rows · **[INFERENCE]** = derived with a stated assumption · **[HYPOTHESIS]** = not answerable here.
 
 ---
 
-## 1. Activation funnel — 0.B.3 **[FACT]**
+## 1. Activation funnel (0.B.3) **[FACT]**
 
-The decision query. Per the plan, this split can reorder the phases: mostly *never opened* ⇒ Phase 5 (entrance) moves ahead of Phase 4 (lesson length).
+The funnel from registration to a completed lesson.
 
 ```sql
 select
@@ -53,9 +51,9 @@ The `join public.users` is not decoration: a progress row belonging to a deleted
 
 ---
 
-## 2. Theory-gate stalls — 0.B.4 **[FACT, ceiling]**
+## 2. Theory-gate stalls (0.B.4) **[FACT, ceiling]**
 
-Sizes the silent failure: `verifyTheoryReadEngagement` requires ≥45 s active and ≥80 % scroll, and `handleTheoryComplete` swallows the resulting 400 and advances anyway.
+Learners can fail the theory gate (`verifyTheoryReadEngagement`: at least 45 s active and 80% scroll). The lesson page shows them the reason.
 
 ```sql
 select count(*) as stalled_rows,
@@ -66,11 +64,11 @@ select count(*) as stalled_rows,
    and quiz_attempts = 0;
 ```
 
-**Ceiling, not a diagnosis.** A row lands here whether the learner failed the gate or simply closed the tab. Phase 3.4 makes the two distinguishable.
+**Ceiling, not a diagnosis.** A row lands here whether the learner failed the gate or closed the tab.
 
 ---
 
-## 3. Signup → first completion — 0.B.5 **[FACT]**
+## 3. Signup → first completion (0.B.5) **[FACT]**
 
 ```sql
 with first_completion as (
@@ -91,7 +89,7 @@ select
 
 The final `where` drops negative intervals (clock skew / migrated rows) rather than clamping them, which would bias the median toward "instant activation".
 
-> This is signup → **completion**. Signup → first **open** is not derivable — see §10.
+> This is signup → **completion**. Signup → first **open** is not derivable, see §10.
 
 ---
 
@@ -121,9 +119,9 @@ select
 
 ---
 
-## 5. Review / flashcard loop — 0.B.6 **[FACT]**
+## 5. Review / flashcard loop (0.B.6) **[FACT]**
 
-Tests the premise behind Phase 3.5: `srs.ts:getDueCards` returns any card with no SRS record as due immediately, `flashcards-service.ts` unlocks cards for `in_progress` lessons, and `recordFlashcardReview` updates the streak — a complete ~3-minute loop that exists the moment a learner opens one lesson.
+A card with no review record is due at once, and cards unlock for started lessons, so review is open as soon as a learner starts one lesson.
 
 ```sql
 select
@@ -135,12 +133,12 @@ select
  where source_type = 'flashcard' and user_id is not null;
 ```
 
-- Near zero ⇒ the loop is hidden; **promote it (Phase 3.5)**.
-- Healthy but those learners churn anyway ⇒ the loop is not the retention mechanism the plan assumes; **drop Phase 3.5**.
+- Near zero means the loop is hidden.
+- Healthy use with churn anyway means review does not drive retention.
 
 ---
 
-## 6. Lesson 1 quiz distribution — 0.B.7 **[FACT]** — Phase 4 guardrail
+## 6. Lesson 1 quiz distribution (0.B.7) **[FACT]**
 
 ```sql
 with per_question as (
@@ -167,11 +165,11 @@ select count(*) as learners,
 
 `bool_or` scores a retried question once using the learner's best result, matching how `completeLesson` keeps `Math.max(prevScore, quizScore)`.
 
-**Guardrail for E2:** if the Core/Deep-dive split raises activation but median accuracy falls materially against this number, Core is too thin.
+**Guardrail:** if a lesson change raises activation but median accuracy falls well below this number, the lesson is too thin.
 
 ---
 
-## 7. Capstone reality — 0.B.8 **[FACT]**
+## 7. Capstone reality (0.B.8) **[FACT]**
 
 ```sql
 select status, count(*) as rows, count(distinct user_id) as learners
@@ -180,13 +178,13 @@ select status, count(*) as rows, count(distinct user_id) as learners
  order by rows desc;
 ```
 
-`status = 'submitted'` is the **manual review backlog** — the number that decides whether the Phase 7.2 review SLA is a promise the team can currently keep.
+`status = 'submitted'` is the **manual review backlog**, which shows whether reviews are keeping up.
 
 ---
 
-## 8. Email delivery reality — 0.B.1 / 0.B.2 **[FACT]**
+## 8. Email delivery reality (0.B.1 / 0.B.2) **[FACT]**
 
-The finding under test (F1): the queue builds `createDefaultNotificationPreferences()` instead of reading the stored row, those defaults disable `learning` and `achievements` email, and `medium`/`low` priority cannot bypass preferences.
+Shows whether lifecycle email is really sending or being blocked by preferences.
 
 `recordSkippedEvent` writes a `notification_events` row on every block, so the block is directly observable:
 
@@ -210,18 +208,13 @@ select template_key,
  order by queued desc;
 ```
 
-**Decision rule** (implemented as `confirmsInboxChannelDead`):
+**Rule** (`confirmsInboxChannelDead`): the lifecycle channel is dead when no lifecycle template has `sent > 0` and there are preference-disabled skips.
 
-| Result | Action |
-|---|---|
-| Zero `sent` for all five lifecycle templates **and** `user_preference_disabled%` skips present | **F1 confirmed** — Phase 1 proceeds in full (1.1–1.6) |
-| Any lifecycle template has `sent > 0` | **F1 not confirmed** — apply the plan's *"Contingency if 0.B kills F1"*: re-scope Phase 1 to 1.3, 1.5, 1.6 only and do **not** touch preference resolution |
-
-The five lifecycle templates: `learning.daily_reminder`, `learning.weekly_recap`, `learning.module_complete`, `achievement.badge_earned`, `achievement.level_up`. `auth.welcome` and `auth.verify_email` act as the control — they are expected to send.
+The five lifecycle templates: `learning.daily_reminder`, `learning.weekly_recap`, `learning.module_complete`, `achievement.badge_earned`, `achievement.level_up`. `auth.welcome` and `auth.verify_email` are the control.
 
 ---
 
-## 9. Signup consent capture — 0.B.9 (partial) **[FACT]**
+## 9. Signup consent capture (0.B.9) **[FACT]**
 
 ```sql
 select count(*)                                            as total_users,
@@ -230,7 +223,7 @@ select count(*)                                            as total_users,
   from public.users;
 ```
 
-A NULL is **"created before 2026-09-23"**, never "refused" — `20260923000001_signup_legal_consent.sql` states this explicitly and no consumer may reinterpret it.
+A NULL is **"created before 2026-09-23"**, never "refused", `20260923000001_signup_legal_consent.sql` states this explicitly and no consumer may reinterpret it.
 
 > **This is not the cookie-consent acceptance rate.** See §10.
 
@@ -238,14 +231,14 @@ A NULL is **"created before 2026-09-23"**, never "refused" — `20260923000001_s
 
 ## 10. Not measurable with the current schema
 
-Recorded as absences rather than filled with proxies. None of these is instrumented here: Phase 0.B is read-only, and instrumentation belongs to Phase 2 where it can be decided on this evidence.
+Recorded as gaps, not filled with proxies.
 
 | Question | Why not | What would close it |
 |---|---|---|
-| **Cookie-consent acceptance rate** (how unrepresentative is GA4?) | `lib/legal/cookie-consent.ts` stores the decision only in the client-readable `prodily_cookie_consent` cookie. No server-side row records it. | A counter where the proxy already reads the cookie, or a cookieless aggregate from Vercel Analytics. **Phase 2 decision.** |
-| **Signup → first lesson *open*** | `user_lesson_progress` has no creation timestamp — only `theory_read_at` and `completed_at`. | A `started_at` column written by `markInProgress()`. Additive and cheap, but it belongs with the Phase 2 funnel so the funnel is instrumented once. |
-| **Email verification rate** | `email_confirmed_at` lives in the Supabase `auth.users` schema, not `public.users`, so it is not reachable from a PostgREST table read. | Nothing — it *is* measurable. `baseline-report.ts` reads it via the auth admin API and reports it separately. |
-| **Per-onboarding-step drop-off** | The wizard is a client component that writes only the final `onboarding_completed` flag. | The `onboarding_step_reached` marker added in Phase 2 (recorded in `docs/PHASE_HISTORY.md`, deleted in `f4343d3`). Phase 5 depends on it; Phase 0.B does not. |
+| **Cookie-consent acceptance rate** (how much does GA4 miss?) | `lib/legal/cookie-consent.ts` stores the decision only in the client-readable `prodily_cookie_consent` cookie. No server-side row records it. | A counter where the proxy already reads the cookie, or a cookieless aggregate from Vercel Analytics. |
+| **Signup → first lesson *open*** | `user_lesson_progress` has no creation timestamp. | `lesson_started` rows in `product_events` cover learners from the time that table was added. These queries do not use them yet. |
+| **Email verification rate** | `email_confirmed_at` lives in the Supabase `auth.users` schema, not `public.users`, so it is not reachable from a PostgREST table read. | Nothing, it *is* measurable. `baseline-report.ts` reads it via the auth admin API and reports it separately. |
+| **Per-onboarding-step drop-off** | Not covered by these queries. | `users.onboarding_step_reached` holds the marker. |
 | **Sessions / page views / time-on-page for learners** | No session table. XP events are the only durable activity record. | Out of scope. Return metrics here are a floor and are labelled as such. |
 
 ---
@@ -254,5 +247,5 @@ Recorded as absences rather than filled with proxies. None of these is instrumen
 
 - **Read-only.** Safe against production. Consider a replica if `quiz_attempts` grows large.
 - **Pagination.** PostgREST truncates an unbounded `.select()` at 1000 rows and reports no error, so the script pages explicitly. A truncated baseline is indistinguishable from a complete one.
-- **Privacy.** The report contains aggregates only — no email addresses, names or per-user rows.
-- **Re-runnable.** Re-run before each phase merges to establish that phase's own pre-period, per the plan's attribution discipline.
+- **Privacy.** The report contains aggregates only, no email addresses, names or per-user rows.
+- **Re-runnable.** Run it again before a change to get its "before" numbers.

@@ -336,52 +336,6 @@ export function buildTestCertificateCode(
 }
 
 /**
- * Inserts a fresh admin dev TEST certificate for any learner, bypassing prerequisites.
- *
- * Deliberately separate from `issueCertificateWithStatus`: it never looks up, returns
- * or modifies an existing row, so the dev tool cannot touch a learner's real
- * certificate.
- */
-export async function issueTestCertificate(
-  supabase: SupabaseClient<Database>,
-  userId: string,
-  type: string = 'full_curriculum',
-  moduleSlug: string | null = null
-): Promise<CertificateRow> {
-  const normalizedType = normalizeCertificateType(type)
-  if (normalizedType !== 'full_curriculum' && normalizedType !== 'module_completion') {
-    throw new PublicError(`Invalid certificate type: "${type}". Must be "full_curriculum" or "module_completion".`, {
-      status: 400,
-      code: 'INVALID_REQUEST',
-    })
-  }
-  const normalizedSlug = normalizeModuleSlug(normalizedType, moduleSlug)
-  if (normalizedType === 'module_completion' && !normalizedSlug) {
-    throw new PublicError('Module slug is required for module certificate issuance.', {
-      status: 400,
-      code: 'INVALID_REQUEST',
-    })
-  }
-
-  const context = await loadIssuanceContext(supabase, userId)
-  const testCode = buildTestCertificateCode(userId, normalizedType, normalizedSlug)
-  const row = buildCertificateInsert(context, userId, testCode, normalizedType, normalizedSlug)
-
-  const { data: inserted, error: insertError } = await supabase
-    .from('certificates')
-    .insert({ ...row, career_title: `[TEST] ${row.career_title}` })
-    .select('*')
-    .single()
-
-  if (insertError || !inserted) {
-    console.error('[certificates-db] Error inserting test certificate:', insertError)
-    throw new PublicError('Failed to insert test certificate.', { status: 500, code: 'ISSUE_FAILED' })
-  }
-
-  return inserted
-}
-
-/**
  * Verifies a certificate by code or ID for public verification page.
  */
 /**

@@ -1,14 +1,23 @@
 # Prodily Repository Changelog
 
-All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07 and so on) refer to [`../08-IMPLEMENTATION-PLAN.md`](../08-IMPLEMENTATION-PLAN.md) and the audit in [`../audit/00-INDEX.md`](../audit/00-INDEX.md). Remaining work is in [`ROADMAP.md`](ROADMAP.md).
+All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
-## [Unreleased] (local branch `vanshdev-fix-cron-selfcheck`)
+## [Repository cleanup] (2026-12-25, branch `chore/repo-cleanup-dec-2026`)
 
-Not pushed yet. `6d3b91b`: the self-check blocks in the held `20261024000003_schedule_cron_jobs_pg_cron.sql` and `20261030000001_cron_heartbeat_deadman.sql` failed in the Supabase SQL editor with `42P01 relation "v_job" does not exist`, which rolled back the whole run. Each job is now checked with one `EXISTS` query on `cron.job` (name, schedule, command, active) and no record variable. Same checks, same failure behaviour.
+No change for learners.
 
-## [Capstone briefs, second edition] (local branch `feat/capstone-briefs-v2`)
+- **Docs removed:** the finished October plan, its audit reports and task briefs, the hardening ledger, the dead-code audit, two finished runbooks and the guides to the old in-repo admin console. Open items moved to [`ROADMAP.md`](ROADMAP.md), rules that still apply to `PORTFOLIO.md`, `USER_SYSTEM.md` and `SECURITY.md`. Read any of them with `git show 65860a1a:<path>`.
+- **Docs updated:** the rest of `docs/`, both READMEs and `AGENTS.md` checked against the code.
+- **Code removed:** notification files that only their own tests loaded (barrel, registries, analytics, timeline, the old recap evaluator), unused exports in 16 files, and the `test:recap` script.
+- **Files removed:** two content exports nothing read, a duplicate `theme/tokens.ts` and a used-up one-time SQL script.
 
-Not pushed yet. Needs `20261225000001_capstone_workspace.sql` applied first.
+## [Cron self-check fix] (2026-11-20)
+
+`6d3b91b`: the self-check blocks in the held `20261024000003_schedule_cron_jobs_pg_cron.sql` and `20261030000001_cron_heartbeat_deadman.sql` failed in the Supabase SQL editor with `42P01 relation "v_job" does not exist`, which rolled back the whole run. Each job is now checked with one `EXISTS` query on `cron.job` (name, schedule, command, active) and no record variable. Same checks, same failure behaviour.
+
+## [Capstone briefs, second edition] (2026-12-25)
+
+PR #155 (`65860a1a`), together with the app audit fixes below. `20261225000001_capstone_workspace.sql` was applied by hand the same day.
 
 - Nine rewritten briefs about one made-up product (`config/capstones-v2.ts`), each with a data pack. Foundations and Discovery also have a weak and a strong example and a self-check.
 - `capstone_submissions.brief_version` records the edition. Started work stays on the first edition (`config/capstones-v1.ts`); an untouched old draft moves to the current one.
@@ -16,9 +25,9 @@ Not pushed yet. Needs `20261225000001_capstone_workspace.sql` applied first.
 - The 0 to 3 scale is shown before submission. Approval needs at least 2 on every requirement (`requirementsBelowPass`).
 - Approved work can be improved and sent again.
 
-## [App audit fixes] (local branch `fix/app-audit-dec-2026`)
+## [App audit fixes] (2026-12-25)
 
-Not pushed yet. Needs `20261225000001_capstone_workspace.sql` applied first. The 70 percent lesson rule and the weekly goal also wait for `20261113000005` and `20261113000006`.
+PR #155 (`65860a1a`). The 70 percent lesson rule went live the same day with `20261113000005`. The weekly goal still waits for `20261113000006`.
 
 - Capstones: revisions and reflections are saved, and a failed load no longer opens an empty editor.
 - Lessons: a failed quiz save says so, the skill radar reads the right lessons, and the course has an ending.
@@ -65,7 +74,7 @@ PR #106: new learner login page (`3a7696b`); brand panel text contrast raised to
 
 ## [Admin console split] (2026-11-19)
 
-PR #103 (`f47138a`): the admin console moved to its own repository. `docs/ADMIN_PANEL.md` and `docs/admin/` describe the old in-repo console.
+PR #103 (`f47138a`): the admin console moved to its own repository. The guides to the old in-repo console were removed in the December cleanup.
 
 ## [Security review, performance phases 1 and 2] (2026-11-18 to 2026-11-19)
 
@@ -124,7 +133,7 @@ Commit `777c36a`, merged as `41ce885`.
 
 ## [Phase 3: dead-code pruning] (PR #79, merged 2026-11-09)
 
-Commits `f44293f` (audit doc), `35dfe84`, `306853e`, `ce95199`, `710c174`, `6876fb7` and `18e0e0b`; merged as `0b04fd0`. "Phase 3" here means the dead-code batches 3-A to 3-D in [`DEAD_CODE_AUDIT.md`](DEAD_CODE_AUDIT.md), not plan Phase 3 (PR-14 to PR-20, platform safety), which is mostly not started.
+Commits `f44293f` (audit doc), `35dfe84`, `306853e`, `ce95199`, `710c174`, `6876fb7` and `18e0e0b`; merged as `0b04fd0`. "Phase 3" here means the dead-code batches 3-A to 3-D in `DEAD_CODE_AUDIT.md`, not plan Phase 3 (PR-14 to PR-20, platform safety), which is mostly not started.
 
 - **Components** (`35dfe84`, `6876fb7`): removed `marketing/feature-card.tsx`, `marketing/testimonial-card.tsx`, `marketing/sections/faq.tsx`, `badges/BadgeNotification.tsx`, `leaderboard/ProfileComparisonModal.tsx`, `progress/ProgressSectionDropdown.tsx`, `feedback/error-state.tsx`, `feedback/success-state.tsx`, `ui/accordion.tsx`, `ui/badge.tsx`, `ui/card.tsx`, `ui/select.tsx`, `ui/toast.tsx`, `hooks/useXpAnimation.ts` and `emails/components/ProgressBar.tsx`. `NotificationBell.tsx` and `NotificationToast.tsx` were kept: they are mounted in `components/layout/Topbar.tsx`.
 - **Backend** (`306853e`, `6876fb7`): removed `/api/dev/send-test-email`, `/api/admin/system/storage-cleanup`, `lib/search.ts`, `lib/animation.ts`, the `lib/admin/index.ts` barrel, the disabled `lib/campaigns/portfolio-activation-runner.ts` (shrunk in `306853e`, deleted in `6876fb7`), and the duplicate `'system.weekly_recap'` email template key.
@@ -145,7 +154,7 @@ Commit `002fb0f` (plan PR-05 to PR-13), with CI follow-ups `df7cc94` and `20cd13
 - Scheduled email (PR-11, ENG-01): cron heartbeats, ISO send-window logic, out-of-band alerts, and a pg_cron schedule held for the owner.
 - Scoped capstone draft autosave and fresh callbacks in the usage-time tracker (CQ-08, CQ-09).
 - The commit title covers PR-05 to PR-13; the message details only the items above, so PR-07, PR-08, PR-10 and PR-12 are judged done from the code, not from the commit message.
-- **Owner steps not done yet.** [`ops/phase2-owner-runbook.md`](ops/phase2-owner-runbook.md) lists them in order: region check, Vault secrets, and the held SQL in [`supabase/migrations/pending-approval/`](../supabase/migrations/pending-approval/README.md) (`20261024000003` pg_cron schedule, `20261027000001` username CHECK, `20261027000002` lock `public.users`, `20261030000001` cron dead-man check, `admin_backfill_from_admin_emails.sql`).
+- **Owner steps not done yet.** `ops/phase2-owner-runbook.md` lists them in order: region check, Vault secrets, and the held SQL in [`supabase/migrations/pending-approval/`](../supabase/migrations/pending-approval/README.md) (`20261024000003` pg_cron schedule, `20261027000001` username CHECK, `20261027000002` lock `public.users`, `20261030000001` cron dead-man check, `admin_backfill_from_admin_emails.sql`).
 
 ## [Phase 1: stop the bleeding] (PR #64, merged 2026-10-21)
 
@@ -217,7 +226,7 @@ Architecture decisions: [`docs/decisions/`](decisions/). Requires migrations `20
 - `email_queue.provider` / `provider_attempts` for per-attempt provider tracking.
 
 ### Changed
-- Admin settings controls that persisted a value nothing read were removed rather than left implying enforcement. See [`admin/platform-settings.md`](admin/platform-settings.md) §3.G.
+- Admin settings controls that persisted a value nothing read were removed rather than left implying enforcement. See `admin/platform-settings.md` §3.G.
 
 ### Known limitations
 - No circuit breaker on failover; ~18 admin routes still return raw error messages; alert facets are client-side. Tracked in [`ISSUES_KNOWN.md`](ISSUES_KNOWN.md) under Deferred.

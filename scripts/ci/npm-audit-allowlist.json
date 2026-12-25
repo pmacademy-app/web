@@ -7,7 +7,7 @@
     "Only high and critical advisories are gated; moderate and low are reported only.",
     "Rules: every entry states what was checked, not just a conclusion. No entry may be added",
     "for an advisory whose vulnerable code path is reachable in production.",
-    "Policy and triage procedure: docs/SECURITY.md section 6."
+    "Policy and triage procedure: docs/SECURITY.md section 5."
   ],
   "advisories": []
 }

@@ -153,7 +153,3 @@ export function validateEventPayload(eventName: string, payload: unknown): boole
   if (!def) return false
   return def.validatePayload(payload)
 }
-
-export function getEventDefinition(eventName: string): NotificationEventDefinition | null {
-  return EVENT_DEFINITIONS[eventName] || null
-}

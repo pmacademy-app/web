@@ -289,9 +289,6 @@ export const apiPost = <T = unknown>(path: string, body?: unknown, options?: Api
 export const apiPatch = <T = unknown>(path: string, body?: unknown, options?: ApiRequestOptions) =>
   apiRequest<T>(path, { ...options, method: 'PATCH', body })
 
-export const apiPut = <T = unknown>(path: string, body?: unknown, options?: ApiRequestOptions) =>
-  apiRequest<T>(path, { ...options, method: 'PUT', body })
-
 export const apiDelete = <T = unknown>(path: string, options?: ApiRequestOptions) =>
   apiRequest<T>(path, { ...options, method: 'DELETE' })
 

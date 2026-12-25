@@ -138,22 +138,10 @@ export function BrandLogo({
   )
 }
 
-export function AnimatedBrandLogo(props: Omit<BrandLogoProps, 'variant'>) {
-  return <BrandLogo variant="animated-full" priority {...props} />
-}
-
-export function StaticBrandLogo(props: Omit<BrandLogoProps, 'variant'>) {
-  return <BrandLogo variant="full" {...props} />
-}
-
 export function BrandMarkProdily(props: Omit<BrandLogoProps, 'variant'>) {
   return <BrandLogo variant="mark-prodily" {...props} />
 }
 
 export function BrandIcon(props: Omit<BrandLogoProps, 'variant'>) {
   return <BrandLogo variant="icon" {...props} />
-}
-
-export function WordmarkLogo(props: Omit<BrandLogoProps, 'variant'>) {
-  return <BrandLogo variant="wordmark" {...props} />
 }

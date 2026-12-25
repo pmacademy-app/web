@@ -1,19 +1,17 @@
 import { describe, it, expect } from 'vitest'
+import { NotificationEventDispatcher } from '../notifications/dispatcher'
+import { validateEventPayload } from '../notifications/events'
+import { FeatureFlagService, globalFeatureFlagService } from '../notifications/feature-flags/service'
 import {
-  NotificationEventDispatcher,
-  ResendProvider,
-  ProviderRegistry,
-  PriorityMatrix,
-  FeatureFlagService,
   createDefaultNotificationPreferences,
   isChannelEnabledByPreferences,
-  TemplateRegistryService,
-  validateEventPayload,
-  sortQueueItemsByPriority,
-  isValidQueueStatusTransition,
-  type EventEnvelope,
-  type QueuedNotificationItem,
-} from '../notifications'
+} from '../notifications/preferences/defaults'
+import { PriorityMatrix } from '../notifications/priority/matrix'
+import { ProviderRegistry } from '../notifications/providers'
+import { ResendProvider } from '../notifications/providers/resend-provider'
+import { isValidQueueStatusTransition, sortQueueItemsByPriority } from '../notifications/queue/helpers'
+import type { QueuedNotificationItem } from '../notifications/queue/types'
+import type { EventEnvelope } from '../notifications/types'
 
 describe('Notification Platform Foundation Unit Test Suite', () => {
   it('validateEventPayload returns true for valid payloads and false for invalid', () => {
@@ -98,7 +96,7 @@ describe('Notification Platform Foundation Unit Test Suite', () => {
   })
 
   it('BrevoProvider scaffold healthCheck and send behavior', async () => {
-    const { BrevoProvider } = await import('../notifications')
+    const { BrevoProvider } = await import('../notifications/providers/brevo-provider')
     const provider = new BrevoProvider()
     expect(provider.name).toBe('brevo')
     expect(provider.supportedChannels).toEqual(['email'])
@@ -164,6 +162,11 @@ describe('Notification Platform Foundation Unit Test Suite', () => {
     expect(flags.isEnabled('EMAIL_ENABLED')).toBe(false)
   })
 
+  it('Feature flag SCHEDULER_ENABLED is active by default and provider-agnostic', () => {
+    expect(globalFeatureFlagService.isEnabled('SCHEDULER_ENABLED')).toBe(true)
+    expect(globalFeatureFlagService.getAll().find(f => f.key === 'GITHUB_ACTIONS_SCHEDULER_ENABLED')).toBeUndefined()
+  })
+
   it('isChannelEnabledByPreferences evaluates category channel permissions', () => {
     const prefs = createDefaultNotificationPreferences('user-100')
     // Phase 1.2: learning email defaults to true (reconnect the return path).
@@ -173,50 +176,6 @@ describe('Notification Platform Foundation Unit Test Suite', () => {
 
     prefs.allEmail = false
     expect(isChannelEnabledByPreferences(prefs, 'security', 'email')).toBe(false)
-  })
-
-  it('TemplateRegistryService resolves active versions and deprecation status', () => {
-    const registry = new TemplateRegistryService()
-
-    registry.registerTemplate({
-      id: 'tpl-1',
-      templateKey: 'learning.module_complete',
-      category: 'learning',
-      currentVersion: 2,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      versions: [
-        {
-          id: 'v1',
-          templateId: 'tpl-1',
-          version: 1,
-          subjectLine: 'Old Subject',
-          bodyText: 'Old text',
-          bodyHtml: '<p>Old</p>',
-          status: 'deprecated',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        {
-          id: 'v2',
-          templateId: 'tpl-1',
-          version: 2,
-          subjectLine: 'Module {{name}} complete!',
-          bodyText: 'Congrats!',
-          bodyHtml: '<p>Congrats!</p>',
-          status: 'active',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-      ],
-    })
-
-    const activeVer = registry.getActiveVersion('learning.module_complete')
-    expect(activeVer?.version).toBe(2)
-    expect(activeVer?.subjectLine).toBe('Module {{name}} complete!')
-
-    expect(registry.isVersionDeprecated('learning.module_complete', 1)).toBe(true)
-    expect(registry.isVersionDeprecated('learning.module_complete', 2)).toBe(false)
   })
 
   it('sortQueueItemsByPriority orders items by numeric priority ASC and schedule', () => {

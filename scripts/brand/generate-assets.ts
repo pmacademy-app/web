@@ -2,7 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
-import { TOKENS } from '../../theme/tokens';
+import { TOKENS } from '../../apps/web/theme/tokens';
 import {
   MARK_RING_PATH,
   MARK_GEM_PATH,
