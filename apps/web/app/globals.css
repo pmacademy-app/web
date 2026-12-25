@@ -604,12 +604,12 @@ body:has(.site-root) {
   background-color: #FFFFFF;
 }
 
-/* The page scrollbar belongs to <html>, outside .site-root, so it gets the website colours here. */
-html:has(.site-root)::-webkit-scrollbar-track {
+/* Chrome takes the page scrollbar from <body>, outside .site-root, so it gets the website colours here. */
+body:has(.site-root)::-webkit-scrollbar-track {
   background: #EFF5F2;
 }
 
-html:has(.site-root)::-webkit-scrollbar-thumb {
+body:has(.site-root)::-webkit-scrollbar-thumb {
   background: #C3D0CC;
 }
 
