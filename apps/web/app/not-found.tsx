@@ -1,7 +1,11 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 
-import { BUTTON_PRIMARY, EYEBROW, PAGE_TITLE } from '@/components/marketing/styles'
+import { SITE_FONTS } from '@/app/site-fonts'
+import { BrandMarkProdily } from '@/components/brand/BrandLogo'
+import { SkyFrame } from '@/components/marketing/site/page-parts'
+import { BUTTON_WHITE, PAGE_TITLE, SECTION_LEAD } from '@/components/marketing/styles'
+import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = {
   title: 'Page Not Found',
@@ -12,18 +16,21 @@ export const metadata: Metadata = {
   },
 }
 
-/**
- * 404 page — Sprint 3 error copy verbatim.
- */
 export default function NotFound() {
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center px-5 pb-16 pt-28 text-center">
-      <p className={EYEBROW}>404</p>
-      <h1 className={`${PAGE_TITLE} mt-4 max-w-[18ch]`}>This page is not in the curriculum.</h1>
-      <p className="mt-5 max-w-[40ch] text-[1.125rem] leading-relaxed text-ink-muted">The link may be outdated, or the page may have moved.</p>
-      <Link href="/#curriculum" className={`${BUTTON_PRIMARY} mt-8`}>
-        View Curriculum
-      </Link>
-    </div>
+    <main className={cn(SITE_FONTS, 'bg-background py-2 md:py-4')}>
+      <SkyFrame className="flex min-h-[calc(100dvh-1rem)] flex-col items-center px-5 pb-16 pt-4 text-center md:min-h-[calc(100dvh-2rem)]">
+        <Link href="/" aria-label="Prodily home" className="rounded-[1.125rem] bg-surface px-[1.375rem] py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          <BrandMarkProdily size="sm" />
+        </Link>
+        <div className="pt-24 md:pt-28">
+          <h1 className={cn(PAGE_TITLE, 'mx-auto max-w-[12em] text-surface')}>This page is not in the curriculum</h1>
+          <p className={cn(SECTION_LEAD, 'mx-auto mt-[1.375rem] text-sky-ink')}>The link may be outdated, or the page may have moved.</p>
+          <Link href="/#curriculum" className={cn(BUTTON_WHITE, 'mt-8')}>
+            View curriculum
+          </Link>
+        </div>
+      </SkyFrame>
+    </main>
   )
 }

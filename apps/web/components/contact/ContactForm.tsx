@@ -1,14 +1,12 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react'
+import { CheckCircle2, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { FIELD } from '@/components/marketing/styles'
+import { BUTTON_PRIMARY, FIELD, FIELD_LABEL, SHEET } from '@/components/marketing/styles'
 import { apiGet, apiPost } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
-
-const LABEL = 'block text-[0.9375rem] font-semibold text-foreground'
 
 export function ContactForm() {
   const [name, setName] = useState('')
@@ -74,12 +72,7 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} method="post" className="space-y-5 rounded-[1.75rem] border border-border bg-surface p-6 sm:p-9 lg:p-12">
-      <div>
-        <h2 className="font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.035em] text-foreground sm:text-[2.125rem]">Send us a message</h2>
-        <p className="mt-2 text-[1rem] text-ink-muted">Tell us what you need help with and we&apos;ll respond at the email address you provide.</p>
-      </div>
-
+    <form onSubmit={handleSubmit} method="post" className={cn(SHEET, 'space-y-5 p-6 sm:p-12')}>
       {success && (
         <div role="status" className="flex items-start gap-3 rounded-2xl bg-success-bg p-4 text-success">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
@@ -103,8 +96,8 @@ export function ContactForm() {
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <label htmlFor="contact-name" className={LABEL}>
+        <div>
+          <label htmlFor="contact-name" className={FIELD_LABEL}>
             Your name <span className="text-danger">*</span>
           </label>
           <Input
@@ -118,8 +111,8 @@ export function ContactForm() {
           />
         </div>
 
-        <div className="space-y-2">
-          <label htmlFor="contact-email" className={LABEL}>
+        <div>
+          <label htmlFor="contact-email" className={FIELD_LABEL}>
             Your email <span className="text-danger">*</span>
           </label>
           <Input
@@ -134,8 +127,8 @@ export function ContactForm() {
         </div>
       </div>
 
-      <div className="space-y-2">
-        <label htmlFor="contact-subject" className={LABEL}>
+      <div>
+        <label htmlFor="contact-subject" className={FIELD_LABEL}>
           Subject <span className="text-danger">*</span>
         </label>
         <Input
@@ -144,31 +137,31 @@ export function ContactForm() {
           required
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
-          placeholder="Question regarding Module 4 Capstone"
+          placeholder="Question about the Module 4 capstone"
           className={cn(FIELD, 'h-auto')}
         />
       </div>
 
-      <div className="space-y-2">
-        <label htmlFor="contact-category" className={LABEL}>
+      <div>
+        <label htmlFor="contact-category" className={FIELD_LABEL}>
           Topic category
         </label>
         <select id="contact-category" value={category} onChange={(e) => setCategory(e.target.value)} className={cn(FIELD, 'cursor-pointer')}>
-          <option value="general">General Inquiry</option>
-          <option value="curriculum">Curriculum / Content</option>
-          <option value="bug">Technical Issue / Bug</option>
-          <option value="partnership">Partnership / Press</option>
+          <option value="general">General inquiry</option>
+          <option value="curriculum">Curriculum or content</option>
+          <option value="bug">Technical issue or bug</option>
+          <option value="partnership">Partnership or press</option>
         </select>
       </div>
 
-      <div className="space-y-2">
-        <label htmlFor="contact-message" className={LABEL}>
+      <div>
+        <label htmlFor="contact-message" className={FIELD_LABEL}>
           Message <span className="text-danger">*</span>
         </label>
         <textarea
           id="contact-message"
           required
-          rows={5}
+          rows={6}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="How can we help you?"
@@ -176,9 +169,8 @@ export function ContactForm() {
         />
       </div>
 
-      <Button type="submit" loading={loading} disabled={loading} className="h-auto min-h-[3.125rem] rounded-[0.875rem] px-6 text-[1rem] font-bold">
+      <Button type="submit" loading={loading} disabled={loading} className={cn(BUTTON_PRIMARY, 'h-auto')}>
         <span>{loading ? 'Sending message...' : 'Send message'}</span>
-        {!loading && <ArrowRight className="size-4" aria-hidden="true" />}
       </Button>
     </form>
   )

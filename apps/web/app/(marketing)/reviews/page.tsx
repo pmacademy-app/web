@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { CtaCard, PageHeader } from '@/components/marketing/site/page-parts'
-import { ARROW_NUDGE, BUTTON_ACCENT, BUTTON_SECONDARY } from '@/components/marketing/styles'
+import { CtaCard, PageHead } from '@/components/marketing/site/page-parts'
+import { ARROW_NUDGE, BUTTON_GLASS, BUTTON_WHITE } from '@/components/marketing/styles'
 import { BRAND } from '@/lib/brand'
 import { ReviewsExplorer, type PublishedTestimonial } from '@/components/marketing/reviews-explorer'
 import { PUBLIC_TESTIMONIALS_ENABLED } from '@/config/testimonials'
@@ -79,10 +79,7 @@ export default async function ReviewsPage() {
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
 
-      <PageHeader
-        skill="leadership"
-        model="medal"
-        eyebrow="Community feedback"
+      <PageHead
         title="What learners say about Prodily"
         lead="Real feedback from people using Prodily to build their product management skills and experience."
       />
@@ -90,11 +87,11 @@ export default async function ReviewsPage() {
       <ReviewsExplorer initialReviews={initialReviews} />
 
       <CtaCard title="Ready to build your own product experience?">
-        <SignupLink className={BUTTON_SECONDARY}>
+        <SignupLink className={BUTTON_WHITE}>
           Start learning free
           <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
         </SignupLink>
-        <Link href="/curriculum" className={BUTTON_ACCENT}>
+        <Link href="/curriculum" className={BUTTON_GLASS}>
           Explore the curriculum
           <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
         </Link>

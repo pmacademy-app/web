@@ -1,12 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { CtaCard } from '@/components/marketing/site/page-parts'
-import { ARROW_NUDGE, BUTTON_ACCENT, BUTTON_SECONDARY } from '@/components/marketing/styles'
+import { BUTTON_PRIMARY, BUTTON_SMALL, SECTION_END, TINT_PANEL } from '@/components/marketing/styles'
 import { BRAND } from '@/lib/brand'
 import { FAQ_ITEMS } from '@/config/content'
 import { FAQExplorer } from '@/components/marketing/faq-explorer'
-import { ArrowRight } from 'lucide-react'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
+import { cn } from '@/lib/utils'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 
@@ -60,9 +59,8 @@ export default function FAQPage() {
 
       <FAQExplorer
         header={{
-          eyebrow: 'Support and details',
-          title: 'Frequently asked questions',
-          lead: 'Everything you need to know about the curriculum, applied work, portfolio, and access.',
+          title: 'Questions, answered',
+          lead: 'The curriculum, the applied work, the portfolio, and what is free.',
         }}
       />
 
@@ -78,16 +76,17 @@ export default function FAQPage() {
         </div>
       </noscript>
 
-      <CtaCard title="Still have a question?" text="Get in touch and we'll help you find the answer.">
-        <Link href="/contact" className={BUTTON_SECONDARY}>
-          Get in touch
-          <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
-        </Link>
-        <Link href="/curriculum" className={BUTTON_ACCENT}>
-          Explore the curriculum
-          <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
-        </Link>
-      </CtaCard>
+      <div className={cn('mx-auto w-full max-w-[920px] px-5 pt-16 md:px-10', SECTION_END)}>
+        <section className={cn(TINT_PANEL, 'flex flex-wrap items-center justify-between gap-5 p-8 sm:px-10')}>
+          <div>
+            <h2 className="font-display text-[1.375rem] font-bold leading-tight tracking-[-0.022em] text-foreground">Still have a question?</h2>
+            <p className="mt-1 text-ink-muted">Get in touch and we&apos;ll help you find the answer.</p>
+          </div>
+          <Link href="/contact" className={cn(BUTTON_PRIMARY, BUTTON_SMALL)}>
+            Get in touch
+          </Link>
+        </section>
+      </div>
     </div>
   )
 }

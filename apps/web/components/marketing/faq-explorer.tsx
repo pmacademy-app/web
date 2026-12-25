@@ -1,11 +1,12 @@
 'use client'
 
 import { useState, useMemo } from 'react'
+import Link from 'next/link'
 import { Plus } from 'lucide-react'
 
-import { PageHeader } from '@/components/marketing/site/page-parts'
+import { PageHead } from '@/components/marketing/site/page-parts'
 import { SearchField } from '@/components/marketing/site/search-field'
-import { BOX_WRAP, BUTTON_PRIMARY, skillAccent } from '@/components/marketing/styles'
+import { BUTTON_PRIMARY, HAIRLINE_ROWS, LINK_TEXT } from '@/components/marketing/styles'
 import { FAQ_ITEMS } from '@/config/content'
 import { trackFAQExpand } from '@/lib/analytics'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
@@ -13,7 +14,7 @@ import { cn } from '@/lib/utils'
 
 interface FAQExplorerProps {
   /** Drawn here so the search field can sit in it. */
-  header: { title: string; eyebrow: string; lead: string }
+  header: { title: string; eyebrow?: string; lead: string }
 }
 
 export function FAQExplorer({ header }: FAQExplorerProps) {
@@ -50,61 +51,47 @@ export function FAQExplorer({ header }: FAQExplorerProps) {
 
   return (
     <>
-      <PageHeader eyebrow={header.eyebrow} title={header.title} lead={header.lead} model="model-question" skill="discovery">
+      <PageHead eyebrow={header.eyebrow} title={header.title} lead={header.lead}>
         <SearchField label="Search questions" value={searchQuery} onChange={setSearchQuery} />
-      </PageHeader>
+      </PageHead>
 
-      <div className={cn(BOX_WRAP, 'mt-2 sm:mt-3')}>
-        <div className="rounded-[1.75rem] border border-border bg-surface-muted p-2 sm:rounded-[2.5rem] sm:p-8 lg:p-12">
+      <div className="mx-auto w-full max-w-[920px] px-5 pt-14 md:px-10 md:pt-20">
           {filteredItems.length === 0 ? (
-            <div className="mx-auto max-w-[47.5rem] rounded-[1.75rem] bg-surface p-8 text-center sm:p-12">
-              <p className="font-display text-[1.375rem] font-bold tracking-[-0.025em] text-foreground">No questions found</p>
-              <p className="mt-2 text-[1rem] text-ink-muted">No answers matched &quot;{searchQuery}&quot;. Try searching with a different term.</p>
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className={cn(BUTTON_PRIMARY, 'mt-6')}
-              >
+            <div>
+              <p className="text-[1.1875rem] text-ink-muted">
+                No question matches that. Try another word, or{' '}
+                <Link href="/contact" className={LINK_TEXT}>
+                  ask us
+                </Link>
+                .
+              </p>
+              <button type="button" onClick={() => setSearchQuery('')} className={cn(BUTTON_PRIMARY, 'mt-6')}>
                 Reset search
               </button>
             </div>
           ) : (
-            <div className="mx-auto max-w-[47.5rem] space-y-2.5">
+            <div className={HAIRLINE_ROWS}>
               {filteredItems.map((item) => {
                 const isOpen = openIndex === item.originalIndex
 
                 return (
-                  <div
-                    key={item.question}
-                    style={skillAccent('discovery')}
-                    className={cn(
-                      'overflow-hidden rounded-[1.75rem] transition-colors duration-200 motion-reduce:transition-none',
-                      isOpen ? 'bg-tint' : 'bg-surface',
-                    )}
-                  >
+                  <div key={item.question}>
                     <button
                       type="button"
                       id={`faq-btn-${item.originalIndex}`}
                       aria-expanded={isOpen}
                       aria-controls={`faq-answer-${item.originalIndex}`}
                       onClick={() => toggleItem(item.originalIndex)}
-                      className="flex min-h-[4.75rem] w-full items-center justify-between gap-4 rounded-[1.75rem] px-5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:px-7"
+                      className="flex min-h-[4.875rem] w-full items-center justify-between gap-6 py-4 text-left transition-colors duration-200 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus motion-reduce:transition-none"
                     >
-                      <span className="font-display text-[1.0625rem] font-bold leading-snug tracking-[-0.025em] text-foreground text-balance sm:text-[1.25rem]">
+                      <span className="font-display text-[clamp(1.1875rem,1.6vw,1.4375rem)] font-semibold leading-snug tracking-[-0.022em] text-balance">
                         {item.question}
                       </span>
-                      <span
+                      <Plus
+                        size={22}
                         aria-hidden="true"
-                        className={cn(
-                          'flex size-11 shrink-0 items-center justify-center rounded-[0.875rem] transition-[background-color,color] duration-200 motion-reduce:transition-none',
-                          isOpen ? 'bg-primary text-primary-foreground' : 'bg-surface-muted text-foreground',
-                        )}
-                      >
-                        <Plus
-                          size={20}
-                          className={cn('transition-transform duration-200 motion-reduce:transition-none', isOpen && 'rotate-45')}
-                        />
-                      </span>
+                        className={cn('shrink-0 text-primary transition-transform duration-200 motion-reduce:transition-none', isOpen && 'rotate-45')}
+                      />
                     </button>
 
                     {(isOpen || closingIndex === item.originalIndex) && (
@@ -133,7 +120,7 @@ export function FAQExplorer({ header }: FAQExplorerProps) {
                         )}
                       >
                         <div className="min-h-0 overflow-hidden">
-                          <p className="max-w-[58ch] px-5 pb-7 pt-1 text-[1.125rem] leading-relaxed text-foreground/80 text-pretty sm:px-7">{item.answer}</p>
+                          <p className="max-w-[40em] pb-7 pr-11 text-[1.125rem] leading-relaxed text-ink-muted text-pretty">{item.answer}</p>
                         </div>
                       </div>
                     )}
@@ -142,7 +129,6 @@ export function FAQExplorer({ header }: FAQExplorerProps) {
               })}
             </div>
           )}
-        </div>
       </div>
     </>
   )
