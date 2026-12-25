@@ -2,22 +2,15 @@
 
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, RotateCcw, Zap, Flame, Compass, Award, UserX, CheckCircle2 } from 'lucide-react'
+import { AlertTriangle, RotateCcw, Zap, Flame, Award, UserX, CheckCircle2 } from 'lucide-react'
 import { apiPost } from '@/lib/api/client'
 import { mutate, useApiQuery } from '@/lib/api/hooks'
 import { ConfirmDestructiveAction } from '@/components/settings/ConfirmDestructiveAction'
+import { MODULE_META_LIST } from '@/lib/curriculum/module-meta'
 
 const MODULE_OPTIONS = [
   { slug: 'all', title: 'All Modules (Full Progress Reset)' },
-  { slug: 'foundations', title: 'Module 1: PM Foundations' },
-  { slug: 'discovery', title: 'Module 2: User Research & Discovery' },
-  { slug: 'design', title: 'Module 3: Product Design & UX' },
-  { slug: 'execution', title: 'Module 4: Product Analytics & Execution' },
-  { slug: 'growth', title: 'Module 5: Growth & Monetization' },
-  { slug: 'leadership', title: 'Module 6: Stakeholders & Leadership' },
-  { slug: 'tech_ai', title: 'Module 7: Technical & AI PM' },
-  { slug: 'platform', title: 'Module 8: Platform & Enterprise PM' },
-  { slug: 'advanced_strategy', title: 'Module 9: Advanced Strategy & Capstone' },
+  ...MODULE_META_LIST.map((m) => ({ slug: m.slug as string, title: `Module ${m.number}: ${m.title}` })),
 ]
 
 export function DangerZoneTab() {
@@ -69,12 +62,6 @@ export function DangerZoneTab() {
     showSuccess('Streak reset to 0 days.')
   }
 
-  const handleResetSkillRadar = async (auth: { currentPassword?: string; confirmationPhrase?: string }) => {
-    const res = await apiPost<{ success: boolean; error?: string }>('/api/settings/reset/skill-radar', auth)
-    if (!res.ok || !res.data.success) throw new Error(res.ok ? res.data.error || 'Failed to reset Skill Radar.' : res.error.message)
-    showSuccess('Skill Radar competency state reset successfully.')
-  }
-
   const handleDeleteAccount = async (auth: { currentPassword?: string; confirmationPhrase?: string }) => {
     const res = await apiPost<{ success: boolean; error?: string }>('/api/settings/delete-account', auth)
     if (!res.ok || !res.data.success) throw new Error(res.ok ? res.data.error || 'Failed to delete account.' : res.error.message)
@@ -115,7 +102,7 @@ export function DangerZoneTab() {
                 Reset Lesson Progress
               </h3>
               <p className="text-xs text-muted-foreground">
-                Clear lesson completions and quiz scores for a specific module or the entire curriculum.
+                Clear lesson completions and quiz results for one module or the whole course. Your capstones, reflections and flashcards are kept.
               </p>
             </div>
             <button
@@ -203,27 +190,7 @@ export function DangerZoneTab() {
           </button>
         </div>
 
-        {/* Action 5: Reset Skill Radar */}
-        <div className="rounded-xl border border-border bg-card p-4 flex items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-              <Compass className="w-4 h-4 text-warning" />
-              Reset Skill Radar Scores
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Resets competency scores across all 7 Skill Radar clusters until new lesson completions occur.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActiveDialog('reset-skill-radar')}
-            className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs font-bold text-amber-700 hover:bg-amber-500/20 transition-colors shrink-0"
-          >
-            Reset Skill Radar
-          </button>
-        </div>
-
-        {/* Action 6: Delete Account */}
+        {/* Action 5: Delete Account */}
         <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-5 flex items-center justify-between gap-4">
           <div className="space-y-1">
             <h3 className="text-sm font-bold text-destructive flex items-center gap-2">
@@ -251,10 +218,10 @@ export function DangerZoneTab() {
         description="Are you sure you want to reset lesson progress?"
         plainLanguageLossSummary={
           selectedModule === 'all'
-            ? 'This will clear all 90 lesson completion records and quiz scores across every module. Your total XP, streak, and flashcards remain unchanged.'
-            : `This will clear lesson completions and quiz scores for ${
+            ? 'Deleted: every lesson completion, quiz score and quiz answer, and the badges earned from lessons and quizzes. Your Skill Radar is worked out from lessons, so it starts again too. Kept: capstone submissions, reflections, flashcard history, XP, streak and certificates.'
+            : `Deleted: lesson completions, quiz scores and quiz answers for ${
                 MODULE_OPTIONS.find((m) => m.slug === selectedModule)?.title
-              }. Other modules, XP, and streak remain unchanged.`
+              }, and any lesson or quiz badge you no longer qualify for. Your Skill Radar drops for those lessons. Kept: other modules, capstone submissions, reflections, flashcard history, XP, streak and certificates.`
         }
         confirmationKeyword="RESET"
         confirmButtonText="Confirm Progress Reset"
@@ -267,7 +234,7 @@ export function DangerZoneTab() {
         isOpen={activeDialog === 'reset-xp'}
         title="Reset XP Total"
         description="Are you sure you want to reset your total XP to 0?"
-        plainLanguageLossSummary="This will record an auditing negative XP entry in the ledger to bring your total XP balance to 0. Your historical XP event logs, lesson completions, and streak remain intact."
+        plainLanguageLossSummary="Your XP total goes to 0 and your level to 1. Nothing is deleted. Kept: XP history, lessons, quiz scores, capstone submissions, reflections, flashcard history, streak, badges and certificates."
         confirmationKeyword="RESET"
         confirmButtonText="Confirm XP Reset"
         hasPassword={hasPassword}
@@ -279,7 +246,7 @@ export function DangerZoneTab() {
         isOpen={activeDialog === 'reset-flashcards'}
         title="Reset Flashcard SRS Queue"
         description="Are you sure you want to reset flashcard review history?"
-        plainLanguageLossSummary="This will clear your SM-2 flashcard intervals and review count history. All flashcards will be scheduled as new unreviewed cards."
+        plainLanguageLossSummary="Deleted: your flashcard review history and intervals, so every card counts as new. Kept: lessons, quiz scores, capstone submissions, reflections, XP, streak, badges and certificates."
         confirmationKeyword="RESET"
         confirmButtonText="Confirm Flashcard Reset"
         hasPassword={hasPassword}
@@ -291,23 +258,11 @@ export function DangerZoneTab() {
         isOpen={activeDialog === 'reset-streak'}
         title="Reset Daily Streak"
         description="Are you sure you want to reset your daily streak?"
-        plainLanguageLossSummary="This will set your current active streak to 0 days. Your longest streak record, XP, and lesson completions remain unchanged."
+        plainLanguageLossSummary="Your current streak goes to 0 days. Nothing is deleted. Kept: longest streak, XP, lessons, quiz scores, capstone submissions, reflections, flashcard history, badges and certificates."
         confirmationKeyword="RESET"
         confirmButtonText="Confirm Streak Reset"
         hasPassword={hasPassword}
         onConfirm={handleResetStreak}
-        onClose={() => setActiveDialog(null)}
-      />
-
-      <ConfirmDestructiveAction
-        isOpen={activeDialog === 'reset-skill-radar'}
-        title="Reset Skill Radar Scores"
-        description="Are you sure you want to reset Skill Radar scores?"
-        plainLanguageLossSummary="This will clear calculated scores across all 7 Skill Radar clusters. Completing new lessons or quizzes will re-populate competency scores."
-        confirmationKeyword="RESET"
-        confirmButtonText="Confirm Skill Radar Reset"
-        hasPassword={hasPassword}
-        onConfirm={handleResetSkillRadar}
         onClose={() => setActiveDialog(null)}
       />
 

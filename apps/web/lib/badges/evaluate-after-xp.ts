@@ -5,9 +5,7 @@ import { createServiceRoleClient } from '@/lib/supabase'
 /**
  * The badges a finished lesson or a perfect quiz can award. Those earned together share one email.
  *
- * Capstone badges are awarded on submission. Two badges are left out because their rules are not
- * what they promise: "Public Craftsman" (`portfolio_published`) is met by the public-by-default
- * portfolio, and "Comeback Kid" (`streak_comeback`) by holding a streak freeze, not using one.
+ * Capstone badges are awarded on submission, and "Comeback Kid" when a streak freeze is used.
  */
 export const LESSON_COMPLETION_BADGE_KEYS = [
   'first_lesson',
@@ -21,6 +19,7 @@ export const LESSON_COMPLETION_BADGE_KEYS = [
   'xp_5000',
   'streak_7',
   'streak_30',
+  'portfolio_published',
 ] as const
 
 /**
@@ -44,6 +43,14 @@ export async function evaluateBadgesAfterXp(userId: string): Promise<void> {
 export async function evaluateBadgesAfterLesson(userId: string): Promise<void> {
   await evaluateAndReport(userId, 'badges_evaluate_after_lesson', 'Badge evaluation after lesson completion failed', {
     onlyKeys: LESSON_COMPLETION_BADGE_KEYS,
+  })
+}
+
+/** Awards "Comeback Kid". Call it only after a streak freeze has been spent and saved. */
+export async function evaluateBadgesAfterStreakFreeze(userId: string): Promise<void> {
+  await evaluateAndReport(userId, 'badges_evaluate_after_freeze', 'Badge evaluation after a streak freeze failed', {
+    onlyKeys: ['streak_comeback'],
+    usedStreakFreeze: true,
   })
 }
 

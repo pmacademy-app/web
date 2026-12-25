@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { revalidateCapstoneOgCards, revalidatePortfolioOgCard } from '@/lib/og/revalidate-capstone-cards'
 import { revalidatePublicPortfolio } from '@/lib/portfolio/portfolio-revalidate'
+import { evaluateBadgesAfterXp } from '@/lib/badges/evaluate-after-xp'
 import { invalidateLeaderboardCache } from '@/lib/leaderboard/leaderboard-db'
 import { createServiceRoleClient } from '@/lib/supabase'
 import { requireUserId } from '@/lib/api/actor'
@@ -67,6 +68,8 @@ export const POST = withRoute(
       // The weekly leaderboard shows the name, username and avatar saved here.
       invalidateLeaderboardCache()
       revalidatePath('/settings')
+      // Going public can earn "Public Craftsman".
+      after(() => evaluateBadgesAfterXp(userId))
 
       return NextResponse.json({ success: true, settings: result.settings })
     } catch (error: unknown) {

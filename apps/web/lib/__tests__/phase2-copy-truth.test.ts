@@ -77,7 +77,7 @@ describe('capstone 9 is a case study, not interview prep', () => {
     const ninth = CAPSTONE_DEFINITIONS.capstone
     expect(ninth.title).toBe('End-to-End Product Case Study')
     expect(ninth.tagline).toBe(
-      'Synthesize all 9 modules into an end-to-end product case study for your portfolio.'
+      'Pull your work from all nine modules into one case study for your portfolio.'
     )
     expect(`${ninth.title} ${ninth.tagline}`).not.toMatch(/interview/i)
   })

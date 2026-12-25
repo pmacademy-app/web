@@ -266,6 +266,10 @@ Adds `weekly_goal_lessons smallint` (1 to 7) and `session_minutes smallint` (10,
 
 Privileges: Writes remain restricted to service role only.
 
+Until it is applied: the dashboard shows no weekly goal, no goal nudge is sent, the weekly recap
+goes out without goal lines, and saving the "Weekly Learning Goal" card in Settings fails with an
+error.
+
 Run:
 1. Paste `supabase/migrations/pending-approval/20261113000006_weekly_goal.sql` into the Supabase SQL editor and run it.
 2. Run `validation/20261113000006_weekly_goal_validation.sql`.
@@ -278,6 +282,8 @@ Run `rollback/20261113000006_weekly_goal.down.sql` in the SQL editor.
 Adds `public.get_weekly_leaderboard(p_week_start timestamptz, p_limit int, p_offset int)` returning the ranked weekly leaderboard aggregated in the database engine instead of loading all users, lessons, and XP rows into server memory. Also provides `public.get_database_size_bytes()` returning `bigint` for monitoring database size against the Supabase 500 MB free tier limit.
 
 Privileges: Executable only by `service_role`. Execution revoked from `PUBLIC`, `anon`, and `authenticated`. Fixed `search_path = public, pg_temp`.
+
+Until it is applied the app aggregates the board itself, so nothing is broken for learners.
 
 Run:
 1. Paste `supabase/migrations/pending-approval/20261113000007_leaderboard_weekly_rpc.sql` into the Supabase SQL editor and run it.
@@ -453,6 +459,26 @@ Run:
 
 Undo: `rollback/20261223000002_backfill_other_badges.down.sql`. It removes exactly the rows this file
 wrote: their `earned_at` ends one microsecond past a whole millisecond, which the app never writes.
+
+### `20261225000001_capstone_workspace.sql` (saved revisions, capstone reflections, brief editions)
+
+Adds `revision_content text` (nullable) and `brief_version smallint not null default 1` (at least 1)
+to `public.capstone_submissions`, and lets `reflections.lesson_id` hold `capstone-<module>` keys as
+well as `les_%`. Until it runs, every capstone reflection is refused by the database. Additive, safe to
+re-run, no row changes and no grant changes. `revision_content` is an unsubmitted revision of a
+reviewed capstone: it must never be shown publicly. In `supabase/tests/held-migrations.txt` so CI
+replays it.
+
+Precondition: `20261113000004_capstone_review_feedback.sql` is applied.
+
+Order: run it **before** the code that uses it is deployed. Without the column, saving or resubmitting
+a revision fails (it never reports success).
+
+Run:
+1. Paste the file into the Supabase SQL editor and run it.
+2. Run `validation/20261225000001_capstone_workspace_validation.sql`. Every row must show `ok = true`.
+
+Undo: `rollback/20261225000001_capstone_workspace.down.sql`. Roll the code back first.
 
 ### `validation/20261119_past_exposure_audit.sql` (read-only, run once)
 

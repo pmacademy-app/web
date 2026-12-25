@@ -10,7 +10,7 @@ import { getUserStreakStatus, notStartedStreakStatus } from '@/lib/streaks/strea
 import { logSystemError } from '@/lib/monitoring/logger'
 import { getWeeklyLeaderboard } from '@/lib/leaderboard/leaderboard-db'
 import { getReviewQueueData } from '@/lib/flashcards-service'
-import { getAllCapstoneDefinitions, getCurriculumModuleForCapstone } from '@/config/capstones'
+import { getAllCapstoneDefinitions, getCapstoneDefinition, getCurriculumModuleForCapstone } from '@/config/capstones'
 import {
   getCapstoneThresholdConfig,
   getCapstoneThresholdVariant,
@@ -86,7 +86,7 @@ export default async function DashboardPage() {
     return data ?? []
   })
   const capstonesPromise = Promise.resolve(
-    learnerDb.from('capstone_submissions').select('id, module_slug, status, is_public').eq('user_id', authUser.id),
+    learnerDb.from('capstone_submissions').select('id, module_slug, status, is_public, brief_version').eq('user_id', authUser.id),
   ).then(({ data }) => data ?? [])
 
   // Streamed like the leaderboard: started now, awaited only inside its <Suspense> boundary, so
@@ -269,11 +269,14 @@ export default async function DashboardPage() {
       const isEligible = moduleLessons.length > 0 && completedInModule >= requiredCapstoneLessons
 
       if (isEligible) {
+        // An open draft keeps the brief it was started on.
+        const draft = capstoneRows?.find((row) => row.module_slug === cap.moduleSlug)
+        const brief = (draft && getCapstoneDefinition(cap.moduleSlug, draft.brief_version)) || cap
         nextCapstonePrompt = {
           moduleSlug: cap.moduleSlug,
           moduleNumber: cap.moduleNumber,
-          title: cap.title,
-          deliverableType: cap.deliverableType,
+          title: brief.title,
+          deliverableType: brief.deliverableType,
         }
         break
       }

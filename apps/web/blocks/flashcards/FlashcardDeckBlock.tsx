@@ -5,6 +5,7 @@ import { HelpCircle, Sparkles, Award, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BlockProps } from '../../renderer/registry';
 import { useLessonContextSafe } from '@/contexts/lesson-context';
+import { apiPost } from '@/lib/api/client';
 
 interface Flashcard {
   id: string;
@@ -20,6 +21,8 @@ export default function FlashcardDeckBlock({ block, previewMode }: BlockProps) {
   const [sessionXp, setSessionXp] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // A review the server did not record. The deck stays on the card until it is saved.
+  const [failed, setFailed] = useState<{ rating: number; message: string } | null>(null);
 
   const lessonCtx = useLessonContextSafe();
   const onFlashcardsComplete = lessonCtx?.onFlashcardsComplete;
@@ -35,36 +38,40 @@ export default function FlashcardDeckBlock({ block, previewMode }: BlockProps) {
     const card = cards[currentIndex];
     setIsSubmitting(true);
 
-    try {
-      // Read-only previews (e.g. the admin lesson preview) must never record
-      // real SRS reviews or award XP — advance the deck locally instead.
-      if (!previewMode) {
-        const res = await fetch(`/api/flashcards/${card.id}/review`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ rating, lessonId: lessonCtx?.lessonId }),
-        });
+    // Read-only previews (e.g. the admin lesson preview) must never record
+    // real SRS reviews or award XP: advance the deck locally instead.
+    if (!previewMode) {
+      const res = await apiPost<{ xpEarned?: number }>(`/api/flashcards/${card.id}/review`, {
+        rating,
+        lessonId: lessonCtx?.lessonId,
+      });
 
-        if (!res.ok) {
-          throw new Error('Failed to record flashcard review');
-        }
+      if (!res.ok) {
+        setFailed({
+          rating,
+          message:
+            res.error.status === 401
+              ? 'This review was not saved because your session ended. Sign in again in a new tab, then try again.'
+              : res.error.status === 429
+                ? 'This review was not saved: you have reached the hourly review limit. Wait a while, then try again.'
+                : 'This review was not saved. Check your connection, then try again.',
+        });
+        setIsSubmitting(false);
+        return;
       }
 
-      // Increment session XP count locally by 2 XP (XP_VALUES.FLASHCARD_REVIEW)
-      setSessionXp((x) => x + 2);
-    } catch (err) {
-      console.error('[FlashcardDeckBlock] Error saving review:', err);
-    } finally {
-      setIsSubmitting(false);
-      if (currentIndex + 1 < cards.length) {
-        setCurrentIndex((prev) => prev + 1);
-      } else {
-        setIsFinished(true);
-        if (onFlashcardsComplete) {
-          onFlashcardsComplete();
-        }
+      const xp = res.data?.xpEarned ?? 0;
+      setSessionXp((x) => x + xp);
+    }
+
+    setFailed(null);
+    setIsSubmitting(false);
+    if (currentIndex + 1 < cards.length) {
+      setCurrentIndex((prev) => prev + 1);
+    } else {
+      setIsFinished(true);
+      if (onFlashcardsComplete) {
+        onFlashcardsComplete();
       }
     }
   };
@@ -93,10 +100,12 @@ export default function FlashcardDeckBlock({ block, previewMode }: BlockProps) {
           </p>
         </div>
 
-        <div className="p-5 rounded-xl border border-border bg-card shadow-sm flex items-center justify-between">
-          <span className="text-sm font-semibold text-muted-foreground">Session XP Earned</span>
-          <span className="text-primary font-serif font-bold text-lg">+{sessionXp} XP</span>
-        </div>
+        {sessionXp > 0 && (
+          <div className="p-5 rounded-xl border border-border bg-card shadow-sm flex items-center justify-between">
+            <span className="text-sm font-semibold text-muted-foreground">Session XP Earned</span>
+            <span className="text-primary font-serif font-bold text-lg">+{sessionXp} XP</span>
+          </div>
+        )}
 
         <Button onClick={handleReset} variant="outline" size="lg" className="w-full font-medium">
           <RotateCcw className="h-4 w-4 mr-2" />
@@ -125,6 +134,15 @@ export default function FlashcardDeckBlock({ block, previewMode }: BlockProps) {
           style={{ width: `${((currentIndex + 1) / cards.length) * 100}%` }}
         />
       </div>
+
+      {failed && (
+        <div role="alert" className="max-w-lg mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive">
+          <p>{failed.message}</p>
+          <Button onClick={() => handleReview(failed.rating)} disabled={isSubmitting} variant="outline" size="sm">
+            Try again
+          </Button>
+        </div>
+      )}
 
       <div className="py-2">
         <FlashcardItemCard key={currentCard.id} card={currentCard} onReview={handleReview} isSubmitting={isSubmitting} />

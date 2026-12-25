@@ -20,3 +20,4 @@
 20261124000001_revoke_unused_table_privileges.sql
 20261223000001_backfill_first_lesson_badge.sql
 20261223000002_backfill_other_badges.sql
+20261225000001_capstone_workspace.sql

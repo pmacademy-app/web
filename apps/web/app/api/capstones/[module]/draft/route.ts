@@ -36,7 +36,8 @@ export const POST = withRoute(
     return NextResponse.json({
       success: true,
       submission: result.submission,
-      savedAt: result.submission.submitted_at,
+      // A revision save leaves `submitted_at` on the reviewed version.
+      savedAt: result.submission.status === 'reviewed' ? new Date().toISOString() : result.submission.submitted_at,
     })
   }
 )

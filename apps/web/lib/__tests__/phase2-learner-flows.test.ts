@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import * as React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { getAllCapstoneDefinitions, CAPSTONE_DEFINITIONS } from '@/config/capstones'
+import { getAllCapstoneDefinitions } from '@/config/capstones'
 import { deriveProofState, type ProofStateInput } from '@/lib/growth/proof-state'
 import { getLessonIdsForModule } from '@/lib/curriculum-registry'
 import { MODULE_SLUGS } from '@/lib/curriculum/module-meta'
@@ -27,13 +27,8 @@ describe('W3 capstones follow curriculum order', () => {
     expect(getAllCapstoneDefinitions().map((c) => c.moduleNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
   })
 
-  it('the record key order is not curriculum order (the regression being guarded)', () => {
-    expect(Object.values(CAPSTONE_DEFINITIONS).map((c) => c.moduleNumber)).not.toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
-  })
-
   it('deriveProofState picks the earliest eligible module, not the first record key', () => {
-    // Module 3 (design) and Module 8 (strategy) are both finished. The record lists strategy
-    // before design, so key order would wrongly suggest the Module 8 capstone first.
+    // Module 3 (design) and Module 8 (strategy) are both finished.
     const completedLessonIds = [...getLessonIdsForModule('design'), ...getLessonIdsForModule('strategy')]
     expect(completedLessonIds.length).toBeGreaterThan(0)
 

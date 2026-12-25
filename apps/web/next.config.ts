@@ -129,11 +129,12 @@ const nextConfig = {
     root: path.resolve(process.cwd(), process.cwd().includes('apps') ? '../..' : '.'),
   },
 
-  // Blog pages re-read content/blog at runtime when they revalidate, so the files must ship
-  // with their functions.
+  // Blog pages and the sitemap re-read content at runtime when they revalidate, so the files
+  // must ship with their functions.
   outputFileTracingIncludes: {
     '/blog': ['../../content/blog/*.json'],
     '/blog/**': ['../../content/blog/*.json'],
+    '/sitemap.xml': ['../../content/blog/*.json', '../../content/dist/curriculum.json', '../../content/master_glossary.json'],
   },
 
   // Security headers & static asset CORS rules

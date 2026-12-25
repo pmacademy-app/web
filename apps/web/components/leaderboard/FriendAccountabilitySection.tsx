@@ -113,7 +113,7 @@ export function FriendAccountabilitySection({
             <Shield className="w-5 h-5 text-success" /> Friend Accountability
           </div>
           <span className="text-xs text-muted-foreground font-mono">
-            {friends.length} Friends
+            {friends.filter((f) => f.userId !== currentUserId).length} Friends
           </span>
         </div>
       )}

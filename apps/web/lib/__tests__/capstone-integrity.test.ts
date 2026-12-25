@@ -154,10 +154,9 @@ describe('Phase 8 — Capstone State Consistency, Progress Integrity & Submissio
         }),
       } as any
 
-      const res = await saveDraftAction(mockSupabase, 'usr-1', 'foundations', 'New draft attempt')
-      expect(res.success).toBe(true)
-      expect(res.submission.status).toBe('submitted')
-      expect(res.submission.content).toBe('Final submitted work')
+      await expect(
+        saveDraftAction(mockSupabase, 'usr-1', 'foundations', 'New draft attempt')
+      ).rejects.toMatchObject({ status: 409, code: 'INVALID_STATE' })
     })
   })
 

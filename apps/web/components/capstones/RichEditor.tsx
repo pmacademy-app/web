@@ -20,12 +20,15 @@ import { calculateCapstoneWordCount } from '@/lib/capstones/capstones'
 import { marked } from 'marked'
 import { sanitizeHtml } from '@/lib/markdown/sanitize-html'
 import { cn } from '@/lib/utils'
+import { CAPSTONE_MARKDOWN } from './CapstoneMarkdown'
 
 interface RichEditorProps {
   value: string
   onChange: (val: string) => void
   isLocked?: boolean
   minWordCount?: number
+  /** The learner's own words, when the text started from a template. */
+  wordCount?: number
   placeholder?: string
   id?: string
 }
@@ -42,13 +45,16 @@ export function RichEditor({
   onChange,
   isLocked = false,
   minWordCount = 250,
+  wordCount: ownWordCount,
   placeholder = 'Write your capstone submission here...',
   id = 'capstone-rich-editor',
 }: RichEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [isPreview, setIsPreview] = useState<boolean>(isLocked)
 
-  const { wordCount, characterCount } = calculateCapstoneWordCount(value)
+  const counted = calculateCapstoneWordCount(value)
+  const { characterCount } = counted
+  const wordCount = ownWordCount ?? counted.wordCount
   const isWordCountMet = wordCount >= minWordCount
 
   // Parse markdown to HTML for preview/read-only mode via useMemo (pure render computation, sanitized)
@@ -295,7 +301,7 @@ export function RichEditor({
       {/* Editor Body */}
       {isPreview || isLocked ? (
         <div
-          className="p-6 min-h-[400px] prose max-w-none text-foreground leading-relaxed overflow-y-auto focus:outline-none"
+          className={cn(CAPSTONE_MARKDOWN, 'p-6 min-h-[400px] overflow-y-auto')}
           dangerouslySetInnerHTML={{ __html: renderedHtml }}
         />
       ) : (

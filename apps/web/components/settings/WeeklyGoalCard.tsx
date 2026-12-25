@@ -171,7 +171,7 @@ function WeeklyGoalFormContent({ goalData, onSaveSuccess }: WeeklyGoalFormConten
 }
 
 export function WeeklyGoalCard() {
-  const { data, isLoading, mutate } = useApiQuery<GoalGetResponse>('/api/settings/goal')
+  const { data, error, isLoading, mutate } = useApiQuery<GoalGetResponse>('/api/settings/goal')
 
   if (isLoading && !data) {
     return (
@@ -181,6 +181,9 @@ export function WeeklyGoalCard() {
       </div>
     )
   }
+
+  // Without the saved goal (the columns are a held migration) a save would fail or overwrite it.
+  if (!data && error) return null
 
   const key = data ? `${data.weekly_goal_lessons ?? 'none'}-${data.session_minutes ?? 'none'}` : 'empty'
 

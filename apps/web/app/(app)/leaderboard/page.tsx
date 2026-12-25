@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation'
 import { createServiceRoleClient } from '@/lib/supabase'
 import { getServerUser } from '@/lib/auth'
 import { getWeeklyLeaderboard, getFriendLeaderboard, getCohortsData } from '@/lib/leaderboard/leaderboard-db'
-import { calculateRankings } from '@/lib/leaderboard/leaderboard'
 import { LeaderboardHeader } from '@/components/leaderboard/LeaderboardHeader'
 import { LeaderboardScopeSwitcher } from '@/components/leaderboard/LeaderboardScopeSwitcher'
 import { Trophy } from 'lucide-react'
@@ -25,12 +24,11 @@ export default async function LeaderboardPage() {
     getWeeklyLeaderboard(supabase, user.id),
     getCohortsData(supabase, user.id),
   ])
-  const friendEntries = await getFriendLeaderboard(supabase, user.id, weeklyPayload.entries)
-  // Re-rank friends locally (rank #1..N among friends) rather than showing raw global rank —
-  // this is a pure in-memory recompute over the already-fetched entries, no extra query.
-  const friendScopedEntries = calculateRankings(friendEntries, user.id)
+  const friendScopedEntries = await getFriendLeaderboard(supabase, user.id, weeklyPayload.entries)
 
   const { isOptedIn, entries, personalEntry } = weeklyPayload
+  // The list also holds learners with no activity this week; the label counts only the active.
+  const activeThisWeek = entries.filter((e) => e.xpEarned > 0 || e.lessonsCompleted > 0).length
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto pb-12">
@@ -50,7 +48,7 @@ export default async function LeaderboardPage() {
             <Trophy className="w-5 h-5 text-primary" /> Consistency Rankings
           </h2>
           <span className="text-xs text-muted-foreground font-mono">
-            {entries.length} Active Learners Listed
+            {activeThisWeek} Active This Week
           </span>
         </div>
 

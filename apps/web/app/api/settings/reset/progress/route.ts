@@ -39,7 +39,7 @@ export const POST = withRoute(
     try {
       await resetProgress(supabase, userId, moduleSlug)
     } finally {
-      // Also after a reset that stopped partway: capstones it did delete must leave the public pages.
+      // Also after a reset that stopped partway: the public pages show lesson progress.
       await revalidatePublicPortfolioForUser(supabase, userId)
     }
 

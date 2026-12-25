@@ -10,6 +10,30 @@ import type { NotificationPreferencesResponse } from '@/lib/api/contracts/settin
 
 type PreferencesState = ReturnType<typeof buildPreferencesState>
 
+function toPayload(preferences: PreferencesState) {
+  const { learning, achievements, marketing } = preferences.categories
+  return {
+    in_app_enabled: preferences.inAppEnabled,
+    email_enabled: preferences.emailEnabled,
+    preferred_reminder_hour: preferences.reminderHour,
+    learning_in_app: learning.inApp,
+    learning_email: learning.email,
+    achievements_in_app: achievements.inApp,
+    achievements_email: achievements.email,
+    // No switch of their own: certificate, capstone review and portfolio mail follow this row.
+    certificates_email: achievements.email,
+    portfolio_email: achievements.email,
+    marketing_email: marketing.email,
+  }
+}
+
+const EMAIL_BLOCKED_COPY = {
+  unsubscribed:
+    'You unsubscribed from our emails, so the optional ones are off. Turn on what you want back and save.',
+  undeliverable:
+    'We stopped emailing this address because a message bounced or was marked as spam. Contact support to turn email back on.',
+}
+
 function buildPreferencesState(p?: NotificationPreferencesResponse['preferences']) {
   return {
     inAppEnabled: p?.in_app_enabled ?? true,
@@ -24,10 +48,6 @@ function buildPreferencesState(p?: NotificationPreferencesResponse['preferences'
         inApp: p?.achievements_in_app ?? true,
         email: p?.achievements_email ?? true,
       },
-      security: {
-        inApp: p?.security_in_app ?? true,
-        email: p?.security_email ?? true,
-      },
       marketing: {
         inApp: p?.marketing_in_app ?? false,
         email: p?.marketing_email ?? false,
@@ -38,9 +58,11 @@ function buildPreferencesState(p?: NotificationPreferencesResponse['preferences'
 
 function NotificationPreferencesForm({
   initialPreferences,
+  emailBlocked,
   onSaveSuccess,
 }: {
   initialPreferences?: NotificationPreferencesResponse['preferences']
+  emailBlocked?: NotificationPreferencesResponse['email_blocked']
   onSaveSuccess: () => void
 }) {
   const [persistedPreferences, setPersistedPreferences] = useState<PreferencesState>(() => buildPreferencesState(initialPreferences))
@@ -61,19 +83,11 @@ function NotificationPreferencesForm({
     setErrorMessage(null)
 
     try {
-      const payload = {
-        in_app_enabled: preferences.inAppEnabled,
-        email_enabled: preferences.emailEnabled,
-        preferred_reminder_hour: preferences.reminderHour,
-        learning_in_app: preferences.categories.learning.inApp,
-        learning_email: preferences.categories.learning.email,
-        achievements_in_app: preferences.categories.achievements.inApp,
-        achievements_email: preferences.categories.achievements.email,
-        security_in_app: preferences.categories.security.inApp,
-        security_email: preferences.categories.security.email,
-        marketing_in_app: preferences.categories.marketing.inApp,
-        marketing_email: preferences.categories.marketing.email,
-      }
+      // Only what changed is sent: the server reads a `true` as something just turned on.
+      const before = toPayload(persistedPreferences)
+      const payload = Object.fromEntries(
+        Object.entries(toPayload(preferences)).filter(([key, value]) => before[key as keyof typeof before] !== value)
+      )
 
       const res = await apiPatch<NotificationPreferencesResponse>('/api/settings/notifications', payload)
 
@@ -104,6 +118,12 @@ function NotificationPreferencesForm({
 
   return (
     <div className="space-y-6 max-w-2xl">
+      {emailBlocked && (
+        <p role="status" className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-warning">
+          {EMAIL_BLOCKED_COPY[emailBlocked]}
+        </p>
+      )}
+
       {/* Global Channel Master Controls */}
       <div className="p-5 rounded-2xl border border-border bg-card space-y-4">
         <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
@@ -135,6 +155,7 @@ function NotificationPreferencesForm({
             <input
               type="checkbox"
               checked={preferences.emailEnabled}
+              disabled={emailBlocked === 'undeliverable'}
               onChange={(e) =>
                 setPreferences((prev: PreferencesState) => ({ ...prev, emailEnabled: e.target.checked }))
               }
@@ -151,10 +172,9 @@ function NotificationPreferencesForm({
         <div className="space-y-3">
           {(
             [
-              { key: 'learning', title: 'Learning & Progress', desc: 'Module completion, SRS review reminders, streak milestones' },
-              { key: 'achievements', title: 'Achievements & Badges', desc: 'New badges unlocked, level ups, certificate issuance' },
-              { key: 'security', title: 'Security & Account', desc: 'Password resets, email verification, login alerts' },
-              { key: 'marketing', title: 'Product Updates & News', desc: 'New features, cohort announcements, weekly digests' },
+              { key: 'learning', title: 'Learning & Progress', desc: 'Module completion, review reminders, streak milestones, weekly recap and announcements from us', inApp: true },
+              { key: 'achievements', title: 'Achievements & Badges', desc: 'New badges, level ups, certificates, capstone reviews and portfolio emails', inApp: true },
+              { key: 'marketing', title: 'Marketing emails', desc: 'Campaigns we send only to people who say yes here. Learning & Progress email must be on too.', inApp: false },
             ] as const
           ).map((cat) => (
             <div key={cat.key} className="p-3.5 rounded-xl border border-border/80 bg-card/40 flex items-center justify-between flex-wrap gap-3">
@@ -164,28 +184,31 @@ function NotificationPreferencesForm({
               </div>
 
               <div className="flex items-center gap-4 text-xs font-medium">
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={preferences.categories[cat.key].inApp}
-                    onChange={(e) =>
-                      setPreferences((prev: PreferencesState) => ({
-                        ...prev,
-                        categories: {
-                          ...prev.categories,
-                          [cat.key]: { ...prev.categories[cat.key], inApp: e.target.checked },
-                        },
-                      }))
-                    }
-                    className="w-3.5 h-3.5 rounded text-primary border-border"
-                  />
-                  <span>In-App</span>
-                </label>
+                {cat.inApp && (
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={preferences.categories[cat.key].inApp}
+                      onChange={(e) =>
+                        setPreferences((prev: PreferencesState) => ({
+                          ...prev,
+                          categories: {
+                            ...prev.categories,
+                            [cat.key]: { ...prev.categories[cat.key], inApp: e.target.checked },
+                          },
+                        }))
+                      }
+                      className="w-3.5 h-3.5 rounded text-primary border-border"
+                    />
+                    <span>In-App</span>
+                  </label>
+                )}
 
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={preferences.categories[cat.key].email}
+                    disabled={emailBlocked === 'undeliverable'}
                     onChange={(e) =>
                       setPreferences((prev: PreferencesState) => ({
                         ...prev,
@@ -203,6 +226,10 @@ function NotificationPreferencesForm({
             </div>
           ))}
         </div>
+
+        <p className="text-[11px] text-muted-foreground">
+          Sign-in, password and email change messages are always sent.
+        </p>
       </div>
 
       {/* Reminder Hour Selection */}
@@ -281,6 +308,7 @@ export function NotificationPreferencesTab() {
     <NotificationPreferencesForm
       key={data?.preferences ? 'loaded' : 'loading'}
       initialPreferences={data?.preferences}
+      emailBlocked={data?.email_blocked}
       onSaveSuccess={() => void mutate()}
     />
   )

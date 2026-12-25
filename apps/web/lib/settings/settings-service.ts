@@ -1,5 +1,4 @@
 import { CURRICULUM_LESSON_COUNT, countCompletedModules } from '@/lib/curriculum-registry'
-import { getCapstoneSlugForModule } from '@/config/capstones'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../supabase'
 import { getTotalXp } from '../xp/xp-service'
@@ -47,13 +46,10 @@ const clear = (what: string, query: () => PromiseLike<{ error: { message: string
   run: async () => throwIfResetFailed((await query()).error, what),
 })
 
+// A reset never touches the learner's own work: capstone submissions, reflections and
+// flashcard history (which has its own reset) stay.
 function moduleResetSteps(supabase: SupabaseClient<Database>, userId: string, moduleSlug: string): ResetStep[] {
   const lessonIds = getLessonIdsForModule(moduleSlug)
-  // Growth's capstone is stored under another slug (`metrics`).
-  const capstoneSlug = getCapstoneSlugForModule(moduleSlug)
-  const capstones = clear('capstones', () =>
-    supabase.from('capstone_submissions').delete().eq('user_id', userId).eq('module_slug', capstoneSlug)
-  )
 
   if (lessonIds.length === 0) {
     // Fallback for legacy slug pattern
@@ -61,7 +57,6 @@ function moduleResetSteps(supabase: SupabaseClient<Database>, userId: string, mo
       clear('lesson progress', () =>
         supabase.from('user_lesson_progress').delete().eq('user_id', userId).ilike('lesson_id', `%${moduleSlug}%`)
       ),
-      capstones,
     ]
   }
 
@@ -72,17 +67,6 @@ function moduleResetSteps(supabase: SupabaseClient<Database>, userId: string, mo
     clear('quiz attempts', () =>
       supabase.from('quiz_attempts').delete().eq('user_id', userId).in('lesson_id', lessonIds)
     ),
-    clear('flashcards', () =>
-      supabase.from('user_flashcard_srs').delete().eq('user_id', userId).in('lesson_id', lessonIds)
-    ),
-    clear('reflections', () =>
-      supabase
-        .from('reflections')
-        .delete()
-        .eq('user_id', userId)
-        .in('lesson_id', [...lessonIds, `capstone-${capstoneSlug}`])
-    ),
-    capstones,
   ]
 }
 
@@ -90,15 +74,11 @@ function fullResetSteps(supabase: SupabaseClient<Database>, userId: string): Res
   return [
     clear('lesson progress', () => supabase.from('user_lesson_progress').delete().eq('user_id', userId)),
     clear('quiz attempts', () => supabase.from('quiz_attempts').delete().eq('user_id', userId)),
-    clear('capstones', () => supabase.from('capstone_submissions').delete().eq('user_id', userId)),
-    clear('flashcards', () => supabase.from('user_flashcard_srs').delete().eq('user_id', userId)),
-    clear('reflections', () => supabase.from('reflections').delete().eq('user_id', userId)),
   ]
 }
 
 /**
- * Resets user lesson progress, quiz attempts, flashcard SRS, reflections, and capstone submissions,
- * then takes back the badges that depended on them.
+ * Resets lesson progress and quiz attempts, then takes back the badges that no longer hold.
  * If moduleSlug is provided (and not 'all'), resets progress for canonical lessons in that module.
  * Stops at the first step that fails and throws a `ProgressResetError` that says how far it got.
  */
@@ -111,7 +91,7 @@ export async function resetProgress(
   const steps: ResetStep[] = [
     ...(isFullReset ? fullResetSteps(supabase, userId) : moduleResetSteps(supabase, userId, moduleSlug)),
     // Last: what a learner still earned is counted from what the steps before left.
-    { what: 'badges', run: () => synchronizeProgressBadges(supabase, userId, isFullReset) },
+    { what: 'badges', run: () => synchronizeProgressBadges(supabase, userId) },
   ]
 
   for (const [index, step] of steps.entries()) {
@@ -123,17 +103,6 @@ export async function resetProgress(
     }
   }
 }
-
-export const PROGRESS_DERIVED_BADGE_KEYS = [
-  'first_lesson',
-  'module_complete',
-  'curriculum_explorer',
-  'first_perfect_quiz',
-  'quiz_master',
-  'first_capstone',
-  'capstones_all',
-  'pm_academy_graduate',
-] as const
 
 /** The progress badges that what is left of a learner's progress no longer earns. Throws when it cannot be read. */
 async function badgeKeysNoLongerEarned(supabase: SupabaseClient<Database>, userId: string): Promise<string[]> {
@@ -180,12 +149,9 @@ async function badgeKeysNoLongerEarned(supabase: SupabaseClient<Database>, userI
  */
 export async function synchronizeProgressBadges(
   supabase: SupabaseClient<Database>,
-  userId: string,
-  isFullReset: boolean
+  userId: string
 ): Promise<void> {
-  const revokedKeys = isFullReset
-    ? [...PROGRESS_DERIVED_BADGE_KEYS]
-    : await badgeKeysNoLongerEarned(supabase, userId)
+  const revokedKeys = await badgeKeysNoLongerEarned(supabase, userId)
   if (revokedKeys.length === 0) return
 
   const { data: badges, error: badgesError } = await supabase.from('badges').select('id').in('key', revokedKeys)
@@ -273,18 +239,6 @@ export async function resetStreak(
     console.error('[settings-service] Error resetting streak:', error)
     throw new Error('Failed to reset daily streak.')
   }
-}
-
-/**
- * Resets Skill Radar progress.
- */
-export async function resetSkillRadar(
-  supabase: SupabaseClient<Database>,
-  userId: string
-): Promise<void> {
-  // Skill radar is computed dynamically from lesson completion and quiz attempt records.
-  // Resetting progress & attempts automatically resets skill radar scores.
-  await resetProgress(supabase, userId, 'all')
 }
 
 /**

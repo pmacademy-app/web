@@ -16,6 +16,8 @@ export const runtime = 'nodejs'
 export interface SupabaseAuthUser {
   id: string
   email: string
+  /** The requested address, while an email change is pending. */
+  new_email?: string
   phone?: string
   user_metadata?: {
     full_name?: string
@@ -262,7 +264,6 @@ export async function POST(request: NextRequest) {
 
   // Email action links land in the learner app (the dashboard address once split).
   const siteUrl = appOrigin()
-  const toEmail = user.email
   const userName =
     user.user_metadata?.full_name ||
     user.user_metadata?.name ||
@@ -272,182 +273,209 @@ export async function POST(request: NextRequest) {
   const actionType = email_data.email_action_type
   const tokenHash = email_data.token_hash_new || email_data.token_hash || ''
 
-  let templateKey: string
-  let templateVariables: Record<string, unknown>
-
-  // 3. Map Auth Action Type to existing code email template
-  switch (actionType) {
-    case 'signup': {
-      templateKey = 'auth.verify_email'
-      const verificationUrl = buildAuthCallbackUrl(siteUrl, tokenHash, 'signup', email_data.redirect_to)
-      templateVariables = { userName, verificationUrl }
-      break
+  // Email change (Supabase docs): with double confirm both hashes arrive, `token_hash_new`
+  // is for the CURRENT address and `token_hash` for the NEW one, and both must be mailed.
+  // With one hash only, the mail goes to the NEW address.
+  const messages: { toEmail: string; tokenHash: string }[] = []
+  if (actionType === 'email_change' && user.new_email) {
+    if (email_data.token_hash && email_data.token_hash_new) {
+      messages.push({ toEmail: user.email, tokenHash: email_data.token_hash_new })
+      messages.push({ toEmail: user.new_email, tokenHash: email_data.token_hash })
+    } else {
+      messages.push({ toEmail: user.new_email, tokenHash })
     }
-
-    case 'recovery': {
-      templateKey = 'auth.password_reset'
-      recordSecurityEvent('password_reset_requested', { subject: toEmail, path: '/api/auth/send-email-hook' })
-      const resetUrl = buildAuthCallbackUrl(siteUrl, tokenHash, 'recovery', email_data.redirect_to)
-      templateVariables = { userName, resetUrl }
-      break
-    }
-
-    // Supabase reports email-change confirmations as 'email_change' (single
-    // opt-in) or the granular 'email_change_current' / 'email_change_new'
-    // (secure/double opt-in — one email to each address). All three must
-    // resolve to the SAME canonical 'email_change' OTP type when building the
-    // callback URL, since verifyOtp() only recognizes that literal value —
-    // passing the raw sub-type through would make the confirmation link
-    // unverifiable.
-    case 'email_change':
-    case 'email_change_current':
-    case 'email_change_new': {
-      templateKey = 'auth.email_change_verify'
-      const verificationUrl = buildAuthCallbackUrl(siteUrl, tokenHash, 'email_change', email_data.redirect_to)
-      templateVariables = { userName, verificationUrl }
-      break
-    }
-
-    case 'magiclink': {
-      templateKey = 'auth.verify_email'
-      const verificationUrl = buildAuthCallbackUrl(siteUrl, tokenHash, 'magiclink', email_data.redirect_to)
-      templateVariables = { userName, verificationUrl }
-      break
-    }
-
-    case 'invite': {
-      templateKey = 'auth.welcome'
-      const appUrl = buildAuthCallbackUrl(siteUrl, tokenHash, 'invite', email_data.redirect_to)
-      templateVariables = { userName, appUrl }
-      break
-    }
-
-    case 'reauthentication': {
-      templateKey = 'auth.verify_email'
-      const verificationUrl = buildAuthCallbackUrl(siteUrl, tokenHash, 'reauthentication', email_data.redirect_to)
-      templateVariables = { userName, verificationUrl }
-      break
-    }
-
-    default: {
-      // `actionType` comes from the hook payload, so it is caller-influenced: it is
-      // a field rather than part of the message, and the logger strips control
-      // characters from it before emitting.
-      log.warn('auth.hook.unknown_action_type', { actionType, fallbackTemplate: 'auth.verify_email' })
-      templateKey = 'auth.verify_email'
-      const verificationUrl = buildAuthCallbackUrl(siteUrl, tokenHash, actionType, email_data.redirect_to)
-      templateVariables = { userName, verificationUrl }
-      break
-    }
+  } else {
+    const toNew = actionType === 'email_change_new' && user.new_email
+    messages.push({ toEmail: toNew || user.email, tokenHash })
   }
 
-  // 4. Render template server-side
-  let rendered: { html: string; text: string; subject: string }
-  try {
-    rendered = await renderEmailTemplate(templateKey, templateVariables)
-  } catch (err) {
-    // The detail stays in the server log. The response goes back to Supabase Auth and
-    // can surface to the learner's client, so it carries no template internals.
-    log.exception('auth.hook.template_render_failed', err, { templateKey, actionType, recipient: maskEmail(toEmail) })
-    return jsonResponse({ error: 'Email could not be prepared' }, 500)
-  }
+  // One mail. The response says whether it went out.
+  async function deliver({ toEmail, tokenHash }: { toEmail: string; tokenHash: string }): Promise<Response> {
+    let templateKey: string
+    let templateVariables: Record<string, unknown>
 
-  // 5. Send through the governed gateway.
-  //
-  // This hook used to call `sendEmail()` directly, which is how untrusted signup
-  // traffic reached a paid provider with no quota, kill switch, deduplication or rate
-  // limit in the way. Supabase Auth invokes it for every `auth.signUp()` and
-  // `auth.resend()`, none of which require a `public.users` row to exist — so the
-  // application's own email governance never saw the sends that spent the credits.
-  const purpose = purposeForAction(actionType)
-  const masked = maskEmail(toEmail)
+    // 3. Map Auth Action Type to existing code email template
+    switch (actionType) {
+      case 'signup': {
+        templateKey = 'auth.verify_email'
+        const verificationUrl = buildAuthCallbackUrl(siteUrl, tokenHash, 'signup', email_data.redirect_to)
+        templateVariables = { userName, verificationUrl }
+        break
+      }
 
-  const sendResult = await sendGovernedEmail({
-    purpose,
-    to: toEmail,
-    subject: rendered.subject,
-    html: rendered.html,
-    text: rendered.text,
-    // Identity of the message, not of the request: the same user + action + token is
-    // the same email, so a redelivered hook call is deduplicated while a genuinely
-    // new verification request (new token) is not. The token is hashed rather than
-    // stored — the ledger row is long-lived and must not carry a live credential.
-    idempotencyKey: `auth:${user.id}:${actionType}:${fingerprintToken(tokenHash)}`,
-    // Deliberately no `ipBucket`. The caller of this hook is Supabase Auth, not the
-    // learner, so the request IP is Supabase's: every auth email on the platform would
-    // share one bucket and anyone could exhaust it to block all verification and
-    // password-reset mail. The per-recipient limit (keyed on the address) and the
-    // auth-only aggregate bucket still apply; per-client limits live on the routes
-    // that trigger these emails (signup, resend-verification, password reset).
-  })
+      case 'recovery': {
+        templateKey = 'auth.password_reset'
+        recordSecurityEvent('password_reset_requested', { subject: toEmail, path: '/api/auth/send-email-hook' })
+        const resetUrl = buildAuthCallbackUrl(siteUrl, tokenHash, 'recovery', email_data.redirect_to)
+        templateVariables = { userName, resetUrl }
+        break
+      }
 
-  if (sendResult.blocked) {
-    // A governance refusal is not a provider failure. Report it as a retryable
-    // condition to Supabase Auth so GoTrue does not treat it as a hard error, and so
-    // the learner's client can back off rather than hammering the endpoint.
-    log.warn('auth.hook.send_blocked', {
-      actionType,
-      reason: sendResult.blocked,
-      // Already masked by `maskEmail`; the logger masks addresses again anyway.
-      recipient: masked,
-    })
-    const blockedStatus = sendResult.blocked === 'duplicate' ? 200 : 429
-    if (blockedStatus === 429 && actionType === 'recovery') recordSecurityEvent('password_reset_rate_limited', { subject: toEmail, path: '/api/auth/send-email-hook' })
-    if (blockedStatus === 200) {
-      // The identical message is already in flight or delivered. Reporting success is
-      // correct here: retrying would only produce another duplicate.
-      return jsonResponse({ success: true, message: 'Email already dispatched for this request', deduplicated: true }, 200)
+      // Supabase reports email-change confirmations as 'email_change' (single
+      // opt-in) or the granular 'email_change_current' / 'email_change_new'
+      // (secure/double opt-in: one email to each address). All three must
+      // resolve to the SAME canonical 'email_change' OTP type when building the
+      // callback URL, since verifyOtp() only recognizes that literal value,
+      // passing the raw sub-type through would make the confirmation link
+      // unverifiable.
+      case 'email_change':
+      case 'email_change_current':
+      case 'email_change_new': {
+        templateKey = 'auth.email_change_verify'
+        const verificationUrl = buildAuthCallbackUrl(siteUrl, tokenHash, 'email_change', email_data.redirect_to)
+        templateVariables = { userName, verificationUrl }
+        break
+      }
+
+      case 'magiclink': {
+        templateKey = 'auth.verify_email'
+        const verificationUrl = buildAuthCallbackUrl(siteUrl, tokenHash, 'magiclink', email_data.redirect_to)
+        templateVariables = { userName, verificationUrl }
+        break
+      }
+
+      case 'invite': {
+        templateKey = 'auth.welcome'
+        const appUrl = buildAuthCallbackUrl(siteUrl, tokenHash, 'invite', email_data.redirect_to)
+        templateVariables = { userName, appUrl }
+        break
+      }
+
+      case 'reauthentication': {
+        templateKey = 'auth.verify_email'
+        const verificationUrl = buildAuthCallbackUrl(siteUrl, tokenHash, 'reauthentication', email_data.redirect_to)
+        templateVariables = { userName, verificationUrl }
+        break
+      }
+
+      default: {
+        // `actionType` comes from the hook payload, so it is caller-influenced: it is
+        // a field rather than part of the message, and the logger strips control
+        // characters from it before emitting.
+        log.warn('auth.hook.unknown_action_type', { actionType, fallbackTemplate: 'auth.verify_email' })
+        templateKey = 'auth.verify_email'
+        const verificationUrl = buildAuthCallbackUrl(siteUrl, tokenHash, actionType, email_data.redirect_to)
+        templateVariables = { userName, verificationUrl }
+        break
+      }
     }
-    // The block reason is logged above; the response stays generic so it does not tell
-    // a caller which control (recipient, aggregate, quota) it ran into.
-    return jsonResponse({ error: 'Email temporarily unavailable' }, blockedStatus)
-  }
 
-  if (!sendResult.sent) {
-    // `sendResult.error` is provider text. It reached the platform log verbatim
-    // before B9-C, which is the F-SEC-14 leak on the highest-value path in the app.
-    log.error('auth.hook.delivery_failed', {
-      actionType,
-      recipient: masked,
-      reason: sendResult.error,
-    })
-
-    // Signup verification and password reset ride this path. Without a persisted
-    // incident an operator cannot tell that auth mail has stopped.
+    // 4. Render template server-side
+    let rendered: { html: string; text: string; subject: string }
     try {
-      const { logErrorReport } = await import('@/lib/monitoring/logger')
-      const { classifyProviderFailureKind } = await import('@/lib/monitoring/error-taxonomy')
-      void logErrorReport({
-        domain: 'auth',
-        kind: classifyProviderFailureKind(sendResult.statusCode),
-        operation: 'auth.email_delivery',
-        summary: 'Authentication email could not be delivered',
-        subject: { templateKey, maskedEmail: masked, userId: user.id },
-        provider: sendResult.provider && sendResult.provider !== 'simulated'
-          ? { name: sendResult.provider, statusCode: sendResult.statusCode }
-          : undefined,
-        nextAction:
-          'Learners cannot verify their email or reset their password until this clears. Check provider credit and credentials, then retry.',
-        details: { emailActionType: actionType, providerMessage: sendResult.error },
+      rendered = await renderEmailTemplate(templateKey, templateVariables)
+    } catch (err) {
+      // The detail stays in the server log. The response goes back to Supabase Auth and
+      // can surface to the learner's client, so it carries no template internals.
+      log.exception('auth.hook.template_render_failed', err, { templateKey, actionType, recipient: maskEmail(toEmail) })
+      return jsonResponse({ error: 'Email could not be prepared' }, 500)
+    }
+
+    // 5. Send through the governed gateway.
+    //
+    // This hook used to call `sendEmail()` directly, which is how untrusted signup
+    // traffic reached a paid provider with no quota, kill switch, deduplication or rate
+    // limit in the way. Supabase Auth invokes it for every `auth.signUp()` and
+    // `auth.resend()`, none of which require a `public.users` row to exist: so the
+    // application's own email governance never saw the sends that spent the credits.
+    const purpose = purposeForAction(actionType)
+    const masked = maskEmail(toEmail)
+
+    const sendResult = await sendGovernedEmail({
+      purpose,
+      to: toEmail,
+      subject: rendered.subject,
+      html: rendered.html,
+      text: rendered.text,
+      // Identity of the message, not of the request: the same user + action + token is
+      // the same email, so a redelivered hook call is deduplicated while a genuinely
+      // new verification request (new token) is not. The token is hashed rather than
+      // stored: the ledger row is long-lived and must not carry a live credential.
+      idempotencyKey: `auth:${user.id}:${actionType}:${fingerprintToken(tokenHash)}`,
+      // Deliberately no `ipBucket`. The caller of this hook is Supabase Auth, not the
+      // learner, so the request IP is Supabase's: every auth email on the platform would
+      // share one bucket and anyone could exhaust it to block all verification and
+      // password-reset mail. The per-recipient limit (keyed on the address) and the
+      // auth-only aggregate bucket still apply; per-client limits live on the routes
+      // that trigger these emails (signup, resend-verification, password reset).
+    })
+
+    if (sendResult.blocked) {
+      // A governance refusal is not a provider failure. Report it as a retryable
+      // condition to Supabase Auth so GoTrue does not treat it as a hard error, and so
+      // the learner's client can back off rather than hammering the endpoint.
+      log.warn('auth.hook.send_blocked', {
+        actionType,
+        reason: sendResult.blocked,
+        // Already masked by `maskEmail`; the logger masks addresses again anyway.
+        recipient: masked,
       })
-    } catch {
-      // Never let instrumentation break the hook response.
+      const blockedStatus = sendResult.blocked === 'duplicate' ? 200 : 429
+      if (blockedStatus === 429 && actionType === 'recovery') recordSecurityEvent('password_reset_rate_limited', { subject: toEmail, path: '/api/auth/send-email-hook' })
+      if (blockedStatus === 200) {
+        // The identical message is already in flight or delivered. Reporting success is
+        // correct here: retrying would only produce another duplicate.
+        return jsonResponse({ success: true, message: 'Email already dispatched for this request', deduplicated: true }, 200)
+      }
+      // The block reason is logged above; the response stays generic so it does not tell
+      // a caller which control (recipient, aggregate, quota) it ran into.
+      return jsonResponse({ error: 'Email temporarily unavailable' }, blockedStatus)
     }
 
-    let status = 500
-    if (sendResult.statusCode === 429) {
-      status = 429
-    } else if (sendResult.statusCode === 401 || sendResult.statusCode === 403) {
-      status = 502
-    } else if (sendResult.statusCode === 504) {
-      status = 504
-    } else if (sendResult.statusCode && sendResult.statusCode >= 500) {
-      status = 503
+    if (!sendResult.sent) {
+      // `sendResult.error` is provider text. It reached the platform log verbatim
+      // before B9-C, which is the F-SEC-14 leak on the highest-value path in the app.
+      log.error('auth.hook.delivery_failed', {
+        actionType,
+        recipient: masked,
+        reason: sendResult.error,
+      })
+
+      // Signup verification and password reset ride this path. Without a persisted
+      // incident an operator cannot tell that auth mail has stopped.
+      try {
+        const { logErrorReport } = await import('@/lib/monitoring/logger')
+        const { classifyProviderFailureKind } = await import('@/lib/monitoring/error-taxonomy')
+        void logErrorReport({
+          domain: 'auth',
+          kind: classifyProviderFailureKind(sendResult.statusCode),
+          operation: 'auth.email_delivery',
+          summary: 'Authentication email could not be delivered',
+          subject: { templateKey, maskedEmail: masked, userId: user.id },
+          provider: sendResult.provider && sendResult.provider !== 'simulated'
+            ? { name: sendResult.provider, statusCode: sendResult.statusCode }
+            : undefined,
+          nextAction:
+            'Learners cannot verify their email or reset their password until this clears. Check provider credit and credentials, then retry.',
+          details: { emailActionType: actionType, providerMessage: sendResult.error },
+        })
+      } catch {
+        // Never let instrumentation break the hook response.
+      }
+
+      let status = 500
+      if (sendResult.statusCode === 429) {
+        status = 429
+      } else if (sendResult.statusCode === 401 || sendResult.statusCode === 403) {
+        status = 502
+      } else if (sendResult.statusCode === 504) {
+        status = 504
+      } else if (sendResult.statusCode && sendResult.statusCode >= 500) {
+        status = 503
+      }
+
+      return jsonResponse({ error: 'Email delivery failed' }, status)
     }
 
-    return jsonResponse({ error: 'Email delivery failed' }, status)
+    // 6. Return HTTP 200 to Supabase Auth Hook
+    return jsonResponse({ success: true, message: 'Email sent successfully', id: sendResult.id }, 200)
   }
 
-  // 6. Return HTTP 200 to Supabase Auth Hook
-  return jsonResponse({ success: true, message: 'Email sent successfully', id: sendResult.id }, 200)
+  // Stops at the first failure, so one unsent mail fails the whole hook.
+  let response = jsonResponse({ error: 'No email to send' }, 500)
+  for (const message of messages) {
+    response = await deliver(message)
+    if (!response.ok) break
+  }
+  return response
 }

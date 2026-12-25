@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase'
 import type { SkillCluster, SkillValues } from '@/types'
 import { SKILL_LABELS } from '@/lib/design/tokens'
+import { MODULE_META, MODULE_SLUGS } from '@/lib/curriculum/module-meta'
 
 /**
  * Configurable weights for continuous 0–100 Skill Radar scoring model.
@@ -52,7 +53,22 @@ export const MODULE_SKILL_CLUSTERS: Record<string, SkillCluster[]> = {
   leadership: ['leadership'],
   'tech-for-pms': ['technical'],
   tech: ['technical'],
+  growth: ['growth'],
+  technical: ['technical'],
+  // Module 9 is advanced judgment (regulation, AI, crisis, scaling a product org).
+  capstone: ['strategy', 'leadership'],
 }
+
+/** Lessons feeding each cluster, counted from the curriculum so a full course scores 100. */
+const CLUSTER_LESSON_TOTALS = Object.fromEntries(
+  SKILL_CLUSTER_IDS.map((cluster) => [
+    cluster,
+    MODULE_SLUGS.filter((slug) => MODULE_SKILL_CLUSTERS[slug].includes(cluster)).reduce(
+      (sum, slug) => sum + MODULE_META[slug].lessonCount,
+      0
+    ),
+  ])
+) as Record<SkillCluster, number>
 
 export interface LessonProgressInput {
   lessonId?: string
@@ -152,19 +168,8 @@ export function calculateSkillRadarScores(
     technical: { points: 0, maxPoints: 0 },
   }
 
-  // Pre-seed default maxPoints for curriculum balance (e.g. ~10–25 lessons per cluster across 90 lessons)
-  const clusterLessonCounts: Record<SkillCluster, number> = {
-    discovery: 10,
-    strategy: 20,
-    design: 10,
-    execution: 20,
-    growth: 10,
-    leadership: 20,
-    technical: 20,
-  }
-
   for (const cluster of SKILL_CLUSTER_IDS) {
-    pointsMap[cluster].maxPoints = clusterLessonCounts[cluster] * 100
+    pointsMap[cluster].maxPoints = CLUSTER_LESSON_TOTALS[cluster] * 100
   }
 
   for (const progress of userProgressList) {
@@ -239,16 +244,6 @@ export function getCompetencyBreakdown(
     technical: 0,
   }
 
-  const totalCounts: Record<SkillCluster, number> = {
-    discovery: 10,
-    strategy: 20,
-    design: 10,
-    execution: 20,
-    growth: 10,
-    leadership: 20,
-    technical: 20,
-  }
-
   for (const progress of userProgressList) {
     if (progress.status === 'completed') {
       const clusters = resolveLessonClusters(progress)
@@ -268,9 +263,9 @@ export function getCompetencyBreakdown(
       score,
       level: getProficiencyLevel(score),
       completedLessons: completedCounts[cluster],
-      totalLessons: totalCounts[cluster],
-      maxPoints: totalCounts[cluster] * 100,
-      pointsEarned: Math.round((score / 100) * (totalCounts[cluster] * 100)),
+      totalLessons: CLUSTER_LESSON_TOTALS[cluster],
+      maxPoints: CLUSTER_LESSON_TOTALS[cluster] * 100,
+      pointsEarned: Math.round((score / 100) * (CLUSTER_LESSON_TOTALS[cluster] * 100)),
     }
   })
 }

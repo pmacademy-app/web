@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   getDedupedPublicPortfolioData: vi.fn(),
   updatePortfolioSettings: vi.fn(),
 }))
+vi.mock('@/lib/badges/evaluate-after-xp', () => ({ evaluateBadgesAfterXp: vi.fn() }))
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath, revalidateTag: vi.fn() }))
 vi.mock('@/lib/supabase', () => ({ createServiceRoleClient: vi.fn(() => ({})) }))
 vi.mock('@/lib/portfolio/portfolio-db', () => ({

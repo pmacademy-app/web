@@ -277,7 +277,7 @@ export const POST = withRoute(
 
     return NextResponse.json({
       success: true,
-      message: `Confirmation link sent to ${newEmail}. Your email will change once you confirm.`,
+      message: `Check ${newEmail} for a confirmation link. If ${userEmail} gets one too, open both. Your email changes after the last confirmation.`,
     })
   } catch (error: unknown) {
     // Rethrown so the wrapper genericises it; this branch previously returned

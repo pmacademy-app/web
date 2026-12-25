@@ -69,7 +69,8 @@ export function calculateBadgeProgress(
       currentValue = stats.capstonesSubmittedCount
       break
     case 'portfolio_published':
-      currentValue = stats.isPortfolioPublic ? 1 : 0
+      // Portfolios are public by default: only a saved username makes one published.
+      currentValue = stats.isPortfolioPublic && stats.username ? 1 : 0
       break
     default:
       currentValue = 0
@@ -83,7 +84,8 @@ export function calculateBadgeProgress(
 
   return {
     definition: badge,
-    isEarned: isEarned || clampedValue >= targetValue,
+    // Only a stored user_badges row counts as earned; reaching the goal only makes it awardable.
+    isEarned,
     earnedAt,
     currentValue: clampedValue,
     targetValue,
@@ -103,7 +105,7 @@ export function evaluateEligibleBadges(
     }
 
     const progress = calculateBadgeProgress(badge, stats)
-    if (progress.isEarned) {
+    if (progress.currentValue >= progress.targetValue) {
       newlyEarned.push(badge)
     }
   }

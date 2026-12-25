@@ -39,6 +39,12 @@ function render(props: HookProps, strict = false) {
   })
 }
 
+/** The text inside a stored backup (JSON since the versioned format). */
+function backupText(key: string) {
+  const raw = localStorage.getItem(key)
+  return raw === null ? null : (JSON.parse(raw).text as string)
+}
+
 function draftPosts() {
   return fetchMock.mock.calls.filter(
     ([url, init]) => String(url).endsWith('/draft') && (init as RequestInit | undefined)?.method === 'POST'
@@ -85,7 +91,7 @@ describe('CQ-08 useCapstoneAutosave', () => {
 
     act(() => latest.setContent('first draft'))
 
-    expect(localStorage.getItem('capstone-draft:user-a:discovery')).toBe('first draft')
+    expect(backupText('capstone-draft:user-a:discovery')).toBe('first draft')
     expect(draftPosts()).toHaveLength(0)
   })
 
@@ -98,8 +104,8 @@ describe('CQ-08 useCapstoneAutosave', () => {
     render({ moduleSlug: 'discovery', userId: 'user-b', initialContent: '' })
     act(() => latest.setContent('bravo text'))
 
-    expect(localStorage.getItem('capstone-draft:user-a:discovery')).toBe('alpha text')
-    expect(localStorage.getItem('capstone-draft:user-b:discovery')).toBe('bravo text')
+    expect(backupText('capstone-draft:user-a:discovery')).toBe('alpha text')
+    expect(backupText('capstone-draft:user-b:discovery')).toBe('bravo text')
     expect(localStorage.getItem('pm_academy_capstone_draft_discovery')).toBeNull()
   })
 
@@ -245,7 +251,7 @@ describe('CQ-08 useCapstoneAutosave', () => {
   it('clearLocalDraft removes the user-scoped key after a successful submit', () => {
     render({ moduleSlug: 'discovery', userId: 'user-a', initialContent: '' })
     act(() => latest.setContent('submitted work'))
-    expect(localStorage.getItem('capstone-draft:user-a:discovery')).toBe('submitted work')
+    expect(backupText('capstone-draft:user-a:discovery')).toBe('submitted work')
 
     act(() => latest.clearLocalDraft())
 
@@ -272,5 +278,88 @@ describe('CQ-08 useCapstoneAutosave', () => {
     })
 
     expect(latest.isDirty).toBe(true)
+  })
+})
+
+describe('unsynced backup restore', () => {
+  const KEY = 'capstone-draft:user-a:discovery'
+  const save = (key: string, text: string, known: string[]) =>
+    localStorage.setItem(key, JSON.stringify({ v: 2, text, known }))
+  const props = { moduleSlug: 'discovery', userId: 'user-a' }
+
+  it('restores a tightened (shorter) text that never reached the server', () => {
+    save(KEY, 'tight', ['a much longer server draft'])
+    render({ ...props, initialContent: 'a much longer server draft' })
+
+    expect(latest.content).toBe('tight')
+  })
+
+  it('leaves a backup alone when the server has moved on since', () => {
+    save(KEY, 'stale local text, quite long', ['old server'])
+    render({ ...props, initialContent: 'newer server' })
+
+    expect(latest.content).toBe('newer server')
+  })
+
+  it('still restores after a send whose answer never arrived', async () => {
+    fetchMock.mockImplementation(() => new Promise<Response>(() => {}))
+    render({ ...props, initialContent: 'base', debounceMs: 100 })
+    act(() => latest.setContent('first'))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100)
+    })
+    act(() => latest.setContent('first then more'))
+    act(() => root.unmount())
+
+    root = createRoot(container)
+    render({ ...props, initialContent: 'first' })
+    expect(latest.content).toBe('first then more')
+  })
+
+  it('removes the backup once the server has the text', async () => {
+    render({ ...props, initialContent: '', debounceMs: 100 })
+    act(() => latest.setContent('saved text'))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100)
+    })
+
+    expect(localStorage.getItem(KEY)).toBeNull()
+  })
+
+  it('keeps a revision backup apart from the draft backup', () => {
+    save(KEY, 'refused draft text', ['reviewed'])
+    save(`${KEY}:revision`, 'my revision', ['reviewed'])
+    render({ ...props, initialContent: 'reviewed', revision: true })
+
+    expect(latest.content).toBe('my revision')
+  })
+
+  it('recovers a plain-text revision typed before revisions were saved', () => {
+    localStorage.setItem(KEY, 'reviewed, then rewritten at length')
+    render({ ...props, initialContent: 'reviewed', revision: true })
+
+    expect(latest.content).toBe('reviewed, then rewritten at length')
+    expect(backupText(`${KEY}:revision`)).toBe('reviewed, then rewritten at length')
+    expect(localStorage.getItem(KEY)).toBeNull()
+  })
+
+  it('reports a refused save as a conflict, keeps the text and stops sending', async () => {
+    fetchMock.mockImplementation(
+      async () => new Response(JSON.stringify({ error: 'Already submitted.', code: 'INVALID_STATE' }), { status: 409 })
+    )
+    render({ ...props, initialContent: '', debounceMs: 100 })
+    act(() => latest.setContent('second tab'))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100)
+    })
+    act(() => latest.setContent('second tab, more'))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100)
+    })
+
+    expect(latest.status).toBe('conflict')
+    expect(latest.error).toBe('Already submitted.')
+    expect(backupText(KEY)).toBe('second tab, more')
+    expect(draftPosts()).toHaveLength(1)
   })
 })
