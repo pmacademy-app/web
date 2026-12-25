@@ -67,7 +67,7 @@ beforeEach(() => {
   h.queries.length = 0
   h.ledger.clear()
   h.fail.clear()
-  h.counts = { capstone_submissions: 2 }
+  h.counts = { capstone_submissions: 2, users: 4 }
   h.render.mockReset().mockResolvedValue({ subject: 's', html: 'h', text: 't' })
   h.switches.mockReset().mockResolvedValue({ globalPause: false, automations: [{ key: 'owner.daily_summary', enabled: true }] })
   h.send.mockReset().mockImplementation(async ({ idempotencyKey }) => {
@@ -135,9 +135,22 @@ describe('sendOwnerSummary', () => {
   })
 
   it('sends nothing when nothing is waiting', async () => {
-    h.counts = {}
+    h.counts = { users: 1 }
     expect(await run()).toEqual({ status: 'skipped', reason: 'nothing_waiting' })
     expect(h.send).not.toHaveBeenCalled()
+  })
+
+  it('goes out for an alert alone, and says when the alerts could not be checked', async () => {
+    h.counts = {}
+    expect(await run()).toEqual({ status: 'sent' })
+    expect(props().problems).toEqual([
+      { message: 'No signups in the last 3 days', url: 'https://admin.example.com/admin/analytics?tab=growth' },
+    ])
+    h.ledger.clear()
+    h.render.mockClear()
+    h.fail.add('email_suppressions')
+    await run()
+    expect(props().problems).toContainEqual({ message: 'Growth and email alerts: could not be read' })
   })
 
   it('goes out every Monday with the week and the one before', async () => {

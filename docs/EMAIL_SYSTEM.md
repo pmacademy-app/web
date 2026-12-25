@@ -7,7 +7,8 @@ Code lives in `apps/web/`. An admin writes broadcasts, edits templates, sends te
 | Email | Sent by | Queued? |
 |---|---|---|
 | Signup verification, password reset, email change | Supabase hook, `/api/auth/send-email-hook` | No, direct |
-| Contact form forward | `/api/contact` | No, direct |
+| Contact form forward and auto-reply | `/api/contact` | No, direct |
+| Owner's daily summary | `lib/growth/owner-summary.ts`, from `/api/cron/lifecycle` | No, direct |
 | Welcome, achievements, capstone reviews, admin messages | `email_queue` | Yes |
 | Broadcasts, daily reminders, weekly recaps, lifecycle emails, proof nudges | `email_queue` | Yes |
 
@@ -69,13 +70,29 @@ Each provider sends from its own sender, `RESEND_FROM_EMAIL` and `BREVO_FROM_EMA
 
 Delivery failures are recorded in `system_errors` with a masked recipient ([`ERROR_MONITORING.md`](ERROR_MONITORING.md)).
 
-## 6. Founder and lifecycle mail: inbox rules
+## 6. Automatic emails
+
+Every one has a switch in the panel (Communications, Automations). Keys, names and defaults live in `lib/notifications/automations/{types,service}.ts`, copied by hand to the admin repo: change both. A key missing from the saved settings uses its default. New learner emails start switched off.
+
+| Rule | Where |
+|---|---|
+| Never started (days 1, 3, 7, 14, 30), stopped early, streak broken, streak at risk | `lib/notifications/lifecycle/segments.ts`, `lib/growth/lifecycle-run.ts` |
+| Freeze used, 60 and 90 days quiet, lesson under 70 percent, capstone draft, capstone changes, next module, certificate follow-up, weekly email to quiet learners | `lib/growth/follow-ups.ts` |
+| Portfolio ready, Fellow eligible | `lib/growth/proof-nudges.ts` |
+| Campaigns, once or repeating weekly or monthly | Written in the panel, sent by `lib/broadcasts/broadcast-service.ts`. The text and the repeat are kept in `email_broadcasts.recipient_filters` |
+
+- Each send is once per occasion (its idempotency key) and inside a window of about a week, so switching a key on never mails an old backlog.
+- `POST /api/cron/lifecycle?dryRun=true` counts who would get what and sends nothing. The panel's dry run button calls it. Run it before switching a key on.
+- **Owner's daily summary:** one a day at 9:00 AM IST to `OWNER_SUMMARY_EMAIL`, only when something is waiting or wrong, and every Monday with the week's numbers. The global pause stops it too.
+- **Contact auto-reply:** 1 per address and 15 in total per 24 hours. It never repeats what the visitor wrote.
+
+## 7. Founder and lifecycle mail: inbox rules
 
 These rules keep founder mail in the primary inbox.
 
 - `From` and `Reply-To` use the same verified domain. Never set `Reply-To` to free webmail.
 - For founder messages, set `suppressListUnsubscribe: true` and `suppressMarketingTags: true`.
-- Keep open and click tracking off.
+- Keep open and click tracking off. With it off, the panel's email results have no clicks and the weekly email cannot see that somebody reads it.
 - No hidden preheader text and no large button blocks. Use plain links.
 - Always send a matching plain text version.
 - Keep few links, with a plain footer link: `Manage Preferences · Unsubscribe` to `/settings?tab=notifications`.

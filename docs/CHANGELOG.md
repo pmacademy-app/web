@@ -2,6 +2,19 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
+## [Email automations] (built 2026-12-25, branches `feat/automation-batch-1` to `-3`, not merged yet)
+
+No SQL. The panel half is in the admin repo under the same branch names. Deploy this site first.
+
+- **Budget:** 350 regular emails a day (Brevo 280, then Resend 70) and 50 kept free for account and result emails. A learner gets at most 1 regular email a day and 3 a week, 1 a week once quiet for 30 days.
+- **Timing:** reminders, recaps and lifecycle emails go out at the learner's local time.
+- **New emails, all switched off:** streak at risk, freeze used, never started on days 7, 14 and 30, quiet for 60 and 90 days, lesson under 70 percent, capstone draft, capstone changes, next module, certificate follow-up, weekly email to quiet learners, contact auto-reply.
+- **Campaigns** written in the panel, once or repeating.
+- **Owner's daily summary** with alerts for no signups, fewer lessons, more unsubscribes and a low email reserve. Needs `OWNER_SUMMARY_EMAIL`.
+- **Fixed:** the Brevo webhook now records clicks, bounces and spam reports it used to drop.
+
+Details: [`EMAIL_SYSTEM.md`](EMAIL_SYSTEM.md), [`CRON_AND_SCHEDULING.md`](CRON_AND_SCHEDULING.md).
+
 ## [Repository cleanup] (2026-12-25, branch `chore/repo-cleanup-dec-2026`)
 
 No change for learners.

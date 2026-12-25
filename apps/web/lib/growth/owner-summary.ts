@@ -12,11 +12,12 @@ import type { OwnerDailySummaryProps, SummaryNumber } from '@/emails/templates/a
 import { renderEmailTemplate } from '@/emails'
 import { adminSiteUrlFor } from '@/lib/admin-site'
 import { fetchAllRows, type PageResult } from '@/lib/db/pagination'
+import { healthAlerts } from '@/lib/growth/health-alerts'
 import { sendGovernedEmail, type GovernedEmailBlockReason } from '@/lib/email-governance'
 import { CRON_JOB_DEFINITIONS, evaluateHeartbeat, readCronHeartbeats } from '@/lib/monitoring/cron-heartbeat'
 import { IGNORED_FINGERPRINTS_SETTING_KEY } from '@/lib/monitoring/logger'
 import { EmailAutomationsService } from '@/lib/notifications/automations/service'
-import { laneFor } from '@/lib/notifications/email-lanes'
+import { laneFor, totalDailyCapacity } from '@/lib/notifications/email-lanes'
 import { createServiceRoleClient } from '@/lib/supabase'
 
 const SWITCH_KEY = 'owner.daily_summary'
@@ -172,6 +173,43 @@ async function readWeek(db: SupabaseClient, todayStart: number): Promise<OwnerDa
   return thisWeek.map(({ label, value }, i) => ({ label, thisWeek: value, lastWeek: lastWeek[i].value }))
 }
 
+/** The numbers behind the growth and email alerts. Same reads as the panel's bell. */
+async function readHealth(db: SupabaseClient, now: Date) {
+  const ago = (days: number) => new Date(now.getTime() - days * DAY_MS).toISOString()
+  const lessons = (from: string, to: string) =>
+    count(
+      'lessons for alerts',
+      db.from('user_lesson_progress').select('user_id', head).eq('status', 'completed').gte('completed_at', from).lt('completed_at', to)
+    )
+  const optOuts = (from: string, to: string) =>
+    count(
+      'unsubscribes',
+      db
+        .from('email_suppressions')
+        .select('id', head)
+        .in('reason', ['user_unsubscribe', 'spam_complaint'])
+        .gte('suppressed_at', from)
+        .lt('suppressed_at', to)
+    )
+  const sendsLeft = read('email allowance', async () => {
+    const days = [now.toISOString().slice(0, 10), ago(1).slice(0, 10)]
+    const { data, error } = await db.from('email_provider_quota').select('quota_day, sent_count').in('quota_day', days)
+    if (error) throw new Error(error.message)
+    const sent = days.map((day) => (data ?? []).filter((row) => row.quota_day === day).reduce((sum, row) => sum + row.sent_count, 0))
+    return Math.max(0, totalDailyCapacity() - Math.max(...sent))
+  })
+
+  const [signupsLast3Days, week, before, out, outBefore, left] = await Promise.all([
+    count('signups for alerts', db.from('users').select('id', head).gte('created_at', ago(3))),
+    lessons(ago(7), now.toISOString()),
+    lessons(ago(14), ago(7)),
+    optOuts(ago(7), now.toISOString()),
+    optOuts(ago(14), ago(7)),
+    sendsLeft,
+  ])
+  return { signupsLast3Days, lessons: week, lessonsBefore: before, optOuts: out, optOutsBefore: outBefore, sendsLeft: left }
+}
+
 async function buildSummary(db: SupabaseClient, now: Date): Promise<OwnerDailySummaryProps & { quiet: boolean }> {
   const istNow = now.getTime() + IST_OFFSET_MS
   const todayStart = istNow - (istNow % DAY_MS) - IST_OFFSET_MS
@@ -216,7 +254,7 @@ async function buildSummary(db: SupabaseClient, now: Date): Promise<OwnerDailySu
     ).map((job) => job.name)
   })
 
-  const [capstones, fellows, messages, feedback, testimonials, yesterday, week, failed, errors, late] =
+  const [capstones, fellows, messages, feedback, testimonials, yesterday, week, failed, errors, late, health] =
     await Promise.all([
       withStatus('capstone_submissions', 'submitted'),
       fellowRequests,
@@ -231,6 +269,7 @@ async function buildSummary(db: SupabaseClient, now: Date): Promise<OwnerDailySu
       ),
       errorGroups,
       lateJobs,
+      readHealth(db, now),
     ])
 
   const url = (path: string) => adminSiteUrlFor(path) ?? undefined
@@ -250,6 +289,15 @@ async function buildSummary(db: SupabaseClient, now: Date): Promise<OwnerDailySu
   problem('New error groups, last 7 days', errors, '/admin/system?tab=alerts')
   if (late === null) problem('Scheduled jobs', null, '/admin/system')
   for (const name of late ?? []) problems.push({ message: `${name} has not run on time`, url: url('/admin/system') })
+
+  const alertPaths = {
+    noSignups: '/admin/analytics?tab=growth',
+    lessonsDown: '/admin/analytics?tab=learning',
+    optOutsUp: '/admin/communications?tab=automations',
+    lowReserve: '/admin/communications',
+  }
+  for (const { key, message } of healthAlerts(health)) problems.push({ message, url: url(alertPaths[key]) })
+  if (Object.values(health).includes(null)) problems.push({ message: 'Growth and email alerts: could not be read' })
 
   return {
     date: new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'Asia/Kolkata' }).format(now),

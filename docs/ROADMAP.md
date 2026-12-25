@@ -39,7 +39,8 @@ They live in `supabase/migrations/pending-approval/`. Steps and undo for each ar
 - Supabase Auth: minimum password length 10, Secure password change ON, asymmetric JWT signing keys.
 - `RETENTION_DELETE_ENABLED=true` in Vercel, after reading a dry run. Until then cleanup only reports.
 - Search Console and Bing Webmaster Tools: verified, sitemap submitted.
-- A free outside uptime check on `/api/health`. It is the only alert that still works if the database stops.
+- A free outside uptime check on `/api/health` ([`ops/uptime-check.md`](ops/uptime-check.md)). It is the only alert that still works if the database stops.
+- Email automations: set `OWNER_SUMMARY_EMAIL` in Vercel, check that `MARKETING_SENDS_PER_RUN` is not set there, then switch the new emails on in the panel one group at a time, each after a dry run ([`EMAIL_SYSTEM.md`](EMAIL_SYSTEM.md) section 6).
 - Staging: a second free Supabase project, or not. Without one, the signed-in end-to-end tests skip themselves.
 
 ## 3. Engineering, when there is a reason
