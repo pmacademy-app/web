@@ -140,6 +140,21 @@ describe('sendOwnerSummary', () => {
     expect(h.send).not.toHaveBeenCalled()
   })
 
+  it('goes out every Monday with the week and the one before', async () => {
+    h.counts = { users: 4 }
+    // Monday in India, still Sunday evening in New York.
+    expect(await run(new Date('2026-12-28T03:30:00Z'))).toEqual({ status: 'sent' })
+    expect(props().week).toContainEqual({ label: 'Signups', thisWeek: 4, lastWeek: 4 })
+    const from = h.queries.filter((q) => q.table === 'users').map((q) => q.filters.map(([, , at]) => at))
+    expect(from).toContainEqual(['2026-12-20T18:30:00.000Z', '2026-12-27T18:30:00.000Z'])
+    expect(from).toContainEqual(['2026-12-13T18:30:00.000Z', '2026-12-20T18:30:00.000Z'])
+  })
+
+  it('has no week on other days', async () => {
+    await run()
+    expect(props().week).toBeUndefined()
+  })
+
   it('does not build past the deadline', async () => {
     expect(await sendOwnerSummary({ now: NINE_IST, deadlineMs: Date.now() - 1 })).toEqual({
       status: 'skipped',

@@ -69,27 +69,13 @@ function fetchRows<T>(build: (from: number, to: number) => unknown): Promise<T[]
   return fetchAllRows<T>((from, to) => build(from, to) as PromiseLike<PageResult<T>>)
 }
 
-async function buildSummary(db: SupabaseClient, now: Date): Promise<OwnerDailySummaryProps & { quiet: boolean }> {
-  const istNow = now.getTime() + IST_OFFSET_MS
-  const todayStart = istNow - (istNow % DAY_MS) - IST_OFFSET_MS
-  const from = new Date(todayStart - DAY_MS).toISOString()
-  const to = new Date(todayStart).toISOString()
-  const weekAgo = new Date(now.getTime() - 7 * DAY_MS).toISOString()
+const head = { count: 'exact', head: true } as const
+const count = (label: string, query: Parameters<typeof countOrThrow>[0]) => read(label, () => countOrThrow(query))
 
-  const head = { count: 'exact', head: true } as const
-  const count = (label: string, query: Parameters<typeof countOrThrow>[0]) => read(label, () => countOrThrow(query))
-  const withStatus = (table: string, status: string) =>
-    count(table, db.from(table).select('id', head).eq('status', status))
-  const completedYesterday = () =>
-    db.from('user_lesson_progress').select('user_id', head).eq('status', 'completed').gte('completed_at', from).lt('completed_at', to)
-
-  // Not a `head` request: a missing table answers one with an empty 404 that reads as no error.
-  const fellowRequests = read('fellow_requests', async () => {
-    const result = await db.from('fellow_requests').select('id', { count: 'exact' }).eq('status', 'pending').limit(1)
-    const code = result.error?.code
-    if (code === '42P01' || code === 'PGRST205') return 0
-    return countOrThrow(Promise.resolve(result))
-  })
+/** What happened from `fromMs` up to `toMs`. */
+async function readPeriod(db: SupabaseClient, fromMs: number, toMs: number) {
+  const from = new Date(fromMs).toISOString()
+  const to = new Date(toMs).toISOString()
 
   const firstLessons = read('first lessons', async () => {
     const rows = await fetchRows<{ user_id: string }>((a, b) =>
@@ -127,7 +113,7 @@ async function buildSummary(db: SupabaseClient, now: Date): Promise<OwnerDailySu
     const rows = await fetchRows((a, b) =>
       db
         // p_to is inclusive.
-        .rpc('admin_active_users', { p_from: from, p_to: new Date(todayStart - 1).toISOString() })
+        .rpc('admin_active_users', { p_from: from, p_to: new Date(toMs - 1).toISOString() })
         .order('user_id')
         .range(a, b)
     )
@@ -152,6 +138,56 @@ async function buildSummary(db: SupabaseClient, now: Date): Promise<OwnerDailySu
     'direct emails',
     db.from('email_send_ledger').select('idempotency_key', head).eq('status', 'sent').gte('created_at', from).lt('created_at', to)
   )
+
+  const [signups, firstLessonsDone, lessons, active, rows, sentDirect] = await Promise.all([
+    count('signups', db.from('users').select('id', head).gte('created_at', from).lt('created_at', to)),
+    firstLessons,
+    count(
+      'lessons',
+      db.from('user_lesson_progress').select('user_id', head).eq('status', 'completed').gte('completed_at', from).lt('completed_at', to)
+    ),
+    activeLearners,
+    queued,
+    direct,
+  ])
+  const regular: SummaryNumber =
+    rows && rows.filter((row) => laneFor({ templateKey: row.template_key, priority: row.priority }) === 'marketing').length
+  const important: SummaryNumber = rows && sentDirect !== null ? rows.length - regular! + sentDirect : null
+  return [
+    { label: 'Signups', value: signups },
+    { label: 'First lessons finished', value: firstLessonsDone },
+    { label: 'Lessons finished', value: lessons },
+    { label: 'Active learners', value: active },
+    { label: 'Regular emails sent', value: regular },
+    { label: 'Important emails sent', value: important },
+  ]
+}
+
+/** Mondays: the last 7 days next to the 7 before. */
+async function readWeek(db: SupabaseClient, todayStart: number): Promise<OwnerDailySummaryProps['week']> {
+  const [thisWeek, lastWeek] = await Promise.all([
+    readPeriod(db, todayStart - 7 * DAY_MS, todayStart),
+    readPeriod(db, todayStart - 14 * DAY_MS, todayStart - 7 * DAY_MS),
+  ])
+  return thisWeek.map(({ label, value }, i) => ({ label, thisWeek: value, lastWeek: lastWeek[i].value }))
+}
+
+async function buildSummary(db: SupabaseClient, now: Date): Promise<OwnerDailySummaryProps & { quiet: boolean }> {
+  const istNow = now.getTime() + IST_OFFSET_MS
+  const todayStart = istNow - (istNow % DAY_MS) - IST_OFFSET_MS
+  const isMonday = new Date(istNow).getUTCDay() === 1
+  const weekAgo = new Date(now.getTime() - 7 * DAY_MS).toISOString()
+
+  const withStatus = (table: string, status: string) =>
+    count(table, db.from(table).select('id', head).eq('status', status))
+
+  // Not a `head` request: a missing table answers one with an empty 404 that reads as no error.
+  const fellowRequests = read('fellow_requests', async () => {
+    const result = await db.from('fellow_requests').select('id', { count: 'exact' }).eq('status', 'pending').limit(1)
+    const code = result.error?.code
+    if (code === '42P01' || code === 'PGRST205') return 0
+    return countOrThrow(Promise.resolve(result))
+  })
 
   const errorGroups = read('errors', async () => {
     const [setting, rows] = await Promise.all([
@@ -180,19 +216,15 @@ async function buildSummary(db: SupabaseClient, now: Date): Promise<OwnerDailySu
     ).map((job) => job.name)
   })
 
-  const [capstones, fellows, messages, feedback, testimonials, signups, first, lessons, active, rows, sentDirect, failed, errors, late] =
+  const [capstones, fellows, messages, feedback, testimonials, yesterday, week, failed, errors, late] =
     await Promise.all([
       withStatus('capstone_submissions', 'submitted'),
       fellowRequests,
       withStatus('contact_messages', 'new'),
       withStatus('user_feedback', 'new'),
       withStatus('testimonials', 'pending'),
-      count('signups', db.from('users').select('id', head).gte('created_at', from).lt('created_at', to)),
-      firstLessons,
-      count('lessons', completedYesterday()),
-      activeLearners,
-      queued,
-      direct,
+      readPeriod(db, todayStart - DAY_MS, todayStart),
+      isMonday ? readWeek(db, todayStart) : undefined,
       count(
         'failed emails',
         db.from('email_queue').select('id', head).in('status', ['failed', 'dead_letter']).gte('failed_at', weekAgo)
@@ -210,17 +242,6 @@ async function buildSummary(db: SupabaseClient, now: Date): Promise<OwnerDailySu
     { label: 'Testimonials to review', count: testimonials, url: url('/admin/moderation?tab=testimonials') },
   ]
 
-  const regular = rows?.filter((row) => laneFor({ templateKey: row.template_key, priority: row.priority }) === 'marketing').length
-  const important: SummaryNumber = rows && sentDirect !== null ? rows.length - regular! + sentDirect : null
-  const yesterday = [
-    { label: 'Signups', value: signups },
-    { label: 'First lessons finished', value: first },
-    { label: 'Lessons finished', value: lessons },
-    { label: 'Active learners', value: active },
-    { label: 'Regular emails sent', value: regular ?? null },
-    { label: 'Important emails sent', value: important },
-  ]
-
   const problems: NonNullable<OwnerDailySummaryProps['problems']> = []
   const problem = (label: string, value: SummaryNumber, path: string) => {
     if (value !== 0) problems.push({ message: `${label}: ${value ?? 'could not be read'}`, url: url(path) })
@@ -234,9 +255,11 @@ async function buildSummary(db: SupabaseClient, now: Date): Promise<OwnerDailySu
     date: new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'Asia/Kolkata' }).format(now),
     needsYou,
     yesterday,
+    week,
     problems,
     adminUrl: url('/admin'),
-    quiet: needsYou.every((item) => item.count === 0) && problems.length === 0,
+    // Monday always goes out: it carries the week.
+    quiet: !isMonday && needsYou.every((item) => item.count === 0) && problems.length === 0,
   }
 }
 
@@ -286,7 +309,6 @@ export async function sendOwnerSummary({
     const summary = await beforeDeadline(buildSummary(db, now), deadlineMs)
     if (!summary) return skipped('out_of_time')
     const { quiet, ...props } = summary
-    // The Monday scorecard (`week`) will have to send even on a quiet day.
     if (quiet) return skipped('nothing_waiting')
 
     const email = await renderEmailTemplate(SWITCH_KEY, { ...props })

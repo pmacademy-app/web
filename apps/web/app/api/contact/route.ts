@@ -1,8 +1,9 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { RouteError, withRoute } from '@/lib/api/with-route'
 import { parseBody } from '@/lib/api/contracts/body'
 import { contactSubmitBodySchema } from '@/lib/api/contracts/public-forms'
 import { createServiceRoleClient } from '@/lib/supabase'
+import { sendContactAutoReply } from '@/lib/contact/auto-reply'
 import { sendGovernedEmail } from '@/lib/email-governance'
 import { getClientIpBucket } from '@/lib/security/client-ip'
 import { logSystemError } from '@/lib/monitoring/logger'
@@ -100,6 +101,9 @@ export const POST = withRoute(
       })
       throw new RouteError(500, 'SERVER_ERROR', 'Failed to record contact message. Please try again.')
     }
+
+    // The message is saved, so tell the sender. Runs after the response and cannot change it.
+    after(() => sendContactAutoReply(cleanEmail, data.id))
 
     // 2. Direct Resend email dispatch to pmacademyapp@gmail.com inbox
     const safeName = escapeHtml(cleanName)
