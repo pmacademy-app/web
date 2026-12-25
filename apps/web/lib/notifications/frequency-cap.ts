@@ -55,7 +55,7 @@ export function isQuietLearner(history: LearnerEmailHistory, now: Date = new Dat
 export function isFrequencyCapped(
   history: LearnerEmailHistory,
   now: Date = new Date(),
-  options: { deliveredOnly?: boolean; excludeId?: string; handledToday?: boolean } = {}
+  options: { deliveredOnly?: boolean; excludeId?: string; handledToday?: boolean; keepFree?: number } = {}
 ): boolean {
   const today = getLocalDateString(history.timezone, now)
   let day = options.handledToday ? 1 : 0
@@ -74,7 +74,17 @@ export function isFrequencyCapped(
     if (age <= 0) day++
     if (age < 7) week++
   }
-  return day >= PER_DAY || week >= (isQuietLearner(history, now) ? PER_WEEK_QUIET : PER_WEEK)
+  const perWeek = isQuietLearner(history, now) ? PER_WEEK_QUIET : PER_WEEK
+  return day >= PER_DAY || week >= perWeek - (options.keepFree ?? 0)
+}
+
+/**
+ * Whether a daily reminder now would leave no room for the learner's next weekly recap.
+ * Without this, three reminders a week would get every recap refused.
+ */
+export function wouldBlockRecap(history: LearnerEmailHistory, now: Date = new Date()): boolean {
+  const emails = history.emails.filter((email) => email.template_key !== 'learning.weekly_recap')
+  return isFrequencyCapped({ ...history, emails }, now, { keepFree: 1 })
 }
 
 /**

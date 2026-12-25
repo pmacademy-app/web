@@ -1,7 +1,7 @@
 /**
  * Lifecycle sequence segmentation (Phase 1.5).
  *
- * Four sequences reconnect the return path for users who signed up but never built a
+ * These sequences reconnect the return path for users who signed up but never built a
  * learning habit. Each is a pure, deterministic classification over a snapshot of data
  * that already exists in the product (users + user_lesson_progress + the streak
  * fields) — no new state is introduced.
@@ -13,15 +13,36 @@
  *   C — Streak Broken → Quiet  : previously built a streak, it broke, and they have
  *                                since gone quiet (~3 days without activity).
  *
- * Each user is assigned to AT MOST ONE sequence per run (see `resolveLifecycleSequence`)
- * so a single scheduler execution never sends the same person two lifecycle emails.
+ *   D7 / D14 / D30           : signed up that long ago (7 day window) and never finished a lesson.
+ *   Streak at risk           : evening only, a streak of 3 or more that ends at tonight's midnight.
+ *
+ * Each user gets AT MOST ONE sequence per run (the first match whose email is switched on and
+ * not already used) so a single scheduler execution never sends the same person two lifecycle emails.
  */
 
-export type LifecycleSequenceKey =
-  | 'lifecycle.d1_never_started'
-  | 'lifecycle.d3_never_started'
-  | 'lifecycle.d3_started_not_finished'
-  | 'lifecycle.streak_broken'
+/** Every sequence, in the order one learner is offered them. */
+export const LIFECYCLE_SEQUENCE_KEYS = [
+  'lifecycle.streak_at_risk',
+  'lifecycle.d1_never_started',
+  'lifecycle.d3_never_started',
+  'lifecycle.d3_started_not_finished',
+  'lifecycle.streak_broken',
+  'lifecycle.d7_never_started',
+  'lifecycle.d14_never_started',
+  'lifecycle.d30_never_started',
+] as const
+
+export type LifecycleSequenceKey = (typeof LIFECYCLE_SEQUENCE_KEYS)[number]
+
+/** First day of each never-finished window; each stays open for `NEVER_FINISHED_WINDOW_DAYS`. */
+const NEVER_FINISHED_START_DAYS = [
+  ['lifecycle.d7_never_started', 7],
+  ['lifecycle.d14_never_started', 14],
+  ['lifecycle.d30_never_started', 30],
+] as const
+const NEVER_FINISHED_WINDOW_DAYS = 7
+
+export const STREAK_AT_RISK_MIN_STREAK = 3
 
 /** Signup-age window (days) for the D+1 never-started sequence. */
 export const D1_MIN_AGE_DAYS = 1
@@ -120,18 +141,47 @@ export function qualifiesStreakBroken(snap: LifecycleUserSnapshot): boolean {
 }
 
 /**
- * Assigns a user to at most one lifecycle sequence. Evaluated in chronological order
- * (D+1 → D+3 → streak-broken); the windows are effectively disjoint (a 1-day-old
- * account cannot have built a 2-day streak), so the ordering only ever matters as a
- * safety net against an unexpected overlap. Returns `null` when the user matches none.
+ * Streak of 3 or more, last study day yesterday and no freeze to cover today. `studyDate` is
+ * today in the zone `lastStreakDate` was written in. The caller adds the evening hour and the
+ * "nothing earned since midnight" check.
  */
+export function qualifiesStreakAtRisk(input: {
+  currentStreak: number
+  freezesAvailable: number
+  lastStreakDate: string | null
+  studyDate: string
+}): boolean {
+  return (
+    input.currentStreak >= STREAK_AT_RISK_MIN_STREAK &&
+    input.freezesAvailable <= 0 &&
+    !!input.lastStreakDate &&
+    daysBetweenLocalDates(input.studyDate, input.lastStreakDate) === 1
+  )
+}
+
+/**
+ * The daytime sequences a user matches, in priority order (streak at risk is the evening one,
+ * see `qualifiesStreakAtRisk`).
+ */
+export function matchLifecycleSequences(snap: LifecycleUserSnapshot, nowUtc: Date): LifecycleSequenceKey[] {
+  const matches: LifecycleSequenceKey[] = []
+  if (qualifiesD1NeverStarted(snap, nowUtc)) matches.push('lifecycle.d1_never_started')
+  if (qualifiesD3NeverStarted(snap, nowUtc)) matches.push('lifecycle.d3_never_started')
+  if (qualifiesD3StartedNotFinished(snap, nowUtc)) matches.push('lifecycle.d3_started_not_finished')
+  if (qualifiesStreakBroken(snap)) matches.push('lifecycle.streak_broken')
+  if (!snap.hasCompletedLesson) {
+    const age = signupAgeDays(snap.createdAt, nowUtc)
+    for (const [key, start] of NEVER_FINISHED_START_DAYS) {
+      if (age >= start && age < start + NEVER_FINISHED_WINDOW_DAYS) matches.push(key)
+    }
+  }
+  return matches
+}
+
+/** The first daytime sequence a user matches, or `null`. */
 export function resolveLifecycleSequence(
   snap: LifecycleUserSnapshot,
   nowUtc: Date
 ): LifecycleSequenceKey | null {
-  if (qualifiesD1NeverStarted(snap, nowUtc)) return 'lifecycle.d1_never_started'
-  if (qualifiesD3NeverStarted(snap, nowUtc)) return 'lifecycle.d3_never_started'
-  if (qualifiesD3StartedNotFinished(snap, nowUtc)) return 'lifecycle.d3_started_not_finished'
-  if (qualifiesStreakBroken(snap)) return 'lifecycle.streak_broken'
-  return null
+  return matchLifecycleSequences(snap, nowUtc)[0] ?? null
 }

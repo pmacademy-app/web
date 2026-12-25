@@ -9,6 +9,7 @@
  * Everything here is pure; the cron supplies the dates.
  */
 import { daysBetweenLocalDates } from '@/lib/notifications/lifecycle/segments'
+import { getUserLocalTime } from '@/lib/notifications/timezone'
 import { getLocalDateString } from '@/lib/streaks/streaks'
 
 /** Last day (inclusive) of the daily phase, counted in whole local days since last activity. */
@@ -60,4 +61,32 @@ export function daysSinceLastActivity(input: {
     return daysBetweenLocalDates(input.localDate, getLocalDateString(input.timezone, created))
   }
   return null
+}
+
+/** The first instant of the learner's next local day: a reminder still waiting then is stale. */
+export function endOfLocalDay(timezone: string, now: Date): Date {
+  const today = getLocalDateString(timezone, now)
+  let sameDay = now.getTime()
+  let nextDay = sameDay + 26 * 60 * 60 * 1000 // longer than any day, clock changes included
+  while (nextDay - sameDay > 1) {
+    const middle = Math.floor((sameDay + nextDay) / 2)
+    if (getLocalDateString(timezone, new Date(middle)) === today) sameDay = middle
+    else nextDay = middle
+  }
+  return new Date(nextDay)
+}
+
+/**
+ * The learner's local weekday when the weekly recap goes out. The panel schedule is UTC, so
+ * Monday 03:00 UTC is still Sunday in the Americas. Minute 30 is when the cron runs.
+ */
+export function localRecapWeekday(
+  schedule: { dayOfWeek: number; hourUtc: number },
+  timezone: string,
+  now: Date
+): number {
+  const sends = new Date(now)
+  sends.setUTCDate(now.getUTCDate() + schedule.dayOfWeek - now.getUTCDay())
+  sends.setUTCHours(schedule.hourUtc, 30, 0, 0)
+  return getUserLocalTime(timezone, sends).localDayOfWeek
 }
