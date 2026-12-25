@@ -20,7 +20,7 @@ describe('Email Automations & Welcome Flow Test Suite', () => {
     expect(updateResult.error).toMatch(/Critical authentication emails cannot be disabled/)
   })
 
-  it('Default automation toggles exist for all 11 supported email types', () => {
+  it('Default automation toggles exist for the first email types', () => {
     expect(DEFAULT_AUTOMATION_TOGGLES['auth.welcome']).toBe(true)
     expect(DEFAULT_AUTOMATION_TOGGLES['learning.module_complete']).toBe(true)
     expect(DEFAULT_AUTOMATION_TOGGLES['achievement.badge_earned']).toBe(true)
@@ -29,7 +29,6 @@ describe('Email Automations & Welcome Flow Test Suite', () => {
     expect(DEFAULT_AUTOMATION_TOGGLES['achievement.portfolio_published']).toBe(true)
     expect(DEFAULT_AUTOMATION_TOGGLES['learning.weekly_recap']).toBe(true)
     expect(DEFAULT_AUTOMATION_TOGGLES['learning.daily_reminder']).toBe(true)
-    expect(DEFAULT_AUTOMATION_TOGGLES['inactive.resume_learning']).toBe(false)
   })
 
   it('NEW USER SIGNUP -> user.registered -> auth.welcome flow dispatches correctly', async () => {

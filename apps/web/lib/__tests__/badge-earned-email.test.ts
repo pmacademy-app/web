@@ -12,7 +12,7 @@ describe('badge earned email', () => {
       ...badge,
       otherBadges: [{ name: 'Sharpshooter', description: 'Scored 100% on your first attempt.' }],
     })
-    expect(subject).toBe('New Badge Unlocked: First Step!')
+    expect(subject).toBe('You earned the First Step badge')
     expect(text).toContain('You also earned')
     expect(text).toContain('Sharpshooter')
     expect(text).toContain('Scored 100% on your first attempt.')

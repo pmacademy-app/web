@@ -17,8 +17,8 @@ const render = (key: string, vars: Record<string, unknown> = {}) =>
 // key, variables, main link, subject, main link with no variables
 const cases: Array<[string, Record<string, unknown>, string, string, string]> = [
   ['freeze_used', { currentStreak: 5, lessonUrl: `${APP}/academy/a/b` }, utm(`${APP}/academy/a/b`, 'freeze_used'), 'Your streak freeze has you covered', utm(`${APP}/dashboard`, 'freeze_used')],
-  ['d60_quiet', { posts: [post] }, utm(post.url, 'd60_quiet'), 'What is new on Prodily', utm(`${APP}/dashboard`, 'd60_quiet')],
-  ['d90_quiet', { posts: [post] }, utm(post.url, 'd90_quiet'), 'One last update from Prodily', utm(`${APP}/dashboard`, 'd90_quiet')],
+  ['d60_quiet', { posts: [post] }, utm(post.url, 'd60_quiet'), 'It has been a while', utm(`${APP}/dashboard`, 'd60_quiet')],
+  ['d90_quiet', { posts: [post] }, utm(post.url, 'd90_quiet'), 'Your Prodily account is still here', utm(`${APP}/dashboard`, 'd90_quiet')],
   ['lesson_below_70', { lessonTitle: 'Interviews', lessonUrl: `${APP}/academy/a/b?tab=quiz` }, utm(`${APP}/academy/a/b?tab=quiz`, 'lesson_below_70'), 'Give that quiz another try', utm(`${APP}/academy`, 'lesson_below_70')],
   ['capstone_draft', { capstoneTitle: 'Teardown', capstoneUrl: `${APP}/capstones/discovery` }, utm(`${APP}/capstones/discovery`, 'capstone_draft'), 'Your capstone draft is waiting', utm(`${APP}/capstones`, 'capstone_draft')],
   ['capstone_changes', { capstoneUrl: `${APP}/capstones/discovery` }, utm(`${APP}/capstones/discovery`, 'capstone_changes'), 'Your capstone review asks for changes', utm(`${APP}/capstones`, 'capstone_changes')],

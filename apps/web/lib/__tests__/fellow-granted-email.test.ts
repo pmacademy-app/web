@@ -106,7 +106,7 @@ describe('fellow.granted email connector', () => {
 describe('achievement.fellow_granted email + automation', () => {
   it('is registered in the template map with the Fellow subject', () => {
     expect(EMAIL_TEMPLATE_MAP['achievement.fellow_granted']).toBeDefined()
-    expect(EMAIL_TEMPLATE_MAP['achievement.fellow_granted'].subjectLine).toBe(`You're now a ${BRAND.company} PM Fellow!`)
+    expect(EMAIL_TEMPLATE_MAP['achievement.fellow_granted'].subjectLine).toBe(`You're now a ${BRAND.company} PM Fellow`)
   })
 
   it('renders the subject and the portfolio CTA', async () => {
@@ -116,7 +116,7 @@ describe('achievement.fellow_granted email + automation', () => {
       username: 'jordanpm',
       portfolioUrl,
     })
-    expect(subject).toBe(`You're now a ${BRAND.company} PM Fellow!`)
+    expect(subject).toBe(`You're now a ${BRAND.company} PM Fellow`)
     expect(html).toContain(`href="${portfolioUrl}"`)
     expect(text).toContain('View your Fellow portfolio')
     expect(text).toContain('Jordan PM')
