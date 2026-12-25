@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getDedupedPublicPortfolioData, DEFAULT_PORTFOLIO_LAYOUT } from '@/lib/portfolio/portfolio-db'
@@ -45,6 +45,8 @@ const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL || BRAND.siteUrl
  * `generateStaticParams` returning [] with `dynamicParams` prerenders nothing at build and
  * caches each portfolio on its first request.
  */
+export const viewport: Viewport = { themeColor: 'white' }
+
 export const revalidate = 3600
 export const dynamicParams = true
 export async function generateStaticParams(): Promise<Array<{ username: string }>> {

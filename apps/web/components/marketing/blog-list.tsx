@@ -48,12 +48,12 @@ export function BlogList({ posts }: { posts: BlogRow[] }) {
               )}
             >
               <span className="text-ink-muted">{post.category}</span>
-              <span>
+              <div>
                 <h2 className="font-display text-[clamp(1.25rem,1.9vw,1.5625rem)] font-semibold leading-snug tracking-[-0.022em] text-foreground group-hover:text-primary">
                   {post.title}
                 </h2>
                 <span className="mt-2 block max-w-[42em] text-[1rem] text-ink-muted">{post.description}</span>
-              </span>
+              </div>
               <span className="text-[0.875rem] text-ink-muted md:text-right">
                 <time dateTime={post.publishAt}>{post.date}</time>
                 <span className="block">{post.minutes} min read</span>

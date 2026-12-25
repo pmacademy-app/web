@@ -143,12 +143,14 @@ export function ResendVerificationCard({
           {!email && (
             <div className="mt-3">
               <label htmlFor="resend-email-input" className="sr-only">
-                Email Address
+                Email address
               </label>
               <input
                 id="resend-email-input"
                 type="email"
-                placeholder="Enter your email address"
+                name="email"
+                autoComplete="email"
+                placeholder="jane@example.com"
                 value={inputEmail}
                 onChange={(e) => setInputEmail(e.target.value)}
                 disabled={loading || cooldown > 0}
@@ -193,7 +195,7 @@ export function ResendVerificationCard({
               {loading ? (
                 <>
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  <span>Sending Verification Email...</span>
+                  <span>Sending verification email…</span>
                 </>
               ) : cooldown > 0 ? (
                 <span>Resend Available in {cooldown}s</span>

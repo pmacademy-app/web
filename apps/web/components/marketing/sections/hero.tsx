@@ -96,7 +96,7 @@ export async function HeroSection() {
             <span className="block">Learn product management.</span>{' '}
             <span className="block max-md:mt-1.5">Leave with a portfolio you can share.</span>
           </h1>
-          <p className={cn(ENTER_OPAQUE, 'mt-[1.375rem] text-[1.09375rem] leading-[1.55] text-sky-ink text-balance delay-100 md:text-[1.1875rem]')}>
+          <p className={cn(ENTER_OPAQUE, 'mt-[1.375rem] text-[1.09375rem] leading-[1.55] text-surface text-balance delay-100 md:text-[1.1875rem]')}>
             90 lessons, 9 capstones. Free, permanently.
           </p>
           <div className="mt-[1.875rem] flex flex-col justify-center gap-3 sm:flex-row">
@@ -110,7 +110,7 @@ export async function HeroSection() {
               Read the first lesson
             </TrackedLink>
           </div>
-          <p className="mt-[1.125rem] text-[0.875rem] text-sky-ink">500+ people are learning with it</p>
+          <p className="mt-[1.125rem] text-[0.875rem] text-surface">500+ people are learning with it</p>
         </div>
 
         <ProductWindow

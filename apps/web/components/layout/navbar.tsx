@@ -31,7 +31,7 @@ function Logo() {
     <Link
       href="/"
       aria-label={`${BRAND.fullName} home`}
-      className="flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-sm"
+      className="flex min-h-11 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-sm"
     >
       <BrandLogo variant="mark-prodily" size="sm" priority />
     </Link>
@@ -305,7 +305,7 @@ export function Navbar() {
           showCloseButton={false}
           className={cn(
             SITE_FONTS,
-            'lg:hidden w-[min(22rem,88vw)] bg-surface border-l border-border flex flex-col gap-0 pt-20 pb-8 px-6 overflow-y-auto',
+            'lg:hidden w-[min(22rem,88vw)] bg-surface border-l border-border flex flex-col gap-0 pt-20 pb-8 px-6 overflow-y-auto overscroll-contain',
           )}
         >
           <DialogTitle className="sr-only">Navigation menu</DialogTitle>

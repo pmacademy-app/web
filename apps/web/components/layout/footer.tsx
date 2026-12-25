@@ -16,7 +16,7 @@ const QUIET = cn(FOCUS, 'transition-colors duration-200 hover:text-primary')
 const INLINE = cn(QUIET, 'underline underline-offset-4')
 const CHIP =
   'inline-flex min-h-14 items-center gap-3 rounded-2xl bg-surface py-2 pl-3.5 pr-[1.125rem] text-foreground shadow-[0_0_0_1px_var(--color-border),0_2px_6px_color-mix(in_srgb,var(--color-foreground)_6%,transparent)]'
-const CHIP_LINK = cn(CHIP, FOCUS, 'rounded-2xl transition-shadow duration-200 hover:shadow-[0_0_0_1px_var(--color-border-strong)]')
+const CHIP_LINK = cn(CHIP, FOCUS, 'rounded-2xl transition-[box-shadow,scale] duration-200 ease-out-quint hover:shadow-[0_0_0_1px_var(--color-border-strong)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100')
 
 /** Small line icon and its colour for each footer column. */
 const COLUMN_ICONS: Record<string, [LucideIcon, string]> = {

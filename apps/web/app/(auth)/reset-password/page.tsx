@@ -154,7 +154,7 @@ function ResetPasswordFormContent() {
         }
 
         setIsSuccess(true)
-        setMessage('Your password has been updated successfully! Redirecting to login...')
+        setMessage('Your password has been updated. Taking you to log in…')
         updateForm.reset()
 
         setTimeout(() => {
@@ -214,7 +214,7 @@ function ResetPasswordFormContent() {
             disabled={isLoading}
             className={SUBMIT}
           >
-            {isPending ? 'Sending Link...' : 'Send reset link'}
+            {isPending ? 'Sending link…' : 'Send reset link'}
           </Button>
         </form>
       ) : (
@@ -294,7 +294,7 @@ function ResetPasswordFormContent() {
             className={cn(SUBMIT, !isMounted && 'disabled:opacity-100')}
           >
             {isPending ? (
-              'Updating Password...'
+              'Updating password…'
             ) : isSuccess ? (
               <>
                 <CheckCircle2 className="size-5" /> Updated!
@@ -332,7 +332,7 @@ export default function ResetPasswordPage() {
     <AuthShell card="ladder">
       <Suspense
         fallback={
-          <h1 className={AUTH_TITLE}>Loading Reset Page...</h1>
+          <h1 className={AUTH_TITLE}>Loading…</h1>
         }
       >
         <ResetPasswordHeader />

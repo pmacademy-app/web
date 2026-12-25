@@ -1,8 +1,10 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Navbar } from '@/components/layout/navbar'
 import { Footer } from '@/components/layout/footer'
 import { SITE_FONTS } from '@/app/site-fonts'
 import { cn } from '@/lib/utils'
+
+export const viewport: Viewport = { themeColor: 'white' }
 
 export const metadata: Metadata = {
   // Individual sections will override this via generateMetadata

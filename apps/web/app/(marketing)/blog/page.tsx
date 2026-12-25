@@ -67,10 +67,10 @@ export default async function BlogPage() {
             href={blogPostPath(featured.slug)}
             className={cn(SHEET, 'group grid gap-5 px-6 py-7 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus md:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] md:items-end md:gap-14 md:px-14 md:py-12')}
           >
-            <span>
+            <div>
               <span className="text-[0.875rem] text-ink-muted">{featured.category}</span>
               <h2 className={cn(SPLIT_TITLE, 'mt-3 group-hover:text-primary')}>{featured.title}</h2>
-            </span>
+            </div>
             <span className="text-ink-muted">
               <span className="block">{featured.description}</span>
               <span className="mt-4 block text-[0.875rem]">

@@ -43,7 +43,7 @@ export function CookieConsentBanner() {
     <div
       role="region"
       aria-label="Cookie preferences"
-      className="fixed inset-x-0 bottom-0 z-50 p-4 sm:p-6"
+      className="site-follow fixed inset-x-0 bottom-0 z-50 p-4 sm:p-6"
     >
       <div className="mx-auto max-w-3xl rounded-xl border border-border bg-card p-5 shadow-lg">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">

@@ -81,7 +81,7 @@ export default async function GlossaryPage() {
         <GlossarySearch total={terms.length} />
         <p className="mt-2 text-[0.9375rem] text-ink-muted">
           Looking for structured decision models? Explore our{' '}
-          <Link href="/frameworks" className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center')}>
+          <Link href="/frameworks" className={LINK_TEXT}>
             Frameworks &amp; Mental Models
           </Link>{' '}
           collection.
@@ -140,7 +140,7 @@ export default async function GlossaryPage() {
                     <h3 className="font-display text-[1.1875rem] font-semibold leading-snug tracking-[-0.022em] text-foreground">
                       <Link
                         href={glossaryTermPath(item.slug)}
-                        className="rounded-sm hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                        className="relative rounded-sm after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                       >
                         {item.name}
                       </Link>

@@ -35,7 +35,7 @@ export function GlossarySearch({ total }: { total: number }) {
   return (
     <div className="max-w-[32rem]">
       <SearchField label="Search the glossary" value={query} onChange={search} />
-      <p role="status" className="mt-3 text-[0.9375rem] text-ink-muted empty:hidden">
+      <p role="status" className="mt-3 text-[0.9375rem] text-ink-muted empty:mt-0">
         {query.trim() ? (found === 0 ? `No terms match "${query.trim()}".` : `${found} ${found === 1 ? 'term' : 'terms'} found.`) : ''}
       </p>
     </div>

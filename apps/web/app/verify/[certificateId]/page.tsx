@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { getDedupedVerifiedCertificate } from '@/lib/certificates/certificates-db'
 import { generateCredentialJsonLd } from '@/lib/certificates/certificates'
@@ -52,6 +52,8 @@ const SKIP_LINK =
  * display fields, the page reads no cookies or headers, and it performs no mutation
  * and no view counting.
  */
+export const viewport: Viewport = { themeColor: 'white' }
+
 export const revalidate = 3600
 
 /**

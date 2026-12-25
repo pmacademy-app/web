@@ -141,7 +141,7 @@ function CompleteConsentContent() {
             loading={pendingDecision === 'accept'}
             aria-describedby={bothTicked ? undefined : 'consent-gate-hint'}
           >
-            {pendingDecision === 'accept' ? 'Saving...' : 'Agree and Continue'}
+            {pendingDecision === 'accept' ? 'Saving…' : 'Agree and continue'}
           </Button>
           {!bothTicked && (
             <p id="consent-gate-hint" className="text-center text-[0.8125rem] leading-relaxed text-ink-muted">
@@ -168,7 +168,7 @@ function CompleteConsentContent() {
                   disabled={busy}
                   loading={pendingDecision === 'decline'}
                 >
-                  {pendingDecision === 'decline' ? 'Deleting...' : 'Yes, delete my account'}
+                  {pendingDecision === 'decline' ? 'Deleting…' : 'Yes, delete my account'}
                 </Button>
                 <Button
                   type="button"
@@ -206,7 +206,7 @@ function CompleteConsentContent() {
             disabled={busy}
             className="min-h-11 p-0 text-[0.875rem]"
           >
-            {loggingOut ? 'Logging out...' : 'Log out'}
+            {loggingOut ? 'Logging out…' : 'Log out'}
           </Button>
         </p>
       </div>

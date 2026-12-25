@@ -105,8 +105,9 @@ export function ProductWindow({ moduleTitle, lessons, quiz, lesson, capstone, po
             key={id}
             value={id}
             className={cn(
-              'min-h-11 flex-1 cursor-pointer rounded-xl px-1 text-[0.875rem] font-semibold text-surface transition-colors duration-200 hover:bg-surface/15 aria-selected:bg-surface aria-selected:text-foreground motion-reduce:transition-none md:flex-none md:px-[1.375rem] md:text-[0.96875rem]',
-              FOCUS,
+              'min-h-11 flex-1 cursor-pointer rounded-xl px-1 text-[0.875rem] font-semibold text-surface transition-[background-color,color,scale] duration-200 ease-out-quint hover:bg-surface/15 active:scale-[0.98] aria-selected:bg-surface aria-selected:text-foreground motion-reduce:transition-none motion-reduce:active:scale-100 md:flex-none md:px-[1.375rem] md:text-[0.96875rem]',
+              // White on the sky strip; navy inside the selected white tab.
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface aria-selected:focus-visible:ring-inset aria-selected:focus-visible:ring-foreground',
             )}
           >
             {label}
@@ -171,7 +172,7 @@ export function ProductWindow({ moduleTitle, lessons, quiz, lesson, capstone, po
               key={id}
               value={id}
               className={cn(
-                'min-w-0 flex-1 animate-in px-5 py-[1.625rem] slide-in-from-bottom-2 duration-500 ease-out-quint motion-reduce:animate-none md:px-12 md:py-[2.375rem]',
+                'min-w-0 flex-1 animate-in px-5 py-[1.625rem] slide-in-from-bottom-2 duration-250 ease-out-quint motion-reduce:animate-none md:px-12 md:py-[2.375rem]',
                 FOCUS,
                 'focus-visible:ring-inset',
               )}

@@ -126,7 +126,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           {post.answer}
         </p>
 
-        <MarkdownRenderer content={post.body} className={cn(ARTICLE, 'mt-9')} />
+        <MarkdownRenderer content={post.body} className={cn(ARTICLE, 'site-table mt-9')} />
 
         <section aria-labelledby="faq" className="mt-14">
           <h2 id="faq" className={SUB_TITLE}>Common questions</h2>

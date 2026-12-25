@@ -42,8 +42,8 @@ export function Eyebrow({ children, className }: { children: ReactNode; classNam
 const HEAD_SPACE = 'pt-[7.5rem] md:pt-[9.75rem]'
 
 interface SkyFrameProps {
-  /** `hero`: home page. `close`: page heads and closing cards. */
-  picture?: 'hero' | 'close'
+  /** `hero`: home page. `head`: long intro text over the clouds. `close`: closing cards. */
+  picture?: 'hero' | 'head' | 'close'
   /** First block of the page: leaves room for the header inside the sky. */
   head?: boolean
   /** Classes of the sky itself (padding, height). */
@@ -60,7 +60,7 @@ export function SkyFrame({ picture = 'close', head = false, className, labelledB
         aria-labelledby={labelledBy}
         className={cn(
           'relative overflow-hidden rounded-[1.375rem] text-surface md:rounded-[1.875rem]',
-          picture === 'hero' ? 'bg-sky-hero' : 'bg-sky-close',
+          { hero: 'bg-sky-hero', head: 'bg-sky-head', close: 'bg-sky-close' }[picture],
           head && 'pt-[7rem] md:pt-[8.75rem]',
           className,
         )}
@@ -105,7 +105,7 @@ export function PageHead({ tone = 'tint', title, titleId, lead, eyebrow, above, 
       <header style={skill ? skillAccent(skill) : undefined} className={cn('px-2 pt-2 md:px-4 md:pt-4', className)}>
         <div
           className={cn(
-            'bg-sky-close rounded-[1.375rem] px-5 pb-[9.375rem] text-center text-surface md:rounded-[1.875rem] md:px-9 md:pb-[11.5rem]',
+            'bg-sky-head rounded-[1.375rem] px-5 pb-[9.375rem] text-center text-surface md:rounded-[1.875rem] md:px-9 md:pb-[11.5rem]',
             HEAD_SPACE,
           )}
         >

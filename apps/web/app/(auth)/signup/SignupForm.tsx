@@ -431,7 +431,7 @@ export default function SignupForm({ refCode = null, next = null, utm = null }: 
             !isMounted && 'disabled:opacity-100',
           )}
         >
-          {isPending ? 'Submitting...' : 'Create account'}
+          {isPending ? 'Creating account…' : 'Create account'}
         </Button>
       </form>
 

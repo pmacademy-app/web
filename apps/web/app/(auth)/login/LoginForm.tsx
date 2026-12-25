@@ -210,7 +210,7 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
       )}
 
       {resetSuccess && (
-        <AuthSuccessNotice>Your password has been updated successfully! Please log in with your new password.</AuthSuccessNotice>
+        <AuthSuccessNotice>Your password has been updated. Log in with your new password.</AuthSuccessNotice>
       )}
 
       {authError && <AuthErrorNotice error={authError} />}
@@ -315,7 +315,7 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
             !isMounted && 'disabled:opacity-100',
           )}
         >
-          {isPending ? 'Logging in...' : 'Log in'}
+          {isPending ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
 

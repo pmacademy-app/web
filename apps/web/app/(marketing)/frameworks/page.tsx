@@ -68,7 +68,7 @@ export default function FrameworksPage() {
         details={FRAMEWORK_DETAILS}
         header={{
           title: 'The frameworks you use to think through product decisions',
-          lead: 'Tools for reasoning through a product problem, each with a worked example and credit to the people who created it.',
+          lead: 'Well-known frameworks with a worked example and credit to their creators, plus the models used in the lessons.',
         }}
       />
 

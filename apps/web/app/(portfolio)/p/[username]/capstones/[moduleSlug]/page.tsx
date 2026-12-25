@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
@@ -36,6 +36,8 @@ const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL || BRAND.siteUrl
  * too; every write that can publish, unpublish or hide a capstone purges these paths for
  * every capstone slug (lib/portfolio/portfolio-revalidate.ts).
  */
+export const viewport: Viewport = { themeColor: 'white' }
+
 export const revalidate = 3600
 export const dynamicParams = true
 export async function generateStaticParams(): Promise<Array<{ username: string; moduleSlug: string }>> {

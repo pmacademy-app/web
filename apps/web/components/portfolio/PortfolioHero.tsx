@@ -89,7 +89,7 @@ export function PortfolioHero({ user, hasFullCertificate = false, avatarFrame = 
 
   return (
     <header className="pt-2 md:pt-4">
-      <SkyFrame className="px-2 pb-[6rem] pt-2 text-center md:pb-[9.5rem] md:pt-4">
+      <SkyFrame picture="head" className="px-2 pb-[6rem] pt-2 text-center md:pb-[9.5rem] md:pt-4">
         <PortfolioTopBar address={address} />
         <div className="mx-auto max-w-[56rem] px-2 pt-10 md:pt-14">
           {/* The learner's avatar inside its earned frame (lib/avatar/frames.ts). */}
@@ -149,7 +149,7 @@ export function PortfolioHero({ user, hasFullCertificate = false, avatarFrame = 
           </ul>
 
           {/* On a white tray, so the shared buttons keep their own look on the sky. */}
-          <div className="mt-6 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-[1rem] bg-surface p-2 text-left text-foreground">
+          <div className="mt-6 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-[1rem] bg-surface p-2 text-left text-foreground [&_a]:min-h-11 [&_a]:min-w-11 [&_button]:min-h-11 [&_button]:min-w-11">
             <ShareButton username={username} name={name} />
             {isSafeLinkedIn && (
               <a href={isSafeLinkedIn} target="_blank" rel="noopener noreferrer" className={SOCIAL} title={`${name}'s LinkedIn Profile`} aria-label={`${name}'s LinkedIn Profile`}>

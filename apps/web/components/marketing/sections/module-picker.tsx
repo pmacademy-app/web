@@ -2,7 +2,7 @@
 
 /** The nine modules as buttons; hovering or pressing one shows its capstone document. */
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { SHEET } from '@/components/marketing/styles'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ export interface PathModule {
 
 export function ModulePicker({ modules }: { modules: PathModule[] }) {
   const [index, setIndex] = useState(0)
+  const paper = useRef<HTMLDivElement>(null)
   const current = modules[index]
 
   return (
@@ -29,7 +30,11 @@ export function ModulePicker({ modules }: { modules: PathModule[] }) {
               type="button"
               variant="ghost"
               aria-pressed={i === index}
-              onClick={() => setIndex(i)}
+              onClick={() => {
+                setIndex(i)
+                // On a phone the document sits below the list: bring it into view.
+                if (window.matchMedia?.('(max-width: 767px)').matches) paper.current?.scrollIntoView({ block: 'nearest' })
+              }}
               onPointerEnter={(e) => {
                 // Mouse only: a touch scroll must not change the document.
                 if (e.pointerType === 'mouse') setIndex(i)
@@ -51,7 +56,8 @@ export function ModulePicker({ modules }: { modules: PathModule[] }) {
       </ol>
 
       <div className="bg-sky-tall grid place-items-center rounded-[1.375rem] px-3.5 py-7 md:rounded-[1.875rem] md:p-11">
-        <div className={cn(SHEET, 'min-h-[27.5rem] w-full max-w-[25.625rem] px-[1.625rem] py-7 md:min-h-[29.375rem] md:px-10 md:py-[2.375rem]')}>
+        <div ref={paper} aria-live="polite" className={cn(SHEET, 'scroll-mb-4 min-h-[27.5rem] w-full max-w-[25.625rem] px-[1.625rem] py-7 md:min-h-[29.375rem] md:px-10 md:py-[2.375rem]')}>
+          <div key={current.number} className="transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none">
           <p className="text-[0.875rem] text-ink-muted">Module {current.number} capstone</p>
           <h3 className="mt-1.5 mb-3.5 font-display text-[2.125rem] font-bold leading-[1.1] tracking-[-0.035em] text-balance">
             {current.document}
@@ -64,6 +70,7 @@ export function ModulePicker({ modules }: { modules: PathModule[] }) {
               </li>
             ))}
           </ul>
+          </div>
         </div>
       </div>
     </div>

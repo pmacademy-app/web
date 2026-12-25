@@ -49,7 +49,7 @@ export function FrameworksExplorer({ frameworks, details = [], header }: Framewo
     <>
       <PageHead title={header.title} lead={header.lead}>
         <SearchField label="Search frameworks" value={query} onChange={setQuery} />
-        <p role="status" className="mt-3 text-[0.9375rem] text-ink-muted empty:hidden">
+        <p role="status" className="mt-3 text-[0.9375rem] text-ink-muted empty:mt-0">
           {needle ? (found === 0 ? `No frameworks match "${query.trim()}".` : `${found} ${found === 1 ? 'framework' : 'frameworks'} found.`) : ''}
         </p>
       </PageHead>

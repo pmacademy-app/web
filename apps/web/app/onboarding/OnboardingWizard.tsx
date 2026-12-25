@@ -221,7 +221,7 @@ export default function OnboardingWizard({ profile, onboardingSettings, nextPath
     goal && careerRole ? computeRecommendation(goal, careerRole, goalOptions) : null
 
   return (
-    <div className="mx-auto grid min-h-[100dvh] max-w-[107.5rem] bg-background md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:gap-8 lg:gap-[4.5rem]">
+    <main className="mx-auto grid min-h-[100dvh] max-w-[107.5rem] bg-background md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:gap-8 lg:gap-[4.5rem]">
       <div className="min-w-0 px-5 pt-3 md:pl-10 md:pr-0 md:pt-5 lg:pl-20">
         {/* Brand Header */}
         <div className="flex min-h-11 items-center">
@@ -298,9 +298,9 @@ export default function OnboardingWizard({ profile, onboardingSettings, nextPath
         </div>
       </div>
 
-      <aside className="flex min-w-0 p-2 pt-6 md:p-4 md:pl-0">
+      <div className="flex min-w-0 p-2 pt-6 md:p-4 md:pl-0">
         <div className="bg-sky-tall flex w-full items-end rounded-[1.375rem] px-4 pb-4 pt-[5.625rem] md:rounded-[1.625rem] md:p-6 lg:p-10">
-          <div className={cn(SHEET, 'w-full p-6 md:p-8 md:sticky md:bottom-6')}>
+          <div className={cn(SHEET, 'w-full p-6 md:sticky lg:p-8 md:bottom-6')}>
             {/* Arrived from a lesson (?next=): finishing returns there, so say that instead of
                 recommending a module the learner will not land on (W8). */}
             {nextPath ? (
@@ -326,7 +326,7 @@ export default function OnboardingWizard({ profile, onboardingSettings, nextPath
                 type="button"
                 onClick={() => handleComplete(ONBOARDING_PRIMARY_DESTINATION)}
                 disabled={isPending}
-                className={cn(BUTTON_PRIMARY, 'w-full whitespace-normal')}
+                className={cn(BUTTON_PRIMARY, 'w-full px-4 leading-snug whitespace-normal')}
               >
                 {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
                 {isPending ? 'Launching…' : onboardingPrimaryLabel(hasCompletedLesson, nextPath)}
@@ -343,7 +343,7 @@ export default function OnboardingWizard({ profile, onboardingSettings, nextPath
             </div>
           </div>
         </div>
-      </aside>
-    </div>
+      </div>
+    </main>
   )
 }

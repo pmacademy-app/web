@@ -102,7 +102,9 @@ export function ContactForm() {
           </label>
           <Input
             id="contact-name"
+            name="name"
             type="text"
+            autoComplete="name"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -117,7 +119,9 @@ export function ContactForm() {
           </label>
           <Input
             id="contact-email"
+            name="email"
             type="email"
+            autoComplete="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -133,7 +137,9 @@ export function ContactForm() {
         </label>
         <Input
           id="contact-subject"
+          name="subject"
           type="text"
+          autoComplete="off"
           required
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
@@ -146,7 +152,7 @@ export function ContactForm() {
         <label htmlFor="contact-category" className={FIELD_LABEL}>
           Topic category
         </label>
-        <select id="contact-category" value={category} onChange={(e) => setCategory(e.target.value)} className={cn(FIELD, 'cursor-pointer')}>
+        <select id="contact-category" name="category" value={category} onChange={(e) => setCategory(e.target.value)} className={cn(FIELD, 'cursor-pointer')}>
           <option value="general">General inquiry</option>
           <option value="curriculum">Curriculum or content</option>
           <option value="bug">Technical issue or bug</option>
@@ -160,6 +166,7 @@ export function ContactForm() {
         </label>
         <textarea
           id="contact-message"
+          name="message"
           required
           rows={6}
           value={message}
@@ -170,7 +177,7 @@ export function ContactForm() {
       </div>
 
       <Button type="submit" loading={loading} disabled={loading} className={cn(BUTTON_PRIMARY, 'h-auto')}>
-        <span>{loading ? 'Sending message...' : 'Send message'}</span>
+        <span>{loading ? 'Sending message…' : 'Send message'}</span>
       </Button>
     </form>
   )

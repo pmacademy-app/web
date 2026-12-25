@@ -1,5 +1,7 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { SITE_FONTS } from '@/app/site-fonts'
+
+export const viewport: Viewport = { themeColor: 'white' }
 
 export const metadata: Metadata = {
   title: 'Onboarding',

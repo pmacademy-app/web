@@ -550,8 +550,18 @@ body {
 
 /* Re-points font-sans (and the bold aliases built on it) at the website face, and
    re-points the colour tokens so existing utilities take the website look. The
-   signed-in app never carries .site-root, so it keeps the values from :root. */
-.site-root {
+   signed-in app never carries .site-root, so it keeps the values from :root.
+   `.site-follow` is for shared pieces mounted in the root layout (the cookie banner):
+   they take the website look only while a website page is on screen. */
+body:has(.site-root) .site-follow {
+  --font-site-text: 'Wix Madefor Text';
+  --font-site-display: 'Wix Madefor Display';
+}
+
+.site-root,
+body:has(.site-root) .site-follow {
+  /* No double-tap zoom delay on buttons. */
+  touch-action: manipulation;
   --font-inter: var(--font-site-text);
 
   --color-background:     #FFFFFF;
@@ -622,8 +632,27 @@ body:has(.site-root) {
     var(--color-sky) url('/marketing/site/sky-close.webp') 50% 45% / cover no-repeat;
 }
 
+/* Page heads: intro text can reach the clouds, so the shade holds until just under it.
+   The text always ends 6rem or more above the bottom edge. */
+@utility bg-sky-head {
+  background:
+    linear-gradient(rgb(1 36 34 / 0.5), rgb(1 36 34 / 0.58) 40%, rgb(1 36 34 / 0.58) calc(100% - 9rem), rgb(1 36 34 / 0) calc(100% - 1rem)),
+    var(--color-sky) url('/marketing/site/sky-close.webp') 50% 45% / cover no-repeat;
+}
+
 @utility bg-sky-tall {
-  background: var(--color-sky) url('/marketing/site/sky-tall.webp') 50% 100% / cover no-repeat;
+  background:
+    linear-gradient(rgb(1 36 34 / 0.35), rgb(1 36 34 / 0) 60%),
+    var(--color-sky) url('/marketing/site/sky-tall.webp') 50% 100% / cover no-repeat;
+}
+
+/* Wide tables scroll sideways on phones: a soft edge shows there is more. */
+.site-table table {
+  background:
+    linear-gradient(90deg, var(--color-background) 30%, transparent) 0 0 / 40px 100% no-repeat local,
+    linear-gradient(270deg, var(--color-background) 30%, transparent) 100% 0 / 40px 100% no-repeat local,
+    linear-gradient(90deg, rgb(1 18 41 / 0.14), transparent) 0 0 / 12px 100% no-repeat scroll,
+    linear-gradient(270deg, rgb(1 18 41 / 0.14), transparent) 100% 0 / 12px 100% no-repeat scroll;
 }
 
 /* Tints of one skill colour. Set --skill on the element or a parent:

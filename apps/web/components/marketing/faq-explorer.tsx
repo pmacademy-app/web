@@ -53,6 +53,9 @@ export function FAQExplorer({ header }: FAQExplorerProps) {
     <>
       <PageHead eyebrow={header.eyebrow} title={header.title} lead={header.lead}>
         <SearchField label="Search questions" value={searchQuery} onChange={setSearchQuery} />
+        <p role="status" className="sr-only">
+          {searchQuery.trim() ? `${filteredItems.length} ${filteredItems.length === 1 ? 'question' : 'questions'} found.` : ''}
+        </p>
       </PageHead>
 
       <div className="mx-auto w-full max-w-[920px] px-5 pt-14 md:px-10 md:pt-20">
