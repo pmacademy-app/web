@@ -1,11 +1,8 @@
-# API Contract — Pagination and Versioning
+# API Contract: Pagination and Versioning
 
-**Batch:** B13-B · **Status:** 🟢 Current · **Established:** 2026-09-17
+**Batch:** B13-B · **Established:** 2026-09-17
 
-This document is the answer to two questions B13-B was opened to settle: what a list
-endpoint returns, and whether `/api/v2` means anything. Both were previously unstated,
-and the absence showed — nine list endpoints with five different envelopes between them,
-and a version prefix on four routes out of 128.
+This document says what a list endpoint returns, and whether `/api/v2` means anything.
 
 ---
 
@@ -37,39 +34,28 @@ quiz answer after the learner commits it, so the lesson payload carries no answe
 extends the quiz resource, not the `/v2` prefix as a version.
 
 **There is no `/api/lessons/[slug]/*` any more.** `/v2` is therefore a version of
-nothing — a label that outlived the thing it distinguished.
+nothing, a label that outlived the thing it distinguished.
 
 ### What this means in practice
 
 | Question | Answer |
 |---|---|
-| Where does a new route go? | `/api/<resource>` — unversioned, like the other 124 |
+| Where does a new route go? | `/api/<resource>`, unversioned, like the other routes |
 | Should `/api/v2/lessons/*` be renamed? | **No.** Renaming live routes is explicitly out of scope for B13-B, and the churn buys nothing while the only client is this app |
 | Is `/v2` the "current version"? | No. It carries no version semantics and must not be extended |
 | When do we get real versioning? | **D-04**, which the locked plan gates on **D-01** (mobile platform choice) |
 
 ### Why defer rather than decide
 
-The locked plan of the time, `docs/FINAL_IMPLEMENTATION_PLAN.md` (deleted in `1dbd2a4`;
-read it with `git show 1dbd2a4^:docs/FINAL_IMPLEMENTATION_PLAN.md`), records this as
-**D-04: "API versioning policy · Only meaningful once a non-web client exists · Revisit
-when D-01 resolved"**, and **D-01** defers the mobile platform choice with the instruction to *"build
-client-agnostic contracts meanwhile; build no mobile-specific infrastructure now"*.
+**D-04** (API versioning) is only meaningful once a non-web client exists, so it is revisited when **D-01** (mobile platform choice) is decided. Until then, contracts are kept client-agnostic. These were recorded in an older plan: `git show 1dbd2a4^:docs/FINAL_IMPLEMENTATION_PLAN.md`.
 
-A versioning scheme chosen now would be chosen with no second client to serve, which is
-how you get a scheme that fits nothing. What actually unblocks mobile is a *stable,
-uniform* contract — which is the rest of this document, and what B13-A did to the session
-model — not a prefix.
-
-When D-01 resolves and a versioning scheme is genuinely needed, the options remain open:
-a path prefix, an `Accept-Version` header, or dated versions. Nothing in the current
-contract forecloses any of them.
+A versioning scheme chosen with no second client would likely fit nothing. A path prefix, an `Accept-Version` header or dated versions all remain open.
 
 ### Rules that follow from this policy
 
 1. **Do not add routes under `/api/v2/`.** New work goes at `/api/<resource>`.
 2. **Do not treat the absence of a version as permission to break a contract.** Until a
-   scheme exists, every route is effectively "v1 forever" to the deployed app — a
+   scheme exists, every route is effectively "v1 forever" to the deployed app, so a
    breaking change must ship with its client, in the same deploy.
 3. **Additive changes are safe**; removing or retyping a response field is not.
 
@@ -92,7 +78,7 @@ envelope, and the same server-side caps. The implementation is
 GET /api/notifications?limit=20&offset=40
 ```
 
-A malformed value (`?limit=abc`) falls back to the default rather than returning 400 —
+A malformed value (`?limit=abc`) falls back to the default rather than returning 400:
 a broken client is not an attack, and a usable page is a friendlier answer than an
 error. A value that is merely *too large* is clamped, never honoured.
 
@@ -112,7 +98,7 @@ error. A value that is merely *too large* is clamped, never honoured.
 
 **`total` is nullable by design.** It needs an exact `count` from PostgREST, which is a
 second scan. An endpoint that cannot afford one reports `null` rather than passing off
-`items.length` as a total — a confident lie a client would render as a page count.
+`items.length` as a total, a confident lie a client would render as a page count.
 
 **`hasMore` is always present.** It is what a "load more" control actually needs, and it
 is answerable without a count: when `total` is known it is `offset + items.length <
@@ -123,21 +109,16 @@ for `limit=100000` gets `100`, and can see that it did.
 
 ### Why limit/offset rather than cursors
 
-Cursors are more robust when rows shift between pages and cheaper at depth. They were not
-chosen because the admin console renders page numbers and totals, which a cursor cannot
-supply without the count query a cursor exists to avoid — and because the existing routes
-already did offset arithmetic, making migration mechanical rather than a rewrite of every
-consumer.
+Cursors are more robust when rows shift between pages and cheaper at depth. Limit and offset were kept because page numbers and totals need them, and the existing routes already used offsets.
 
 The envelope is additive-friendly: a `nextCursor` field can join `pagination` later
 without breaking a client reading `limit`/`offset`/`total`.
 
 ### The cap is a security control
 
-The roadmap states it directly: *"Pagination is also an abuse control — cap page size
-server-side."*
+Pagination is also an abuse control: the page size is capped on the server.
 
-An unbounded list endpoint is a cheap amplification primitive — one small request, an
+An unbounded list endpoint is a cheap amplification primitive: one small request, an
 arbitrarily large response, paid for by the server and the database. The clamp is
 therefore **not** a default a caller may override. `clampPagination()` is exported
 separately from the zod schema precisely so a route that reads `searchParams` by hand
@@ -176,41 +157,22 @@ export const GET = withRoute({ /* … */ }, async ({ request, actor }) => {
 
 `toRange()` exists because PostgREST's `.range()` is **inclusive at both ends**, so the
 last index is `offset + limit - 1`. Getting that off by one returns one extra row on
-every page — a defect that survives review because each page still looks right.
+every page, a defect that survives review because each page still looks right.
 
 ---
 
 ## 3. Endpoints on the contract
 
-| Endpoint | Previous ad-hoc contract |
-|---|---|
-| `GET /api/notifications` | `page` + `limit`, capped at 50, envelope `items` |
-| `GET /api/admin/contact` | hard-coded `.limit(100)`, no parameters, envelope `messages` |
-| `GET /api/admin/emails/broadcasts` | `page` + `pageSize`, capped at 100, envelope `data` |
-| `GET /api/admin/fellow-requests` | **unbounded**, envelope `requests` |
-| `GET /api/admin/system/alerts` | `limit` only, capped at 100, envelope `alerts` |
-| `GET /api/announcements/active` | **unbounded**, envelope `announcements` |
+- `GET /api/notifications`
+- `GET /api/announcements/active`
 
-### Deliberately not on the contract
+The admin list endpoints moved to the admin console repository with the console.
 
-- **`GET /api/admin/search`** — a typeahead that returns at most 5 rows per category by
-  construction. It is bounded, and paging a search-as-you-type box is not a thing anyone
-  does. Left as is rather than fitted with an envelope it would never use.
-- **Single-object endpoints** (`.single()` / `.maybeSingle()`) — not lists.
-- **Server-side full reads** using `fetchAllRows()` from `lib/db/pagination.ts` — a
-  different concern. That helper walks PostgREST's 1,000-row cap to build a *complete*
-  internal answer (F-COR-2 / F-COR-4) and never reaches a client unpaged.
-- **Cron routes** — no external caller, and their `errors` arrays are diagnostic output
-  bounded by the size of the job.
+### Not on the contract
 
-### Routes removed or kept in the Phase 3 cleanup
-
-The Phase 3 dead-code audit ([`DEAD_CODE_AUDIT.md`](DEAD_CODE_AUDIT.md)) flagged four routes. Outcome:
-
-- `POST /api/dev/send-test-email`: **removed** (PR #79). Test sends go through `/api/admin/emails/test-send`.
-- `POST /api/admin/system/storage-cleanup`: **removed** (PR #79). Orphaned avatar storage is swept by `/api/cron/cleanup`.
-- `POST /api/waitlist`: **removed** on `chore/post-phase3-cleanup`, together with its proxy entries, analytics event, `buildWaitlistConfirmationEmail` and the `Waitlist*` types. No UI posted to it. The `/waitlist` marketing page still redirects to `/signup`. The `public.waitlist` table is not dropped yet; see [`DATABASE.md`](DATABASE.md).
-- `POST /api/cron/retry-failed`: **kept**. It is still wired into the cron heartbeat (`lib/monitoring/cron-heartbeat.ts`), the admin system service (`lib/admin/system-service.ts`) and the manual `retry-failed-emails` job in `.github/workflows/notification-scheduler.yml`. It is not scheduled; `/api/cron/process-email-queue` does the routine retries every 5 minutes.
+- **Single-object endpoints** (`.single()` / `.maybeSingle()`): not lists.
+- **Server-side full reads** with `fetchAllRows()` from `lib/db/pagination.ts`: they build a complete internal answer and never reach a client unpaged.
+- **Cron routes**: no browser caller, and their `errors` arrays are diagnostic output bounded by the size of the job.
 
 ---
 
@@ -267,14 +229,11 @@ until the variable is added in Vercel.
 
 ## 5. Related
 
-- `apps/web/lib/api/pagination.ts` — the implementation
-- `apps/web/lib/__tests__/b13b-pagination-contract.test.ts` — the tests, including the
+- `apps/web/lib/api/pagination.ts`: the implementation
+- `apps/web/lib/__tests__/b13b-pagination-contract.test.ts`: the tests, including the
   clamp cases that are this batch's security tests
-- `apps/web/lib/db/pagination.ts` — `fetchAllRows()`, the *server-side* complete-read
+- `apps/web/lib/db/pagination.ts`: `fetchAllRows()`, the *server-side* complete-read
   helper; unrelated to this contract
-- `docs/AUTHENTICATION.md` §1 — the client-agnostic session model (B13-A), the other half
+- `docs/AUTHENTICATION.md` §1: the client-agnostic session model (B13-A), the other half
   of what makes a non-web client possible
-- **D-01** (mobile platform) and **D-04** (API versioning), the deferrals this policy
-  defers to. They were recorded in `docs/FINAL_IMPLEMENTATION_PLAN.md` (deleted in
-  `1dbd2a4`). The current plan is [`08-IMPLEMENTATION-PLAN.md`](../08-IMPLEMENTATION-PLAN.md)
-  at the repo root.
+- **D-01** (mobile platform) and **D-04** (API versioning), the deferrals this policy depends on

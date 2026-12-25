@@ -1,7 +1,6 @@
 # Engineering Rules & Guidelines (Prodily)
 
-**Repository:** `prodily-monorepo` (app code at `apps/web/`)
-**Last Updated:** November 12, 2026  
+**Code:** `apps/web/`
 
 ---
 
@@ -19,10 +18,10 @@
 ## 2. Non-Negotiable Engineering Constraints
 
 1. **No Duplicate Infrastructure**: Do not create parallel or secondary infrastructure when existing infrastructure can be extended (e.g., use existing Supabase Auth Hook for all authentication emails).
-2. **Never Expose Secrets**: `SUPABASE_SERVICE_ROLE_KEY`, `SEND_EMAIL_HOOK_SECRET`, `CRON_SECRET`, and `RESEND_API_KEY` are strictly server-side. Never import service-role keys into client code or expose them in Git.
+2. **Never Expose Secrets**: `SUPABASE_SERVICE_ROLE_KEY`, `SEND_EMAIL_HOOK_SECRET`, `CRON_SECRET`, `BREVO_API_KEY` and `RESEND_API_KEY` are strictly server-side. Never import service-role keys into client code or expose them in Git.
 3. **No Unhandled Silent Errors**: Every failure path must log a sanitized, deduplicated system error via `logSystemError()` and return appropriate HTTP status codes.
-4. **Auditable Email Operations**: Admin production sends must be enqueued, processed through `email_queue`, and logged in `admin_audit_logs` and the delivery event tables (`email_delivery_events` / `notification_events`).
-5. **Separate Test vs Production Sends**: Admin "Send Test Email" (direct verification to admin inbox) must remain completely separate from Admin "Send Production Email" (queued delivery to learner account).
+4. **Auditable Email Operations**: Queued email goes through `email_queue` and is logged in the delivery event tables (`email_delivery_events` / `notification_events`). Admin sends are done from the admin console (separate repository) and logged in `admin_audit_logs`.
+5. **Separate Test vs Production Sends**: In the admin console, a test send to the admin's inbox must stay separate from a production send to a learner.
 6. **No Fake External Telemetry**: External monitoring (Resend, Supabase, Vercel) must never be falsely presented as active telemetry when only environment-variable configuration checks exist.
 7. **Database-Backed Persistence**: State that requires survival across serverless restarts (rate limits, email queues, system errors, user progress) MUST use PostgreSQL database tables (`public.rate_limits`, `public.email_queue`, `public.system_errors`).
 8. **Primary Tab Deliverability Standard for Founder & Broadcast Emails**: All outbound founder reflections and broadcast campaigns must adhere to the verified Primary Tab formula: (a) `From` and `Reply-To` strictly aligned to the authenticated domain (`aditya@prodily.app`), (b) `suppressListUnsubscribe: true` and `suppressMarketingTags: true`, (c) open & click tracking disabled at the domain level, (d) zero-pixel hidden preheader `<div>`s strictly prohibited, (e) zero CTA button blocks (use clean inline typography and natural links), and (f) dual synchronized plaintext/HTML alternatives. Never cross-wire `@gmail.com` into Reply-To when From is a custom domain.
@@ -39,7 +38,7 @@ Before declaring any work complete or opening a pull request, run the focused ch
 # 1. Run the Vitest files that cover what you changed
 npx vitest run lib/__tests__/<file>.test.ts
 
-# 2. Or run the matching focused script from package.json (test:rls, test:admin,
+# 2. Or run the matching focused script from package.json (test:rls,
 #    test:auth, test:a11y, test:email, and the other test:* scripts)
 npm run test:<area>
 

@@ -1,93 +1,41 @@
-# Learner Progress, Gamification, Flashcards & Referrals (Prodily)
+# Progress, Flashcards, Streaks, Badges and Referrals (Prodily)
 
-**Repository:** `prodily-monorepo` (app code at `apps/web/`)
-**Framework:** Next.js 16.4.3 (Turbopack) / PostgreSQL / React 19  
-**Last Updated:** September 6, 2026  
+Code lives in `apps/web/`. Cohorts, friends and rankings are in [`LEADERBOARD.md`](LEADERBOARD.md). PM Fellow is in [`PORTFOLIO.md`](PORTFOLIO.md).
 
-For Leaderboard, Cohorts, and Friend Accountability — a large enough system to warrant its own document — see [`docs/LEADERBOARD.md`](LEADERBOARD.md).
+## 1. Progress tables
 
----
+- `user_lesson_progress`: lesson status, quiz score and completion time. A lesson is completed by passing its quiz at 70 percent.
+- `reflections`: what learners write after a lesson.
+- `user_feedback`: also holds lesson clarity ratings and tags.
+- `xp_events`: the XP ledger. A database trigger (`update_user_xp_and_level`) keeps total XP and level on `users`.
 
-## 1. User State & Progress Engine
+## 2. Flashcards
 
-Learner learning progress is persisted across relational PostgreSQL tables:
+SM-2 spaced repetition. `POST /api/flashcards/[id]/review` takes a rating from 0 to 5 and sets the next review date. `GET /api/review/queue` returns the cards that are due.
 
-- **`public.user_lesson_progress`:** Tracks per-lesson status (`in_progress`, `completed`), quiz scores, and completion timestamps.
-- **`public.reflections`:** Stores qualitative user reflections submitted upon completing lesson theory. (Previously mislabeled `user_reflections`.)
-- **`public.user_feedback`:** Also captures 1–5 star lesson clarity ratings and issue tags (`confusing`, `typo`, `outdated`, `broken_diagram`) via `lesson_id`/`type`/`tags` columns added by a later migration — there is no separate `lesson_feedback` table.
-- **`public.xp_events`:** Append-only immutable transaction ledger recording XP awards (theory completion, quiz pass, reflection, capstone, referral activation).
+## 3. Streaks and badges
 
----
+- Streaks (`lib/streaks/`) follow the learner's timezone and are stored on `users`. One streak freeze is earned every 7 days, up to 2.
+- Badges (`user_badges`) are awarded by application code (`lib/badges/`), not by a database trigger. A completed lesson or perfect quiz awards the study badges (`LESSON_COMPLETION_BADGE_KEYS`). A capstone submission checks every badge. Badges earned together share one email.
+- The badges page and public portfolio work out "earned" at render time, so a badge can show before its row exists. See [`ISSUES_KNOWN.md`](ISSUES_KNOWN.md) ISSUE-23.
 
-## 2. SM-2 Spaced Repetition Flashcard Engine
+## 4. Referrals
 
-- **Algorithm:** SuperMemo SM-2 spaced repetition algorithm (`app/api/flashcards/[id]/review/route.ts`).
-- **Rating Scale:** 0 to 5 recall rating.
-- **Interval Scheduling:** Updates `repetition_number`, `easiness_factor`, `interval_days`, and calculates `next_review_at`.
-- **Review Queue:** `GET /api/review/queue` retrieves flashcards due for review based on learner timezone and intervals.
+Code: `lib/referral/`. The link is `/signup?ref=<username>` (or the user id). Learners see their link and invited peers at `/settings?tab=referrals`.
 
----
+**Attribution**
 
-## 3. Streaks, Levels & Badge Gamification
+1. The signup form sends `?ref=` in the signup request. If it is missing, the server uses the 30-day `prodily_referrer` cookie, which `proxy.ts` sets only after the visitor accepts optional cookies.
+2. A `referrals` row is created with status `signed_up`.
 
-- **Streak Engine (`lib/streaks/streaks.ts`, `app/api/streaks/route.ts`):** Timezone-aware check-in evaluation. Streak state (`current_streak`, `longest_streak`, `last_streak_date`, `streak_freezes_available`) lives directly on `public.users`, not a separate table. Includes a streak-freeze mechanic (max 2, earned every 7 days).
-- **Level Calculation Trigger:** The PostgreSQL trigger `update_user_xp_and_level()` automatically recalculates total XP and level whenever a row is inserted into `public.xp_events`.
-- **Badges (`public.user_badges`):** Evaluated and awarded by `evaluateAndAwardBadges()` (`lib/badges/badges-db.ts`): an idempotent application-level check, not a database trigger. It runs after the response in two places: a completed lesson or a perfect quiz awards the badges in `LESSON_COMPLETION_BADGE_KEYS` (lessons, modules, quizzes, levels, XP and streaks), and a capstone submission evaluates every badge (both in `lib/badges/evaluate-after-xp.ts`). Badges earned together share one email. `POST /api/badges` also evaluates every badge, but nothing in the app calls it. The badges page and the public portfolio work out "earned" from progress when they render, so a learner can see a badge as earned before a `user_badges` row exists. See `docs/ISSUES_KNOWN.md` ISSUE-23 for the two badges left out.
+**Rules**
 
----
+- No self-referral.
+- At most 10 credited signups per referrer in any 24 hours. Signups over that are not attributed.
+- One reward per person: a new account is attributed to one referrer only, and the XP is awarded once per referral.
+- Activation happens on the invited learner's first completed lesson, never at signup. The status becomes `rewarded`, and the referrer gets XP (50 by default, an admin can change it in the admin console) and an in-app notification. If the award fails, the next completed lesson retries it.
 
-## 4. Referral & Organic Growth System
+## 5. Progress and dashboard pages
 
-The Referral System enables learners to invite peers, track signup progress, and earn XP rewards upon activation.
-
-### A. Attribution & Lifecycle
-1. **Attribution:** Visiting any page with `?ref=CODE` stores an HTTP-only 30-day `prodily_referrer` cookie via `proxy.ts` (`withReferralCookie()`). The signup form reads `?ref=` directly from the URL and submits it in the request body; the server uses that value first, falling back to the `prodily_referrer` cookie only when the body doesn't include one.
-2. **Signup Attribution:** When the invited user registers, a record is created in `public.referrals` with status `'signed_up'`.
-3. **Anti-Abuse Controls:**
-   - **Self-Referral Prevention:** enforced in application code (`referral-service.ts`), not a Postgres RLS policy.
-   - **Rate Limiting:** Enforces a maximum of 10 credited referral signups per referrer in any 24-hour rolling window.
-4. **Activation Reward:** When an invited learner completes their **first lesson**:
-   - The referral status transitions to `'rewarded'`.
-   - The referrer receives **+50 XP** (`source_type: 'referral'`) logged in `public.xp_events`.
-   - An in-app notification is automatically dispatched to the referrer.
-
-### B. User & Admin Interfaces
-- **Learner Settings (`/settings?tab=referrals`):**
-  - Personal referral link (`{siteUrl}/signup?ref=username`).
-  - One-click copy with feedback.
-  - Social share triggers (LinkedIn, X, WhatsApp).
-  - Invited peers table displaying display name, join date, status (`Signed Up` vs `Activated`), and earned XP.
-- **Admin Visibility:** `referralsCount` is computed on the backend (`lib/admin/service.ts`) but is **not currently rendered anywhere in the admin UI** — no component consumes it today, despite being available on the type.
-
----
-
-## 5. PM Fellow Request Flow (Learner-Facing)
-
-A learner can self-request PM Fellow designation from Settings — a different topic from the admin-side review covered in [`docs/admin/fellow-designation.md`](admin/fellow-designation.md).
-
-- **Eligibility gate:** reuses the Portfolio Readiness checklist (`lib/portfolio/portfolio-readiness.ts`) rather than a separate model: a learner is only eligible once **every** readiness item (essential AND recommended) is complete: display name, username, public visibility, bio, ≥1 published capstone, avatar, ≥1 professional link. This is a deliberately higher bar than "Ready to Share" (which only needs the essential items).
-- **Flow:** `GET /api/fellow-requests` computes a state (`not_eligible | eligible | pending | approved | rejected`). Once eligible, `FellowRequestCard.tsx` shows a "Request PM Fellow" button. `POST /api/fellow-requests` re-verifies eligibility server-side and inserts a `fellow_requests` row (`pending`), guarded by a partial unique index preventing duplicate pending requests.
-- **After submission:** the learner sees "Request Submitted — an admin will review your request soon." If previously rejected, they can re-request once eligibility is regained; a rejection reason is surfaced if the admin provided one. Once approved (`is_fellow = true`), the state is permanently `approved` regardless of later readiness regression.
-
----
-
-## 6. Progress Page vs. Dashboard
-
-Two distinct authenticated pages, both under `app/(app)/`:
-
-- **`/dashboard`** — action-oriented: "what should I do right now." Personalized goal banner, "Continue Learning" CTA (next incomplete lesson), a 3-card action grid (flashcard review, next capstone, streak), and a small recent-XP ticker.
-- **`/progress`**: summary/reflective, "how am I doing overall, and what have I earned." The index redirects to `/progress/radar`; the section is split into subpages `radar` (Skill Radar), `badges`, `capstones`, `certificates` (including auto-issuance of a `full_curriculum` certificate once all 90 lessons are complete), `metrics` and `milestones`. The old single-page `BadgeShowcaseCard` and `CapstonesOverviewCard` components were deleted.
-
----
-
-## 7. Status Summary
-
-| Gamification & Progress Feature | Location | Status |
-|---|---|---|
-| **Lesson Progress Tracking** | `app/api/v2/lessons/[lessonId]/progress/route.ts` | 🟢 Verified in Production |
-| **Append-Only XP Ledger** | `public.xp_events`, database trigger | 🟢 Verified in Production |
-| **SM-2 Flashcard Engine** | `app/api/flashcards/[id]/review/route.ts` | 🟢 Verified in Production |
-| **Streak Engine** | `app/api/streaks/route.ts` | 🟢 Verified in Production |
-| **Badge Unlocks** | `app/api/badges/route.ts` | 🟢 Verified in Production |
-| **Referral Attribution & Rewards** | `lib/referral/referral-service.ts` | 🟢 Verified in Production |
-| **Learner Referral Settings** | `components/settings/ReferralSettingsTab.tsx` | 🟢 Verified in Production |
+- `/dashboard`: what to do next.
+- `/progress`: summary. It redirects to `/progress/radar`; the other subpages are `badges`, `capstones`, `certificates`, `metrics` and `milestones`. Finishing all 90 lessons earns the `full_curriculum` certificate.

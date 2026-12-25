@@ -41,4 +41,4 @@ Read through to the database, with a short TTL cache.
 
 - A flag change takes effect across every instance within ~10 seconds.
 - `toggleFeatureFlag` is now async on `AdminConsoleService` and `AdminFoundationService`; the interface in `lib/notifications/admin/types.ts` was updated to match.
-- Settings that persist without a runtime consumer were removed from the admin UI in the same body of work — see [`ADMIN_PANEL.md`](../ADMIN_PANEL.md) and [`admin/platform-settings.md`](../admin/platform-settings.md). The control plane is only trustworthy if every visible control does something.
+- Settings that persist without a runtime consumer were removed from the admin UI in the same body of work. The control plane is only trustworthy if every visible control does something.

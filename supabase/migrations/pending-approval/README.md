@@ -29,13 +29,15 @@ Neither subfolder is read by the Supabase CLI, here or at the top level.
 
 ## Currently held
 
-Phase 2 (owner steps and their order: [`docs/ops/phase2-owner-runbook.md`](../../../docs/ops/phase2-owner-runbook.md)).
+Files marked "applied by hand" are already on production and stay here on purpose, so the CLI does
+not run them again. The short list of what is not recorded as applied is in
+[`docs/ROADMAP.md`](../../../docs/ROADMAP.md) section 1.
 
 ### `20261024000003_schedule_cron_jobs_pg_cron.sql` (ENG-01, applied by hand, never moved)
 
 Schedules the six `/api/cron/*` jobs in Supabase `pg_cron` + `pg_net` (free tier), reading
 `CRON_SECRET` and the site URL from Supabase Vault at run time. The jobs and cadence match
-`CRON_JOB_DEFINITIONS` in `apps/web/lib/monitoring/cron-heartbeat.ts` and the GitHub workflow.
+`CRON_JOB_DEFINITIONS` in `apps/web/lib/monitoring/cron-heartbeat.ts`.
 `retry-failed` stays manual.
 
 This one is **owner-run in the SQL editor, not released through `db push`**: it needs two Vault
@@ -48,34 +50,25 @@ Leave the file here after applying it; the database, not the migration history, 
    and rolls everything back, if a job, the helper's privileges or a secret is wrong.
 3. Run query 1 of `validation/20261024000003_schedule_cron_jobs_pg_cron_validation.sql`, then
    queries 2 to 4 after 15 minutes.
-4. Watch the admin System page heartbeats for 24 hours before the GitHub `schedule:` block is
-   removed (a separate follow-up). Both schedulers running at once is safe: each job dedupes on
-   an idempotency key.
+4. Watch the heartbeats on the admin System page for 24 hours.
 
-If applied before AG-14, re-run it once so process-broadcasts uses POST.
+The GitHub schedule is gone, so this is the only scheduler.
 
 Undo: `rollback/20261024000003_schedule_cron_jobs_pg_cron.down.sql`.
 
 ### `20261027000001_users_username_check.sql` (CQ-24)
 
 Adds a CHECK constraint on `public.users.username`. Run its pre-check first: the constraint
-fails to apply if any existing username breaks the rule. Steps in the runbook, step (f).
+fails to apply if any existing username breaks the rule. The pre-check is query 1 of
+`validation/20261027000001_users_username_check_validation.sql`: fix every row it returns, and tell
+the learner when their portfolio link changes. Then run the file and the rest of its validation.
 
 ### `20261027000002_lock_public_users.sql` (Q1, SEC-07 part 2, applied by hand 2026-11-21, never moved)
 
-Revokes learner writes to `public.users` through PostgREST. Apply only **after** the code that
-stops writing `public.users` with a learner session is deployed, then confirm a learner-token
-`PATCH /rest/v1/users` is refused. Steps in the runbook, step (g).
+Revokes learner writes to `public.users` through PostgREST. The app writes that table only with
+the service role. A new code path that writes it with a learner session will fail.
 
-**Status (2026-11-19): ready to release, apply it first.** Its precondition (T29) is in the code:
-`app/api/auth/login/route.ts` signs in on `authClient` and writes through a second, session-less
-`createServiceRoleClient()` (`supabase`), and the `token_hash` path of
-`app/api/auth/callback/route.ts` runs `verifyOtp` on `authClient` and does every `public.users`
-read and write through a separate `admin` client. The PKCE path writes through `admin` too.
-Confirm that build is the one deployed to production, then apply this before the 20261119 files
-below. Until it is applied a learner can still PATCH their own row, including `current_streak`,
-`longest_streak`, `streak_freezes_available` and the onboarding columns, which the column guard
-does not cover (audit Q10 below).
+Undo: `rollback/20261027000002_lock_public_users.down.sql`.
 
 ### `20261030000001_cron_heartbeat_deadman.sql` (ENG-01, audit W3, applied by hand, never moved)
 
@@ -107,8 +100,8 @@ Undo: `rollback/20261030000001_cron_heartbeat_deadman.down.sql` unschedules the 
 function and deletes the `cron_deadman_alert:*` markers (bookkeeping only, no export needed). It
 keeps pg_cron, pg_net, the `private` schema and the Vault secret, which other jobs use.
 
-Post-Phase 3 cleanup (branch `chore/post-phase3-cleanup`). Both are owner-run in the SQL editor,
-in this order, and only after that branch is deployed. They are independent, so either can be
+Cleanup of November 2026. Both files below are owner-run in the SQL editor,
+in this order. They are independent, so either can be
 skipped or delayed.
 
 ### 1. `20261112000001_drop_waitlist_table.sql`
@@ -222,7 +215,7 @@ Run:
 Undo:
 `rollback/20261113000003_backfill_onboarding_completed.down.sql`.
 
-### `20261113000004_capstone_review_feedback.sql` (PROD-03, AG-26, capstone review feedback and resubmission)
+### `20261113000004_capstone_review_feedback.sql` (PROD-03, AG-26, capstone review feedback and resubmission, applied by hand, never moved)
 
 Adds nullable `review_scores jsonb`, `review_feedback text`, `revision_count int not null default 0`, and `review_history jsonb` to `public.capstone_submissions`. Adds check constraints on feedback length (maximum 4000 characters) and revision count (non-negative).
 
@@ -244,7 +237,7 @@ Run:
 Undo:
 Run `rollback/20261113000004_capstone_review_feedback.down.sql` in the SQL editor.
 
-### `20261113000005_lesson_mastery.sql` (PROD-02, AG-28, lesson mastery threshold at 70 percent)
+### `20261113000005_lesson_mastery.sql` (PROD-02, AG-28, lesson mastery threshold at 70 percent, applied by hand 2026-12-25, never moved)
 
 Adds `best_score smallint` to `public.user_lesson_progress` and updates `public.record_lesson_quiz_completion` RPC to enforce a 70 percent passing threshold. Scores below 70 percent mark progress as `in_progress`. Existing `completed` rows are grandfathered and never downgraded by subsequent retakes.
 
@@ -315,7 +308,7 @@ app only through `createServiceRoleClient()`.
 
 Apply order:
 
-1. `20261027000002_lock_public_users.sql` (see above, ready).
+1. `20261027000002_lock_public_users.sql` (see above).
 2. `20261119000005_drop_anon_portfolio_policies.sql` (L1). **Before `20261113000004`.**
 3. `20261119000001_contact_messages_service_only.sql` (M2).
 4. `20261119000002_system_announcements_service_only.sql` (M3).
@@ -460,7 +453,7 @@ Run:
 Undo: `rollback/20261223000002_backfill_other_badges.down.sql`. It removes exactly the rows this file
 wrote: their `earned_at` ends one microsecond past a whole millisecond, which the app never writes.
 
-### `20261225000001_capstone_workspace.sql` (saved revisions, capstone reflections, brief editions)
+### `20261225000001_capstone_workspace.sql` (saved revisions, capstone reflections, brief editions, applied by hand 2026-12-25, never moved)
 
 Adds `revision_content text` (nullable) and `brief_version smallint not null default 1` (at least 1)
 to `public.capstone_submissions`, and lets `reflections.lesson_id` hold `capstone-<module>` keys as

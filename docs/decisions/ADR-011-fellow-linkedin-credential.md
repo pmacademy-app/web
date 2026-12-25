@@ -3,7 +3,7 @@
 - **Status:** Accepted for option B. Option A is **deferred** until Prodily is a registered legal entity (decided 2026-10-10).
 - **Owner:** the product owner (currently the founder). There is no legal or compliance function yet.
 - **Date:** 2026-10-10
-- **Builds on:** Growth R3 (achievement celebrations). Plan: `tasks/plan-r4-finish-partial.md`, task A5.
+- **Builds on:** Growth R3 (achievement celebrations).
 
 ## Context
 
