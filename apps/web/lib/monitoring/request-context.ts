@@ -34,11 +34,6 @@ export function runWithRequestContext<T>(context: RequestContext, fn: () => T): 
   return storage.run(context, fn)
 }
 
-/** The current request's context, or `undefined` outside a request. */
-export function getRequestContext(): RequestContext | undefined {
-  return storage.getStore()
-}
-
 /** The current request's correlation id, or `undefined` outside a request. */
 export function getRequestId(): string | undefined {
   return storage.getStore()?.requestId

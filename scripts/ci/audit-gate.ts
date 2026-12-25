@@ -228,7 +228,7 @@ function main(): void {
   }
 
   if (result.exitCode !== 0) {
-    console.log(`\n${result.blocked.length} blocking advisory/advisories. See docs/SECURITY.md section 6.`)
+    console.log(`\n${result.blocked.length} blocking advisory/advisories. See docs/SECURITY.md section 5.`)
   } else {
     console.log('\nNo unreviewed high or critical advisories.')
   }

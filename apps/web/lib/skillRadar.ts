@@ -30,10 +30,6 @@ export const SKILL_CLUSTER_IDS: SkillCluster[] = [
   'technical',
 ]
 
-/** Enriched cluster objects with labels — use for UI rendering. */
-export const SKILL_CLUSTERS: { id: SkillCluster; label: string }[] =
-  SKILL_CLUSTER_IDS.map((id) => ({ id, label: SKILL_LABELS[id] }))
-
 /** Module slug to primary skill clusters mapping (1–2 clusters per module). */
 export const MODULE_SKILL_CLUSTERS: Record<string, SkillCluster[]> = {
   foundations: ['leadership', 'technical'],
@@ -344,23 +340,5 @@ export async function getSkillRadarSummary(
     overallScore,
     breakdown,
   }
-}
-
-/**
- * Backend foundation: Calculates historical competency growth over completed modules.
- * Prepares data layer for future progress over time graphs.
- */
-export async function getSkillRadarHistory(
-  supabase: SupabaseClient<Database>,
-  userId: string
-): Promise<{ timestamp: string; overallScore: number; scores: SkillValues }[]> {
-  const summary = await getSkillRadarSummary(supabase, userId)
-  return [
-    {
-      timestamp: new Date().toISOString(),
-      overallScore: summary.overallScore,
-      scores: summary.scores,
-    },
-  ]
 }
 

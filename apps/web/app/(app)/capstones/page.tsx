@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default async function CapstonesOverviewPage() {
   const user = await getServerUser()
-  // Own-row reads under RLS (getLearnerDb); audited in docs/ops/backend-phase3-plan.md.
+  // Own-row reads under RLS (getLearnerDb); see docs/SECURITY.md.
   const supabase = await getLearnerDb()
 
   const userId = user?.id ?? ''

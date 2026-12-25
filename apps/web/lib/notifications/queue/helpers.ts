@@ -132,15 +132,3 @@ export function sortQueueItemsByPriority(items: QueuedNotificationItem[]): Queue
     return new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()
   })
 }
-
-/**
- * Filters items that are ready for execution based on schedule.
- */
-export function filterReadyQueueItems(
-  items: QueuedNotificationItem[],
-  now: Date = new Date()
-): QueuedNotificationItem[] {
-  return items.filter(
-    (item) => item.status === 'pending' && new Date(item.scheduledAt) <= now
-  )
-}

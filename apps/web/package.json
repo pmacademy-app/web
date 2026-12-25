@@ -25,7 +25,6 @@
     "test:notifications": "vitest run lib/__tests__/notifications.test.ts lib/__tests__/notification-queue-integrity.test.ts",
     "test:email": "vitest run lib/__tests__/email-engine.test.ts lib/__tests__/email-hook-reliability.test.ts",
     "test:in-app": "vitest run lib/__tests__/in-app-notifications.test.ts",
-    "test:recap": "vitest run lib/__tests__/recap-evaluator.test.ts",
     "test:system-settings": "vitest run lib/__tests__/system-settings.test.ts",
     "test:curriculum": "vitest run lib/__tests__/curriculum-integrity.test.ts",
     "test:dev-cert": "vitest run lib/__tests__/dev-certificate.test.ts",

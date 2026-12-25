@@ -73,11 +73,3 @@ export const BRAND = {
 } as const
 
 export type Brand = typeof BRAND
-
-export function brandTitle(title?: string) {
-  return title ? `${title} | ${BRAND.fullName}` : BRAND.metadata.homeTitle
-}
-
-export function productCopy(text: string) {
-  return text.replaceAll('{product}', BRAND.product).replaceAll('{fullName}', BRAND.fullName)
-}

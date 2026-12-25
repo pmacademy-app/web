@@ -53,10 +53,6 @@ export function getDaysDifference(dateStr1: string, dateStr2: string): number {
   return Math.round((d2 - d1) / (1000 * 60 * 60 * 24))
 }
 
-export function isSameDay(dateStr1: string, dateStr2: string): boolean {
-  return !!dateStr1 && !!dateStr2 && dateStr1 === dateStr2
-}
-
 export function isConsecutiveDay(lastDateStr: string, currentDateStr: string): boolean {
   return getDaysDifference(lastDateStr, currentDateStr) === 1
 }
