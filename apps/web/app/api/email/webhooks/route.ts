@@ -180,6 +180,23 @@ function verifyBrevoWebhookAuth(request: Request, secret: string): boolean {
   return false
 }
 
+/**
+ * Idempotency key for one Brevo event.
+ *
+ * Brevo's `id` is the id of the webhook configuration, not of the event, so keying on
+ * it dropped every event after the first. A redelivery repeats the fields below.
+ * Without a message id and a timestamp, only a byte-identical body is a duplicate.
+ */
+function brevoEventKey(payload: Record<string, unknown>, rawBody: string): string {
+  const messageId = payload['message-id'] || payload.message_id || payload.messageId
+  const { event, ts_event, ts_epoch, ts, link } = payload
+  const identity =
+    messageId && (ts_event || ts_epoch || ts)
+      ? JSON.stringify([messageId, event, ts_event, ts_epoch, ts, link])
+      : rawBody
+  return `brevo:${crypto.createHash('sha256').update(identity).digest('hex')}`
+}
+
 async function fetchInboundEmailBody(emailId: string): Promise<{ text?: string; html?: string }> {
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey || !emailId) return {}
@@ -368,11 +385,13 @@ export async function POST(request: Request) {
         const rawEventId = String(data.id || payload.id || '')
         const providerEventId = svixId
           ? `resend:${svixId}`
-          : rawEventId
-            ? `${providerLabel.toLowerCase()}:${rawEventId}`
-            : emailId
-              ? `${providerLabel.toLowerCase()}:${emailId}:${eventType}`
-              : null
+          : providerLabel === 'Brevo'
+            ? brevoEventKey(payload, rawBody)
+            : rawEventId
+              ? `resend:${rawEventId}`
+              : emailId
+                ? `resend:${emailId}:${eventType}`
+                : null
 
         // Idempotency: verify this exact provider event has not already been ingested
         if (providerEventId) {
@@ -448,7 +467,10 @@ export async function POST(request: Request) {
         // had already hard-bounced, damaging sender reputation on both providers.
         // Suppression is also what keeps the retry routes from requeueing these rows —
         // they exclude suppressed recipients before requeueing.
-        if (eventType === 'email.complained' || eventType === 'email.bounced') {
+        // An unsubscribe made through Brevo's own link counts like one made through ours, so
+        // the learner can lift it in Settings.
+        const isProviderUnsubscribe = eventType === 'brevo.unsubscribed'
+        if (eventType === 'email.complained' || eventType === 'email.bounced' || isProviderUnsubscribe) {
           const rawEmail = (
             firstAddress(data.email) ||
             firstAddress(data.to) ||
@@ -461,12 +483,14 @@ export async function POST(request: Request) {
               .from('email_suppressions')
               .upsert({
                 email: rawEmail,
-                reason: eventType === 'email.complained' ? 'spam_complaint' : 'hard_bounce',
+                reason: isProviderUnsubscribe ? 'user_unsubscribe' : eventType === 'email.complained' ? 'spam_complaint' : 'hard_bounce',
                 suppressed_at: new Date().toISOString(),
-              }, { onConflict: 'email' })
+                // A bounce or complaint already on file keeps its reason: that one is never lifted.
+              }, { onConflict: 'email', ignoreDuplicates: isProviderUnsubscribe })
 
-            // B. Synchronize user preferences if user exists in public.users
-            try {
+            // B. Synchronize user preferences if user exists in public.users. An unsubscribe
+            // leaves them alone: the suppression already stops the mail and can be lifted.
+            if (!isProviderUnsubscribe) try {
               const { data: userRow } = await supabase
                 .from('users')
                 .select('id')
