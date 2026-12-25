@@ -16,11 +16,8 @@ import { CAPSTONE_DEFINITIONS, type CapstoneDefinition } from '@/config/capstone
  */
 export const SAMPLE_PORTFOLIO_PATH = '/p/adityagangwani'
 
-/** The only learner name any homepage mock may show. */
-export const SAMPLE_LEARNER_NAME = 'Sample Learner'
-
-/** Exported render of the certificate card. The image itself is stamped as a sample. */
-export const SAMPLE_CERTIFICATE_SRC = '/marketing/sample-certificate.jpg'
+/** The made-up learner on the example portfolio. Never give this name a quote or a result. */
+export const EXAMPLE_LEARNER_NAME = 'Meera Nair'
 
 export type HomeCapstoneSkill = CapstoneDefinition['competencyCluster']
 
@@ -61,21 +58,39 @@ export function padIndex(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-/** Documents on the sample portfolio the homepage draws, by module number. */
-export const SAMPLE_PORTFOLIO_DOCS = [
-  { module: 1, about: 'Kursi, the missing first booking' },
-  { module: 2, about: 'What owners said about sharing their link' },
-  { module: 5, about: 'One test on the step where owners drop off' },
+/** Documents on the example portfolio the homepage draws, by module number. */
+export const EXAMPLE_PORTFOLIO_DOCS = [
+  { module: 1, about: 'Why bills stay open after they are paid' },
+  { module: 2, about: 'How flatmates pay each other back' },
+  { module: 5, about: 'One test on marking a bill paid' },
 ].map(({ module, about }) => ({ title: HOME_CAPSTONES[module - 1].deliverableType, about }))
 
 /**
- * Kursi's sign-up funnel, drawn in the hero. Kursi is made up for the course; the numbers
- * are those of the Module 1 data pack (marketing-homepage-phase0c checks they match).
+ * The shortened example of a first capstone. Its product, numbers and problem are made up for
+ * this page. It must not mirror the real brief (config/capstones-v2.ts), whose biggest drop is
+ * the step where owners share a link: an answer to that on a public page could be copied.
+ * marketing-homepage-phase0c checks both that and the arithmetic.
  */
-export const KURSI_FUNNEL = [
-  { label: 'Signed up', owners: 4000 },
-  { label: 'Set up services', owners: 2600 },
-  { label: 'Shared the link', owners: 1040, highlight: true },
-  { label: 'First booking', owners: 780 },
-  { label: 'Still using', owners: 546 },
+export const EXAMPLE_FUNNEL = [
+  { label: 'Started a group', groups: 5000 },
+  { label: 'Invited a flatmate', groups: 4500 },
+  { label: 'Flatmate joined', groups: 3800 },
+  { label: 'Added a bill', groups: 3400 },
+  { label: 'Marked it paid', groups: 1190, highlight: true },
 ] as const
+
+export const EXAMPLE_BRIEF = {
+  title: 'Most groups add a bill but never mark it paid',
+  problem:
+    '3,400 groups added a bill last month. Only 1,190 marked one as paid, so 2,210 stopped there. No other step loses as many groups.',
+  problemMore:
+    'On calls, most people said the money had been paid. They sent it from their bank app and never came back to say so.',
+  segment:
+    'Flats of three or more. They are 2,400 of the 3,400 groups that added a bill, and one open bill there leaves several people unsure. I am leaving out couples for now, because they can keep track without an app.',
+  job: 'When I pay a flatmate back, I want the app to know it is done, so neither of us has to check who still owes what.',
+  metrics: [
+    ['Main metric', 'Groups that add a bill and mark it paid. 35% today, 50% is the target.'],
+    ['Guardrail', 'Bills marked paid that a flatmate later disputes. It is 2% today and must not rise.'],
+    ['Riskiest assumption', 'The money has moved and only the app is out of date. Checking 20 open bills with both flatmates would show whether that is true.'],
+  ],
+} as const

@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import type { Metadata } from 'next'
 import { BRAND } from '@/lib/brand'
 import { getAboutPageSchema } from '@/lib/schema'
@@ -120,9 +121,19 @@ export default function AboutPage() {
 
       <section aria-labelledby="founder-heading" className={cn(CONTAINER, SECTION_GAP)}>
         <div className={cn(TINT_PANEL, 'grid gap-6 p-6 sm:p-10 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:gap-[clamp(2rem,6vw,5.5rem)] lg:p-16')}>
-          <h2 id="founder-heading" className={SPLIT_TITLE}>
-            Built by Aditya Gangwani
-          </h2>
+          <div>
+            <h2 id="founder-heading" className={SPLIT_TITLE}>
+              Built by Aditya Gangwani
+            </h2>
+            <Image
+              src="/marketing/site/aditya-gangwani.webp"
+              alt="Aditya Gangwani"
+              width={880}
+              height={1100}
+              sizes="(min-width: 48rem) 18rem, 60vw"
+              className="mt-6 h-auto w-full max-w-[16rem] rounded-2xl"
+            />
+          </div>
           <div className="space-y-[1.125rem]">
             <p className={SECTION_LEAD}>
               Aditya is a product practitioner who founded Prodily to close the gap between abstract product concepts and doing the job.

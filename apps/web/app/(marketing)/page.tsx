@@ -5,7 +5,10 @@ import { SectionViewTracker } from '@/components/marketing/section-view-tracker'
 import { HeroSection } from '@/components/marketing/sections/hero'
 import { PortfolioSection } from '@/components/marketing/sections/portfolio'
 import { CurriculumSection } from '@/components/marketing/sections/curriculum'
+import { ExampleSection } from '@/components/marketing/sections/example'
 import { FellowSection } from '@/components/marketing/sections/fellow'
+import { FounderSection } from '@/components/marketing/sections/founder'
+import { HowItWorksSection } from '@/components/marketing/sections/how-it-works'
 import { PublishedTestimonialsSection } from '@/components/marketing/sections/published-testimonials'
 import { HomeFaqSection } from '@/components/marketing/sections/home-faq'
 import { FinalCTASection } from '@/components/marketing/sections/final-cta'
@@ -20,8 +23,9 @@ export const metadata: Metadata = {
 }
 
 /**
- * Marketing landing page. Six sections: the hero with its product window, the path, the
- * portfolio, PM Fellow, the questions and the closing sky. `PublishedTestimonialsSection` renders only
+ * Marketing landing page. Nine sections: the hero with its product window, how it
+ * works, a finished example document, the path, the portfolio, PM Fellow, the founder, the
+ * questions and the closing sky. `PublishedTestimonialsSection` renders only
  * when at least three real approved rows exist.
  *
  * Sections are server components. The client code is the analytics islands, the product
@@ -45,9 +49,12 @@ export default function MarketingPage() {
       <SectionViewTracker />
 
       <HeroSection />
+      <HowItWorksSection />
+      <ExampleSection />
       <CurriculumSection />
       <PortfolioSection />
       <FellowSection />
+      <FounderSection />
       <PublishedTestimonialsSection />
       <HomeFaqSection />
       <FinalCTASection />

@@ -16,9 +16,10 @@ import type { FAQItem } from '@/types'
 
 const HOME_FAQ_QUESTIONS = [
   'Is Prodily really free?',
-  'Who is Prodily for?',
   'Do I need prior PM experience?',
-  'How do I get started?',
+  'How long does it take?',
+  'Will it help me get a product job?',
+  'Is Prodily a certification program?',
 ] as const
 
 export const HOME_FAQ_ITEMS: FAQItem[] = HOME_FAQ_QUESTIONS.map((question) =>
@@ -42,7 +43,7 @@ export function HomeFaqSection() {
           Questions
         </h2>
         <p className="mt-3 text-[0.9375rem] text-ink-muted">
-          Lesson previews are public.{' '}
+          Lesson 1 is open to everyone.{' '}
           <TrackedLink
             href="/curriculum"
             event="home_secondary_cta_click"

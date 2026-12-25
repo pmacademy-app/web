@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowUp, ArrowUpRight, BookOpen, Bug, Check, Coffee, House, LayoutGrid, Pencil, type LucideIcon } from 'lucide-react'
+import { ArrowUp, ArrowUpRight, BookOpen, Bug, Check, Coffee, House, LayoutGrid, type LucideIcon } from 'lucide-react'
 import { TrackedLink } from '@/components/marketing/tracked-link'
 import { FOOTER_LINK_GROUPS, FOOTER_LINK_ROWS } from '@/config/navigation'
 import { BRAND } from '@/lib/brand'
@@ -21,7 +21,6 @@ const CHIP_LINK = cn(CHIP, FOCUS, 'rounded-2xl transition-[box-shadow,scale] dur
 /** Small line icon and its colour for each footer column. */
 const COLUMN_ICONS: Record<string, [LucideIcon, string]> = {
   Product: [LayoutGrid, 'text-info'],
-  Practice: [Pencil, 'text-ai'],
   Resources: [BookOpen, 'text-primary'],
   Company: [House, 'text-warning'],
 }
@@ -60,7 +59,7 @@ function ChipFace({ mark, tone, title, note }: { mark: React.ReactNode; tone: st
 }
 
 /**
- * Website footer: brand and four link columns with the framework and blog rows in one
+ * Website footer: brand and three link columns with the framework and blog rows in one
  * card, then chips, the legal row, the operator statement and a large quiet wordmark.
  *
  * Stays a server component; each link is a small TrackedLink island that fires
@@ -75,8 +74,8 @@ export function Footer() {
     <footer aria-label="Site footer" className="bg-footer-grid relative overflow-hidden px-2 pt-8 md:px-6 md:pt-14">
       <div className="mx-auto max-w-[1240px]">
         <div className="overflow-hidden rounded-[1.375rem] bg-surface shadow-[0_0_0_1px_var(--color-border),0_2px_6px_color-mix(in_srgb,var(--color-foreground)_5%,transparent)] md:rounded-[1.75rem]">
-          <div className="grid grid-cols-2 gap-x-5 gap-y-[2.125rem] px-[1.375rem] pb-8 pt-[1.875rem] md:grid-cols-4 md:px-12 md:pb-14 md:pt-12 lg:grid-cols-[minmax(0,1.75fr)_repeat(4,minmax(0,1fr))] lg:gap-x-10">
-            <div className="col-span-2 md:col-span-4 lg:col-span-1">
+          <div className="grid grid-cols-2 gap-x-5 gap-y-[2.125rem] px-[1.375rem] pb-8 pt-[1.875rem] md:grid-cols-3 md:px-12 md:pb-14 md:pt-12 lg:grid-cols-[minmax(0,1.75fr)_repeat(3,minmax(0,1fr))] lg:gap-x-10">
+            <div className="col-span-2 md:col-span-3 lg:col-span-1">
               <Link href="/" aria-label={`${BRAND.fullName} home`} className={cn('inline-flex min-h-11 items-center', FOCUS)}>
                 <Image
                   src={BRAND.assets.logoMarkSvg}
@@ -156,14 +155,6 @@ export function Footer() {
                 note="Find us on Product Hunt"
               />
             </a>
-            <p className={CHIP}>
-              <ChipFace
-                mark={<Check size={13} strokeWidth={3} />}
-                tone="bg-primary text-surface"
-                title="Public certificates"
-                note="Anyone can check one"
-              />
-            </p>
             <a href={BRAND.social.buyMeACoffee} target="_blank" rel="noopener noreferrer" className={CHIP_LINK}>
               <ChipFace
                 mark={<Coffee size={13} />}

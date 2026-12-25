@@ -29,6 +29,8 @@ export type HomeSection =
   | 'hero'
   | 'proof'
   | 'fellow'
+  | 'example'
+  | 'founder'
   | 'leave-with'
   | 'skill-radar'
   | 'sample-lesson'

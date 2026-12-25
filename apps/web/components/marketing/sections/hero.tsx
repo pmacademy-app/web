@@ -13,11 +13,11 @@
  * headline and sub animate transform only (ENTER_OPAQUE). The sky is preloaded.
  */
 
-import { HeroCtaLink } from '@/components/marketing/sections/hero-cta'
+import { FinalCtaLink } from '@/components/marketing/sections/final-cta-link'
 import { CapstonePane, LessonPane, PortfolioPane } from '@/components/marketing/sections/hero-panes'
 import { ProductWindow } from '@/components/marketing/sections/product-window'
 import { SkyFrame } from '@/components/marketing/site/page-parts'
-import { BUTTON_GLASS, DISPLAY_TITLE } from '@/components/marketing/styles'
+import { BUTTON_GLASS, BUTTON_WHITE, DISPLAY_TITLE } from '@/components/marketing/styles'
 import { TrackedLink } from '@/components/marketing/tracked-link'
 import { MODULE_META } from '@/lib/curriculum/module-meta'
 import { fetchCompiledLesson, fetchCurriculumData } from '@/lib/lesson-loader'
@@ -94,21 +94,21 @@ export async function HeroSection() {
         <div className="px-1.5 pt-1 md:px-5 md:pt-5">
           <h1 id="hero-heading" className={cn(ENTER_OPAQUE, DISPLAY_TITLE, 'text-surface')}>
             <span className="block">Learn product management.</span>{' '}
-            <span className="block max-md:mt-1.5">Leave with a portfolio you can share.</span>
+            <span className="block max-md:mt-1.5">Write your first product document.</span>
           </h1>
-          <p className={cn(ENTER_OPAQUE, 'mt-[1.375rem] text-[1.09375rem] leading-[1.55] text-surface text-balance delay-100 md:text-[1.1875rem]')}>
-            90 lessons, 9 capstones and your own public portfolio. Free, permanently.
+          <p className={cn(ENTER_OPAQUE, 'mt-[1.375rem] text-[1.09375rem] leading-[1.55] mx-auto max-w-[34em] text-surface text-balance delay-100 md:text-[1.1875rem]')}>
+            A free course for career switchers and students. Finish each module with real work, on a public page you can share.
           </p>
           <div className="mt-[1.875rem] flex flex-col justify-center gap-3 sm:flex-row">
-            <HeroCtaLink />
             <TrackedLink
               href="/lessons/lesson-001"
               event="home_secondary_cta_click"
               args={{ location: 'hero', target: 'sample_lesson' }}
-              className={BUTTON_GLASS}
+              className={BUTTON_WHITE}
             >
-              Read the first lesson
+              Read lesson 1, no account needed
             </TrackedLink>
+            <FinalCtaLink location="hero" label="Create a free account" className={BUTTON_GLASS} />
           </div>
           <p className="mt-[1.125rem] text-[0.875rem] text-surface">500+ people are learning with it</p>
         </div>

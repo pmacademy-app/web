@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 
 import { CAPSTONE_DEFINITIONS } from '@/config/capstones'
-import { HOME_CAPSTONES, KURSI_FUNNEL } from '@/config/marketing'
+import { HOME_CAPSTONES, EXAMPLE_BRIEF, EXAMPLE_FUNNEL } from '@/config/marketing'
 
 /**
  * Phase 0.C — the homepage sells what exists.
@@ -34,15 +34,19 @@ const PAGE = 'app/(marketing)/page.tsx'
  * Redesign of 25 December 2026 (changed deliberately): the owner approved five sections,
  * the hero, the path, the proof, the questions and the closing sky, plus testimonials
  * (switched off). Order is still pinned. 26 December 2026: the owner asked for PM Fellow
- * to be promoted, so it has its own section after the portfolio.
+ * to be promoted, so it has its own section after the portfolio. Later that day the owner
+ * approved how it works, a finished example document and the founder's section.
  */
 const HOME_COMPOSITION = [
   'PageAnalytics',
   'SectionViewTracker',
   'HeroSection',
+  'HowItWorksSection',
+  'ExampleSection',
   'CurriculumSection',
   'PortfolioSection',
   'FellowSection',
+  'FounderSection',
   'PublishedTestimonialsSection',
   'HomeFaqSection',
   'FinalCTASection',
@@ -51,7 +55,9 @@ const HOME_COMPOSITION = [
 /** Every homepage section file plus the islands and drawings they render. */
 const HOME_SECTION_FILES = [
   'components/marketing/sections/hero.tsx',
-  'components/marketing/sections/hero-cta.tsx',
+  'components/marketing/sections/how-it-works.tsx',
+  'components/marketing/sections/example.tsx',
+  'components/marketing/sections/founder.tsx',
   'components/marketing/sections/hero-panes.tsx',
   'components/marketing/sections/product-window.tsx',
   'components/marketing/sections/curriculum.tsx',
@@ -89,24 +95,26 @@ describe('Phase 0.C — landing page composition', () => {
 })
 
 describe('Phase 0.C — CTAs resolve to real destinations', () => {
-  it('the hero primary CTA still points at signup and still fires its event', () => {
-    const source = code(read('components/marketing/sections/hero-cta.tsx'))
+  it('the signup link resolves the signup address and fires its event', () => {
+    const source = code(read('components/marketing/sections/final-cta-link.tsx'))
     // useSignupHref wraps appHref('/signup') (relative until the learner app moves to its
     // own address) and adds the visitor's utm_* after mount.
-    expect(source).toContain('href={signupHref}')
     expect(source).toContain('useSignupHref()')
-    expect(source).toContain("trackHeroCTAClick('hero')")
+    expect(source).toContain('trackHeroCTAClick(location)')
+    expect(code(read('components/marketing/sections/hero.tsx'))).toContain('<FinalCtaLink location="hero"')
   })
 
-  it('the secondary CTA points at a lesson that is public and indexable', () => {
-    const samples = code(read('app/(app)/academy/[moduleSlug]/[lessonId]/page.tsx'))
-    // The academy route is the source of truth for which lessons are public samples.
-    expect(samples).toContain('les_zoyq8a')
-
+  it('"no account needed" is true: lesson 1 is public and shown whole', () => {
     expect(code(read('components/marketing/sections/hero.tsx'))).toContain('/lessons/lesson-001')
+    // The academy route is the source of truth for which lessons are public samples.
+    const ids = (rel: string) => code(read(rel)).match(/SAMPLE_LESSON_IDS = (\[[^\]]*\])/)?.[1]
+    const academy = ids('app/(app)/academy/[moduleSlug]/[lessonId]/page.tsx')
+    expect(academy).toContain('les_zoyq8a')
+    expect(ids('app/(marketing)/lessons/[slug]/page.tsx')).toBe(academy)
+    expect(code(read('app/(marketing)/lessons/[slug]/page.tsx'))).toContain('.slice(0, isSample ? undefined : 8)')
   })
 
-  it('lesson-001 exists in compiled content, so the secondary CTA is not a dead link', () => {
+  it('lesson-001 exists in compiled content, so the main CTA is not a dead link', () => {
     expect(existsSync(path.join(CONTENT_DIST, 'lessons/les_zoyq8a.json'))).toBe(true)
   })
 })
@@ -124,10 +132,9 @@ describe('Phase 0.C — claims are traceable to the repository', () => {
 
     expect(Object.keys(CAPSTONE_DEFINITIONS)).toHaveLength(9)
 
-    // Changed deliberately: the hero states the counts once, in its sub line, instead of
-    // a separate "90 Lessons / 9 Capstones" row that repeated it.
-    expect(code(read('components/marketing/sections/hero.tsx'))).toMatch(/90 lessons/i)
-    expect(code(read('components/marketing/sections/hero.tsx'))).toMatch(/9 capstones/i)
+    // Changed deliberately (owner, 2026-12-26): the hero leads with the first document. The
+    // lesson count sits in "How it works" and is read from the curriculum, not typed.
+    expect(code(read('components/marketing/sections/how-it-works.tsx'))).toContain('{COURSE_TOTALS.lessons} lessons')
   })
 
   it('does not invent learner counts, ratings or outcome statistics', () => {
@@ -159,13 +166,20 @@ describe('Phase 0.C — claims are traceable to the repository', () => {
     expect(counts).toEqual(['components/marketing/sections/hero.tsx 500+ people'])
   })
 
-  it('draws Kursi with the numbers of the Module 1 data pack', () => {
-    const pack = CAPSTONE_DEFINITIONS.foundations.dataPack ?? ''
-    for (const { owners } of KURSI_FUNNEL) {
-      expect(pack).toContain(`| ${owners.toLocaleString('en-US')} |`)
+  it('shows an example document whose numbers agree, and never the real brief', () => {
+    const groups = EXAMPLE_FUNNEL.map((step) => step.groups)
+    const [added, paid] = groups.slice(-2)
+    const drops = groups.slice(1).map((n, i) => groups[i] - n)
+    expect(Math.max(...drops)).toBe(added - paid)
+    for (const n of [added, paid, added - paid]) expect(EXAMPLE_BRIEF.problem).toContain(n.toLocaleString('en-US'))
+    expect(EXAMPLE_BRIEF.metrics[0][1]).toContain(`${(paid / added) * 100}% today`)
+    // The real brief loses most at its third step, at 40%. Same shape means same answer.
+    expect(drops.indexOf(Math.max(...drops))).not.toBe(1)
+    expect(paid / added).not.toBe(0.4)
+    // An answer to the real module 1 brief on a public page could be copied into it.
+    for (const { rel, source } of [...marketingSources, { rel: 'config/marketing.ts', source: code(read('config/marketing.ts')) }]) {
+      expect(source, `${rel} names the course's product`).not.toMatch(/kursi/i)
     }
-    expect(pack).toContain('| 75% |')
-    expect(pack).toContain('Then it said share your link, and I thought, share it where?')
   })
 
   it('does not promise a job, an interview or a guaranteed outcome', () => {

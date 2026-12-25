@@ -1,9 +1,9 @@
 'use client'
 
 /**
- * The signup link of the closing card, the portfolio panel and the PM Fellow panel. Same
- * behaviour as `HeroCtaLink`, with its own analytics location: signed-in visitors see
- * `signedInLabel` after the session check.
+ * The homepage's signup link, with an analytics location for each place it is used.
+ * `useSessionCta` is false until the session check answers, so the server HTML and the first
+ * client render agree; signed-in visitors then see `signedInLabel`.
  */
 
 import Link from 'next/link'

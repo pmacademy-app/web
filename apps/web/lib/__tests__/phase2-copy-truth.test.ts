@@ -50,16 +50,16 @@ describe('homepage makes no claim the product cannot back', () => {
     )
   })
 
-  it('states lesson access as previews, not every lesson', () => {
+  it('says lesson 1 is open, not every lesson', () => {
     const faq = code(read(HOME_FAQ))
     expect(faq).not.toContain('Every lesson is public.')
-    expect(faq).toContain('Lesson previews are public.')
+    expect(faq).toContain('Lesson 1 is open to everyone.')
   })
 
-  it('names the hero outcome as a portfolio, not "proof"', () => {
+  it('names the hero outcome as a document the learner writes, not "proof"', () => {
     const hero = code(read(HOME_HERO))
     expect(hero).not.toContain('Leave with proof.')
-    expect(hero).toContain('Leave with a portfolio you can share.')
+    expect(hero).toContain('Write your first product document.')
   })
 
 })
@@ -129,7 +129,7 @@ describe('module and lesson numbering', () => {
   it('the public lesson page shows the module-local position, never the global number', () => {
     const page = code(read(PUBLIC_LESSON))
     expect(page).toContain('getLessonPosition(')
-    expect(page).toContain('Start {position.label} free')
+    expect(page).toContain('Start ${position.label} free')
     expect(page).toContain('{position.label}')
     expect(page).not.toMatch(/Start Lesson \{globalOrder\}/)
     expect(page).not.toMatch(/>\s*Lesson \{globalOrder\}\s*</)

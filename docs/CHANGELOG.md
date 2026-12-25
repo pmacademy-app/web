@@ -4,10 +4,13 @@ All notable changes to **Prodily** (`prodily-monorepo`) are documented in this f
 
 ## [Website redesign] (2026-12-26, branch `redesign/marketing-site`)
 
-No SQL. Public website, sign-in and onboarding only. The signed-in app keeps its look.
+No SQL. Public website, sign-in and onboarding, plus the first dashboard a new learner sees. The rest of the signed-in app keeps its look.
 
 - **New look:** white pages, navy and brand green, a framed cloud sky, new header and footer.
-- **Home:** six sections, with a product window that shows a lesson, a quiz, a capstone and a portfolio.
+- **Home:** leads with writing a first product document. Lesson 1 is the main button and needs no account. New sections: how it works, a shortened example capstone and the founder. The example uses a made-up bill splitting app, not the real brief.
+- **Lessons 1 to 3:** the public pages of the three sample lessons show the whole lesson, not a preview.
+- **First dashboard:** until lesson 1 is done, it shows that lesson and the three steps to the first capstone. Streak, XP, leaderboard and badges appear after it.
+- **Lesson time on the dashboard:** now counts the quiz and reflection, as its label says.
 - **All other public pages** rebuilt: curriculum, lessons, frameworks, glossary, blog, FAQ, about, contact, privacy, terms, 404, maintenance, portfolio, case study and certificate check.
 - **New:** glossary search and a blog category filter.
 - **Wording corrected:** Privacy says portfolios are public by default and lists Brevo and Cloudflare Turnstile, certificate codes are described as they are, the pending legal review note is gone, and four module outcomes name the right document.
@@ -16,7 +19,8 @@ No SQL. Public website, sign-in and onboarding only. The signed-in app keeps its
 - **Glossary:** letters open and close, with the A to Z bar pinned to the top. Every term is still in the page for search engines.
 - **Reading aids:** lessons, Privacy and Terms mark the section being read.
 - **Portfolios:** capstone text is shown with its headings, lists and tables. HTML and pictures typed by a learner are not rendered.
-- **Portfolio and PM Fellow promoted:** the free public portfolio has its own heading and button, PM Fellow has its own homepage section, footer link and FAQ answer.
+- **Portfolio and PM Fellow promoted:** the free public portfolio has its own heading and button, PM Fellow has a short homepage section, footer link and FAQ answer. The certificate is one line.
+- **Footer:** the links to the dashboard, flashcards, skill radar, badges, leaderboard and certificate are gone.
 - **Social links:** LinkedIn, X and Instagram are named in the footer and on Contact, and shown in the phone menu.
 - **Tablets:** the glossary letter bar scrolls instead of widening the page, and form fields keep 16px text so iPads do not zoom.
 

@@ -2,7 +2,7 @@
  * Navigation and footer link definitions. The only place public chrome links are defined.
  *
  * Header: the flagship destinations only. Contact and FAQ live in the footer.
- * Footer: FOOTER_LINK_GROUPS are the four columns plus the legal row (heading 'Legal');
+ * Footer: FOOTER_LINK_GROUPS are the three columns plus the legal row (heading 'Legal');
  * FOOTER_LINK_ROWS are the framework and blog rows under them. Blog and framework links
  * must be real slugs (content/blog, config/frameworks.ts).
  * Links into the signed-in app go through appHref: a signed-out visitor lands on sign-in.
@@ -32,21 +32,10 @@ export const FOOTER_LINK_GROUPS: FooterLinkGroup[] = [
     heading: 'Product',
     links: [
       { label: 'Curriculum', href: '/curriculum' },
-      { label: 'Sample lesson', href: '/lessons/lesson-001' },
-      { label: 'Capstones', href: appHref('/capstones') },
+      { label: 'Lesson 1', href: '/lessons/lesson-001' },
+      { label: 'Example capstone', href: '/#example' },
       { label: 'Public portfolio', href: '/#portfolio' },
       { label: 'PM Fellow', href: '/#fellow' },
-      { label: 'Certificate', href: appHref('/progress/certificates') },
-    ],
-  },
-  {
-    heading: 'Practice',
-    links: [
-      { label: 'Dashboard', href: DASHBOARD_HREF },
-      { label: 'Flashcard review', href: appHref('/review') },
-      { label: 'Skill radar', href: appHref('/progress/radar') },
-      { label: 'Badges', href: appHref('/badges') },
-      { label: 'Leaderboard', href: appHref('/leaderboard') },
     ],
   },
   {

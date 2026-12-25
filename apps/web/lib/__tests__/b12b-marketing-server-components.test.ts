@@ -31,7 +31,10 @@ const read = (rel: string) => readFileSync(path.join(ROOT, rel), 'utf8')
 const LANDING_MODULES = [
   'app/(marketing)/page.tsx',
   'components/marketing/sections/hero.tsx',
-  'components/marketing/sections/hero-cta.tsx',
+  'components/marketing/sections/how-it-works.tsx',
+  'components/marketing/sections/example.tsx',
+  'components/marketing/sections/fellow.tsx',
+  'components/marketing/sections/founder.tsx',
   'components/marketing/sections/hero-panes.tsx',
   'components/marketing/sections/product-window.tsx',
   'components/marketing/sections/portfolio.tsx',
@@ -64,6 +67,10 @@ const LANDING_MODULES = [
  */
 const SERVER_SECTIONS = [
   'components/marketing/sections/hero.tsx',
+  'components/marketing/sections/how-it-works.tsx',
+  'components/marketing/sections/example.tsx',
+  'components/marketing/sections/fellow.tsx',
+  'components/marketing/sections/founder.tsx',
   'components/marketing/sections/hero-panes.tsx',
   'components/marketing/sections/portfolio.tsx',
   'components/marketing/sections/curriculum.tsx',
@@ -120,8 +127,7 @@ describe('B12-B — section bodies are server components', () => {
 
   it('the client islands that remain each declare the boundary explicitly', () => {
     const islands = [
-      'components/marketing/sections/hero-cta.tsx',
-      'components/marketing/tracked-link.tsx',
+          'components/marketing/tracked-link.tsx',
       'components/marketing/section-view-tracker.tsx',
       'components/marketing/sections/curriculum-view-tracker.tsx',
       'components/marketing/sections/final-cta-link.tsx',
@@ -139,9 +145,7 @@ describe('B12-B — section bodies are server components', () => {
 
 describe('B12-B — behaviour preserved across the split', () => {
   it('both CTA analytics events still fire with their original labels', () => {
-    expect(code(read('components/marketing/sections/hero-cta.tsx'))).toContain(
-      "trackHeroCTAClick('hero')"
-    )
+    expect(code(read('components/marketing/sections/hero.tsx'))).toContain('location="hero"')
     expect(code(read('components/marketing/sections/final-cta-link.tsx'))).toContain(
       "location = 'final_cta'"
     )

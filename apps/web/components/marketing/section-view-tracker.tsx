@@ -20,6 +20,8 @@ const SECTIONS: ReadonlySet<string> = new Set<HomeSection>([
   'hero',
   'proof',
   'fellow',
+  'example',
+  'founder',
   'leave-with',
   'skill-radar',
   'sample-lesson',

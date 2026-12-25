@@ -16,7 +16,7 @@ export function InlineConceptCheck({
 
   return (
     <div className="my-4 rounded-xl border border-primary/20 bg-card/60 p-4 transition-all duration-200">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div className="flex items-start gap-2.5">
           <div className="p-1.5 rounded-lg bg-primary/10 text-primary mt-0.5 shrink-0">
             {checked ? <Sparkles className="w-4 h-4 text-success" /> : <HelpCircle className="w-4 h-4" />}

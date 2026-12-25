@@ -107,6 +107,11 @@ export const FAQ_ITEMS: FAQItem[] = [
       "You'll work toward applied product artifacts such as PRDs, opportunity briefs, roadmaps, metrics work, strategy documents, and case studies.",
   },
   {
+    question: 'Will it help me get a product job?',
+    answer:
+      'It gives you finished documents to show and talk through, and practice in the core parts of the job. We do not promise a job or an interview.',
+  },
+  {
     question: 'What is the public portfolio?',
     answer:
       'Your strongest completed work can be presented through a public profile that you can share with hiring managers, teammates, or on LinkedIn.',

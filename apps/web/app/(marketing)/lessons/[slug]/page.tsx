@@ -29,6 +29,9 @@ import { cn } from '@/lib/utils'
 
 export const revalidate = 3600
 
+/** Lessons anyone can read in full. The same three the academy route opens without sign-in. */
+const SAMPLE_LESSON_IDS = ['les_zoyq8a', 'les_prrl23', 'les_0q4aih']
+
 interface PageProps {
   params: Promise<{ slug: string }>
 }
@@ -136,12 +139,15 @@ export default async function PublicLessonPage({ params }: PageProps) {
   const appLessonPath = lessonPath(lesson.module, lesson.id)
   const signupHref = appHref(`/signup?next=${encodeURIComponent(appLessonPath)}`)
 
-  // Slice first 8 theory-related blocks to construct a preview
+  // A sample lesson is shown whole; any other lesson shows its first 8 theory blocks.
+  const isSample = SAMPLE_LESSON_IDS.includes(lesson.id)
   const previewBlocks = lesson.blocks
     .filter((b) => !['quiz', 'flashcardDeck', 'reflection', 'connections'].includes(b.type))
-    .slice(0, 8)
+    .slice(0, isSample ? undefined : 8)
     // Every lesson opens with its own title as a heading; the page header already shows it.
     .filter((b, i) => !(i === 0 && b.type === 'heading'))
+    // "None. This is the first lesson..." answers a prerequisites heading the compiler drops.
+    .filter((b) => !(b.type === 'paragraph' && b.text?.startsWith('None.')))
 
   const publicReferenceBlocks = lesson.blocks
     .filter((b) => ['glossary', 'cheatSheet', 'interviewPerspective'].includes(b.type))
@@ -218,8 +224,8 @@ export default async function PublicLessonPage({ params }: PageProps) {
             </aside>
           )}
 
-          {/* Lesson preview, rendered on the server. The last lines fade into the card below. */}
-          <div className="site-lesson mt-8 [mask-image:linear-gradient(to_top,transparent,black_7rem)]">
+          {/* Rendered on the server. A preview's last lines fade into the card below. */}
+          <div className={cn('site-lesson mt-8', !isSample && '[mask-image:linear-gradient(to_top,transparent,black_7rem)]')}>
             {bodyBlocks.map((block) =>
               block.type === 'heading' ? (
                 <div key={block.blockId} id={block.blockId} className={SCROLL_OFFSET}>
@@ -237,10 +243,12 @@ export default async function PublicLessonPage({ params }: PageProps) {
               Ready to test your product judgment?
             </h2>
             <p className="mt-3 max-w-[46ch] text-ink-body">
-              Finish the lesson, take the quiz for {position.label} and see your skill radar grow.
+              {isSample
+                ? 'A free account opens the quiz, saves your progress and takes you to the next lesson.'
+                : `Finish the lesson, take the quiz for ${position.label} and see your skill radar grow.`}
             </p>
             <Link href={signupHref} className={cn(BUTTON_PRIMARY, 'mt-6 max-w-full whitespace-normal text-center')}>
-              <span>Start {position.label} free</span>
+              <span>{isSample ? 'Take the quiz, free' : `Start ${position.label} free`}</span>
             </Link>
           </section>
 
