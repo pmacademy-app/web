@@ -88,7 +88,8 @@ describe('ENG-12 / AG-32: Lighter Lesson Pages & CI Build Reuse', () => {
       // 2,000 lines of modal code out of every app page until a modal opens (perf plan item 5).
       // 105: the admin console (about 90 client components under components/admin and
       // app/admin) moved to its own repository, so the learner app's cap drops with it.
-      expect(clientCount).toBeLessThanOrEqual(105)
+      // 106: components/layout/ClickCounter.tsx, one listener in the root layout with no markup.
+      expect(clientCount).toBeLessThanOrEqual(106)
     })
   })
 

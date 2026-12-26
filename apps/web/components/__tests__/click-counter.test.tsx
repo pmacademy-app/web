@@ -26,9 +26,9 @@ beforeEach(async () => {
   document.body.innerHTML = `
     <a id="link" href="/settings?token=abc#x"><span id="inner">Settings</span></a>
     <a id="anchor" href="#faq">FAQ</a>
-    <button id="tracked" data-track="Notification" aria-label="x">Someone followed you</button>
-    <button id="plain">Start</button>
-    <div data-no-track><button id="hidden">Secret</button></div>
+    <div role="button" id="tracked" data-track="Notification" aria-label="x">Someone followed you</div>
+    <div role="button" id="plain">Start</div>
+    <div data-no-track><div role="button" id="hidden">Secret</div></div>
     <p id="text">words</p>
     <div id="mount"></div>`
   const add = vi.spyOn(document, 'addEventListener')
