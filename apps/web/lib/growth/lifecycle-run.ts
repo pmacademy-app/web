@@ -16,6 +16,7 @@ import {
   type LifecycleUserSnapshot,
 } from '@/lib/notifications/lifecycle/segments'
 import { createServiceRoleClient } from '@/lib/supabase'
+import { isWeeklyEmail } from '@/lib/growth/weekly-emails'
 import { runProofNudgesForPage, type NudgeCandidate } from '@/lib/growth/proof-nudges-run'
 import type { ProofNudgeKey } from '@/lib/growth/proof-nudges'
 import { loadProofStates } from '@/lib/growth/proof-state-db'
@@ -204,7 +205,7 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
 
       let queryBuilder = supabase
         .from('users')
-        .select('id, email, name, created_at, current_streak, longest_streak, streak_freezes_available, last_streak_date, timezone')
+        .select('id, email, name, created_at, current_streak, longest_streak, streak_freezes_available, last_streak_date, timezone, username')
         .not('email', 'is', null)
 
       if (lastSeenId) {
@@ -236,6 +237,7 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
         streak_freezes_available?: number
         last_streak_date?: string | null
         timezone?: string | null
+        username?: string | null
       }>
       if (users.length === 0) {
         reachedEnd = true
@@ -399,6 +401,7 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
         candidates: eligible.filter((c) => c.daytime),
         progress: progressRes.data,
         wanted: (key) => dryRun || Boolean(enabled.get(key)),
+        enabled: (key) => Boolean(enabled.get(key)),
         now: nowUtc,
         run: followUpRun,
         onError: (read, error) => logRead(`${read}_query`, `Follow-up read (${read}) failed; its emails skipped for this page`, error),
@@ -548,8 +551,8 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
         const fallThrough = () => {
           if (daytime) nudgeCandidates.push(nudgeCandidate)
         }
-        // No free room left today: no digest.
-        const items = m.items.filter((i) => i.key !== 'lifecycle.weekly_digest' || (followUpRun.digestRoom ?? 0) > 0)
+        // No free room left today: no weekly email.
+        const items = m.items.filter((i) => !isWeeklyEmail(i.key) || (followUpRun.digestRoom ?? 0) > 0)
         if (items.length === 0) {
           fallThrough()
           continue
@@ -580,7 +583,7 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
           }
           for (const key of counted) result.queuedBySequence[key]++
         }
-        if (send?.key === 'lifecycle.weekly_digest' || counted.has('lifecycle.weekly_digest')) followUpRun.digestRoom!--
+        if ([send?.key ?? '', ...counted].some(isWeeklyEmail)) followUpRun.digestRoom!--
         if (!send) {
           fallThrough()
           continue
@@ -655,6 +658,16 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
         if (enqueued.success) {
           result.lifecycleQueued++
           result.queuedBySequence[sequenceKey]++
+          // A failed write is let go: the week's key already stops a second email.
+          if (due.send.rotation) {
+            const at = nowUtc.toISOString()
+            await supabase
+              .from('email_rotation')
+              .upsert(
+                { user_id: user.id, ...due.send.rotation, last_queue_id: enqueued.queueId ?? null, last_sent_at: at, updated_at: at },
+                { onConflict: 'user_id' }
+              )
+          }
         } else if (!enqueued.duplicate && !RETRY_LATER.includes(enqueued.refusal ?? '') && due.daytime) {
           // A genuine skip (preference, toggle, suppression): the learner may get a nudge instead.
           nudgeCandidates.push(nudgeCandidate)

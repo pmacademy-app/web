@@ -37,6 +37,7 @@ import { runLifecycle } from '@/lib/growth/lifecycle-run'
 import { digestWeekday } from '@/lib/growth/follow-ups'
 import { lessonPath } from '@/lib/curriculum/lesson-url'
 import { getLessonIdsForModule } from '@/lib/curriculum-registry'
+import { WEEKLY_EMAIL_KEYS } from '@/lib/growth/weekly-emails'
 import { MODULE_SLUGS } from '@/lib/curriculum/module-meta'
 
 /** Friday 25 December 2026, 10:30 and 20:30 in India. */
@@ -378,19 +379,25 @@ describe('certificate follow-up', () => {
 
 describe('weekly digest', () => {
   const quiet = (id = FRI, over: Record<string, unknown> = {}) => user(id, { last_streak_date: day(40), ...over })
-  const earlier = (digestNo: number, days: number) => ({
+  const earlier = (days: number) => ({
     id: 'q1',
     user_id: FRI,
     template_key: 'lifecycle.weekly_digest',
-    template_variables: { digestNo },
     created_at: ago(days),
     status: 'delivered',
     priority: 18,
     delivered_at: ago(days),
   })
-  beforeEach(() => mocks.posts.mockResolvedValue([post('new', 1), post('old', 20)]))
+  // Only the first of the ten on; the rotation is tested in weekly-emails.test.ts.
+  beforeEach(() => {
+    for (const key of WEEKLY_EMAIL_KEYS.slice(1)) mocks.off.add(key)
+    mocks.posts.mockResolvedValue([post('new', 1), post('old', 20)])
+  })
+  const saved = (unanswered: number, days: number) => ({
+    email_rotation: [{ user_id: FRI, had: [], round: 0, unanswered, pace: 'weekly', last_queue_id: 'q1', last_sent_at: ago(days) }],
+  })
 
-  it('goes on the learner weekday with posts, a lesson and number 1', async () => {
+  it('goes on the learner weekday with posts and a lesson', async () => {
     seed([quiet()], { user_lesson_progress: [progress(FRI, first)] })
     await run()
     expect(email()).toMatchObject({ templateKey: 'lifecycle.weekly_digest', idempotencyKey: `lifecycle.weekly_digest-${FRI}-2026-W52` })
@@ -398,7 +405,6 @@ describe('weekly digest', () => {
       ...base('lifecycle.weekly_digest'),
       lessonUrl: `${APP}${lessonPath(MODULE_SLUGS[0], second)}`,
       lessonTitle: expect.any(String),
-      digestNo: 1,
     })
     expect(email().templateVariables.posts).toHaveLength(2)
   })
@@ -440,15 +446,16 @@ describe('weekly digest', () => {
   })
 
   it.each([
-    ['not clicked: the next number', earlier(3, 7), [], 4],
-    ['clicked: back to 1', earlier(3, 7), [{ email_queue_id: 'q1', event_type: 'email.clicked' }], 1],
-    ['8 ignored: the 9th waits', earlier(8, 7), [], null],
-    ['8 ignored, 21 days on: the 9th', earlier(8, 21), [], 9],
-  ])('%s', async (_why, previous, events, digestNo) => {
-    seed([quiet()], { email_queue: [previous], email_delivery_events: events })
+    ['not clicked: one more unanswered', saved(3, 7), [], 4],
+    ['clicked: back to 1', saved(3, 7), [{ email_queue_id: 'q1', event_type: 'email.clicked' }], 1],
+    ['10 ignored: waits', saved(10, 7), [], null],
+    ['10 ignored, 21 days on', saved(10, 21), [], 11],
+  ])('%s', async (_why, tables, events, unanswered) => {
+    seed([quiet()], { ...tables, email_queue: [earlier(7)], email_delivery_events: events })
     await run()
-    if (digestNo === null) return expect(mocks.enqueue).not.toHaveBeenCalled()
-    expect(email().templateVariables.digestNo).toBe(digestNo)
+    if (unanswered === null) return expect(mocks.enqueue).not.toHaveBeenCalled()
+    expect(email().templateKey).toBe('lifecycle.weekly_digest')
+    expect(fake.getTableRows('email_rotation')[0].unanswered).toBe(unanswered)
   })
 
   it('comes after every other email', async () => {

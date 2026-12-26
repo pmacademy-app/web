@@ -6,7 +6,7 @@
  * window is short, so switching a key on never mails an old backlog.
  */
 import { getCapstoneDefinition } from '@/config/capstones'
-import { blogPostPath, fetchBlogPosts, publishedPosts, type BlogPost } from '@/lib/blog'
+import { fetchBlogPosts, publishedPosts, type BlogPost } from '@/lib/blog'
 import { getLatestReviewAction } from '@/lib/capstones/capstones'
 import { TEST_CERTIFICATE_PREFIX } from '@/lib/certificates/certificates'
 import { buildLinkedInCertificationUrl } from '@/lib/certificates/linkedin-url'
@@ -16,10 +16,19 @@ import { MODULE_META, MODULE_SLUGS } from '@/lib/curriculum/module-meta'
 import { getLessonIdsForModule } from '@/lib/curriculum-registry'
 import { fetchAllRows } from '@/lib/db/pagination'
 import { MARKETING_ORIGIN, appOrigin } from '@/lib/hosts'
+import { postLinks, weeklyContent, type WeeklyRun } from '@/lib/growth/weekly-content'
+import {
+  WEEKLY_EMAIL_KEYS,
+  minDaysBetween,
+  pickWeekly,
+  userHash,
+  type WeeklyEmailKey,
+} from '@/lib/growth/weekly-emails'
 import { fetchCurriculumData } from '@/lib/lesson-loader'
 import { laneProviders } from '@/lib/notifications/email-lanes'
 import { daysBetweenLocalDates, type LifecycleSequenceKey } from '@/lib/notifications/lifecycle/segments'
 import { localIsoWeekKey } from '@/lib/notifications/send-window'
+import { isMissingTable } from '@/lib/retention/sweep'
 import { getLocalDateString } from '@/lib/streaks/streaks'
 import type { createServiceRoleClient } from '@/lib/supabase'
 
@@ -27,11 +36,8 @@ type Client = ReturnType<typeof createServiceRoleClient>
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const QUIET_DIGEST_DAYS = 30
-/** Regular sends left free for the rest of the day when the digest takes its share. */
+/** Regular sends left free for the rest of the day when the weekly email takes its share. */
 const DIGEST_HELD_BACK = 100
-const DIGEST_MONTHLY_FROM = 9
-/** Not 28: queue rows are swept after 30 days, and one missed week would restart the count. */
-const DIGEST_MONTHLY_DAYS = 21
 
 export interface ProgressRow {
   user_id: string
@@ -42,7 +48,7 @@ export interface ProgressRow {
 }
 
 export interface FollowUpCandidate {
-  user: { id: string; created_at: string; last_streak_date?: string | null; timezone?: string | null }
+  user: { id: string; created_at: string; last_streak_date?: string | null; timezone?: string | null; username?: string | null }
   /** Delivery zone, and today's date in it. */
   timezone: string
   localDate: string
@@ -53,21 +59,21 @@ export interface FollowUp {
   key: LifecycleSequenceKey
   idempotencyKey: string
   variables: Record<string, unknown>
+  /** For a weekly email: what to save in `email_rotation` once it is queued. */
+  rotation?: { had: string[]; round: number; unanswered: number }
 }
 
 /** Read once and shared by every page of a run. */
-export interface FollowUpRun {
+export interface FollowUpRun extends WeeklyRun {
   posts?: Promise<BlogPost[]>
   titles?: Promise<Map<string, string>>
-  /** Digests that still fit today; counted down by the caller. */
+  /** Weekly emails that still fit today; counted down by the caller. */
   digestRoom?: number
 }
 
-/** A stable weekday (0 to 6) per learner, so the digest is spread over the week. */
+/** A stable weekday (0 to 6) per learner, so the weekly email is spread over the week. */
 export function digestWeekday(userId: string): number {
-  let hash = 0
-  for (const char of userId) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-  return hash % 7
+  return userHash(userId) % 7
 }
 
 /** The first unfinished lesson in module order, or lesson 1 when everything is done. */
@@ -99,12 +105,14 @@ export async function loadFollowUps(
     candidates: FollowUpCandidate[]
     progress: ProgressRow[]
     wanted: (key: LifecycleSequenceKey) => boolean
+    /** Switched on. Differs from `wanted` only in a dry run. */
+    enabled?: (key: LifecycleSequenceKey) => boolean
     now: Date
     run: FollowUpRun
     onError: (read: string, error: unknown) => Promise<void>
   }
 ): Promise<Map<string, FollowUp[]>> {
-  const { candidates, progress, wanted, now, run, onError } = options
+  const { candidates, progress, wanted, enabled = wanted, now, run, onError } = options
   const found = new Map<string, FollowUp[]>()
   if (candidates.length === 0) return found
 
@@ -139,12 +147,6 @@ export async function loadFollowUps(
     run.posts ??= fetchBlogPosts().then((all) => publishedPosts(all, now.getTime()))
     return run.posts
   }
-  const postLinks = (all: BlogPost[]) =>
-    all.slice(0, 3).map((post) => ({
-      title: post.title,
-      url: `${MARKETING_ORIGIN}${blogPostPath(post.slug)}`,
-      excerpt: post.description,
-    }))
 
   const done = new Map<string, Set<string>>()
   const started = new Map<string, Map<string, ProgressRow>>()
@@ -319,61 +321,89 @@ export async function loadFollowUps(
     }
   })
 
-  await guard('digest', ['lifecycle.weekly_digest'], async () => {
+  // The weekly email: one of ten kinds (weekly-emails.ts). One key a learner a week whatever the
+  // kind, in the digest's old form, so a later run or a deploy cannot send a second one.
+  await guard('digest', [...WEEKLY_EMAIL_KEYS], async () => {
     const quietToday = candidates.filter(
       (c) => digestWeekday(c.user.id) === c.localDayOfWeek && lastStudy(c).days >= QUIET_DIGEST_DAYS
     )
     if (quietToday.length === 0 || run.digestRoom === 0) return
-    const all = await posts()
-    // Nothing new this week: nobody gets it.
-    if (!all[0] || Date.parse(all[0].publishAt) < now.getTime() - 7 * DAY_MS) return
     run.digestRoom ??= await readDigestRoom(supabase, now)
     if (run.digestRoom === 0) return
 
-    const rows = await fetchAllRows((lo, hi) =>
-      supabase
-        .from('email_queue')
-        .select('id, user_id, template_variables, created_at, status')
-        .eq('template_key', 'lifecycle.weekly_digest')
-        .in('user_id', quietToday.map((c) => c.user.id))
-        .order('id')
-        .range(lo, hi)
-    )
-    const previous = new Map<string, (typeof rows)[number]>()
-    for (const row of rows) {
-      // Only an email that reached the learner counts towards the number.
-      if (row.status !== 'delivered' || !row.user_id) continue
-      const current = previous.get(row.user_id)
-      if (!current || row.created_at > current.created_at) previous.set(row.user_id, row)
-    }
+    const stored = await supabase
+      .from('email_rotation')
+      .select('user_id, had, round, unanswered, pace, last_queue_id, last_sent_at')
+      .in('user_id', quietToday.map((c) => c.user.id))
+    const noTable = stored.error !== null && isMissingTable(stored.error)
+    // Any other failure sends nothing: a learner who asked us to stop must not be guessed.
+    if (stored.error && !noTable) throw new Error(stored.error.message)
+    const states = new Map((stored.data ?? []).map((row) => [row.user_id, row]))
+
+    // A click on the last one, read only for those a click would matter to.
+    const lastIds = [...states.values()].flatMap((row) => (row.unanswered > 0 && row.last_queue_id ? [row.last_queue_id] : []))
     const clicked = new Set<string>()
-    if (previous.size > 0) {
-      const events = await supabase
-        .from('email_delivery_events')
-        .select('email_queue_id')
-        .eq('event_type', 'email.clicked')
-        .in('email_queue_id', [...previous.values()].map((row) => row.id))
+    if (lastIds.length > 0) {
+      const [events, visits] = await Promise.all([
+        supabase.from('email_delivery_events').select('email_queue_id').eq('event_type', 'email.clicked').in('email_queue_id', lastIds),
+        supabase.from('email_visits').select('email_queue_id').in('email_queue_id', lastIds),
+      ])
       if (events.error) throw new Error(events.error.message)
-      for (const event of events.data ?? []) clicked.add(event.email_queue_id ?? '')
+      if (visits.error && !isMissingTable(visits.error)) throw new Error(visits.error.message)
+      for (const row of [...(events.data ?? []), ...(visits.data ?? [])]) clicked.add(row.email_queue_id ?? '')
     }
 
-    const links = postLinks(all)
+    const published = WEEKLY_EMAIL_KEYS.some(wanted)
+      ? await posts().catch(async (error: unknown) => {
+          await onError('blog', error)
+          return [] as BlogPost[]
+        })
+      : []
+    const kinds = WEEKLY_EMAIL_KEYS.filter((key) => wanted(key) && !(noTable && key === 'lifecycle.weekly_keep_writing'))
+
     for (const c of quietToday) {
-      const last = previous.get(c.user.id)
-      let digestNo = 1
-      if (last) {
-        const sentOn = getLocalDateString(c.user.timezone || 'UTC', new Date(last.created_at))
-        const studiedSince = (c.user.last_streak_date ?? '') > sentOn
-        if (!clicked.has(last.id) && !studiedSince) {
-          digestNo = (Number((last.template_variables as { digestNo?: number } | null)?.digestNo) || 1) + 1
-        }
-        if (digestNo >= DIGEST_MONTHLY_FROM && (daysAgo(c, last.created_at) ?? 0) < DIGEST_MONTHLY_DAYS) continue
+      const state = states.get(c.user.id)
+      const sentAt = state?.last_sent_at
+      const studiedSince = sentAt
+        ? (c.user.last_streak_date ?? '') > getLocalDateString(c.user.timezone || 'UTC', new Date(sentAt))
+        : false
+      const unanswered = !state || studiedSince || clicked.has(state.last_queue_id ?? '') ? 0 : state.unanswered
+      const wait = minDaysBetween(state?.pace ?? 'weekly', unanswered)
+      if (wait === null || (sentAt && (daysAgo(c, sentAt) ?? 0) < wait)) continue
+
+      // With no table there is no memory, so the ISO week moves the kind and its content on.
+      const week = noTable ? Number(localIsoWeekKey(c.localDate).slice(-2)) : 0
+      const pick = (among: WeeklyEmailKey[]) =>
+        pickWeekly(c.user.id, { had: state?.had ?? [], round: state?.round ?? week }, week, among, (key, round) =>
+          weeklyContent(key, {
+            supabase,
+            run,
+            userId: c.user.id,
+            username: c.user.username ?? null,
+            localDate: c.localDate,
+            lastStudyDate: lastStudy(c).date,
+            now,
+            round,
+            posts: published,
+            done: done.get(c.user.id) ?? new Set(),
+            started: [...(started.get(c.user.id)?.keys() ?? [])],
+            lessonTitle: (id) => lessonTitle(id, run),
+          })
+        )
+      const picks = [await pick(kinds)]
+      // A dry run looks at every kind, so also say which one would really go today.
+      if (picks[0] && !enabled(picks[0].key)) picks.push(await pick(kinds.filter(enabled)))
+      for (const picked of picks) {
+        if (!picked) continue
+        const list = found.get(c.user.id) ?? []
+        list.push({
+          key: picked.key,
+          idempotencyKey: `lifecycle.weekly_digest-${c.user.id}-${localIsoWeekKey(c.localDate)}`,
+          variables: picked.value,
+          rotation: noTable ? undefined : { had: picked.had, round: picked.round, unanswered: unanswered + 1 },
+        })
+        found.set(c.user.id, list)
       }
-      add(c.user.id, 'lifecycle.weekly_digest', localIsoWeekKey(c.localDate), {
-        posts: links,
-        ...(await nextLessonLink(done.get(c.user.id) ?? new Set(), run)),
-        digestNo,
-      })
     }
   })
 

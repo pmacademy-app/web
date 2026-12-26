@@ -36,6 +36,7 @@ describe('SEC-12: Origin Check and Same-Origin Protection for API Writes', () =>
       expect(isOriginExempt('/api/auth/send-email-hook')).toBe(true)
       expect(isOriginExempt('/api/email/webhooks')).toBe(true)
       expect(isOriginExempt('/api/email/unsubscribe')).toBe(true)
+      expect(isOriginExempt('/api/email/pace')).toBe(true)
       expect(isOriginExempt('/api/cron/process-broadcasts')).toBe(true)
       expect(isOriginExempt('/api/cron/cleanup-expired-sessions')).toBe(true)
       expect(isOriginExempt('/api/settings/delete-account')).toBe(false)
