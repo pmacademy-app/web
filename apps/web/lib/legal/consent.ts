@@ -19,10 +19,11 @@
  * Format: ISO date of the revision.
  */
 export const TERMS_VERSION = '2026-09-23'
-export const PRIVACY_VERSION = '2026-09-23'
+export const PRIVACY_VERSION = '2026-12-26'
 
-/** Human-readable revision label rendered at the top of both legal documents. */
+/** Human-readable revision labels rendered at the top of the legal documents. */
 export const LEGAL_DOCS_REVISION_LABEL = 'September 2026'
+export const PRIVACY_REVISION_LABEL = 'December 2026'
 
 /**
  * Minimum age for self-service signup.

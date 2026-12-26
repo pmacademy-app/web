@@ -1,13 +1,23 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { ChevronDown, Search, X } from 'lucide-react'
+import Link from 'next/link'
+import { Plus } from 'lucide-react'
+
+import { PageHead } from '@/components/marketing/site/page-parts'
+import { SearchField } from '@/components/marketing/site/search-field'
+import { BUTTON_PRIMARY, HAIRLINE_ROWS, LINK_TEXT } from '@/components/marketing/styles'
 import { FAQ_ITEMS } from '@/config/content'
 import { trackFAQExpand } from '@/lib/analytics'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { cn } from '@/lib/utils'
 
-export function FAQExplorer() {
+interface FAQExplorerProps {
+  /** Drawn here so the search field can sit in it. */
+  header: { title: string; eyebrow?: string; lead: string }
+}
+
+export function FAQExplorer({ header }: FAQExplorerProps) {
   const prefersReducedMotion = useReducedMotion()
   const [openIndex, setOpenIndex] = useState<number | null>(0)
   const [searchQuery, setSearchQuery] = useState('')
@@ -40,126 +50,89 @@ export function FAQExplorer() {
   }
 
   return (
-    <div className="space-y-8">
-      {/* ── Search Input ────────────────────────────────────────────────── */}
-      <div className="relative max-w-xl">
-        <Search
-          size={16}
-          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
-          aria-hidden="true"
-        />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search questions (e.g. certificate, free, timeline, PRDs)..."
-          className="
-            w-full pl-10 pr-10 py-3 bg-surface border border-border rounded-xl text-sm text-foreground
-            placeholder:text-ink-muted shadow-2xs
-            focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10
-            transition-all
-          "
-        />
-        {searchQuery && (
-          <button
-            type="button"
-            onClick={() => setSearchQuery('')}
-            aria-label="Clear search"
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-foreground p-0.5"
-          >
-            <X size={15} />
-          </button>
-        )}
-      </div>
+    <>
+      <PageHead eyebrow={header.eyebrow} title={header.title} lead={header.lead}>
+        <SearchField label="Search questions" value={searchQuery} onChange={setSearchQuery} />
+        <p role="status" className="sr-only">
+          {searchQuery.trim() ? `${filteredItems.length} ${filteredItems.length === 1 ? 'question' : 'questions'} found.` : ''}
+        </p>
+      </PageHead>
 
-      {/* ── Accordion List ──────────────────────────────────────────────── */}
-      {filteredItems.length === 0 ? (
-        <div className="text-center py-14 px-6 bg-surface border border-dashed border-border rounded-2xl space-y-3">
-          <p className="text-base font-semibold text-foreground">No questions found</p>
-          <p className="text-sm text-ink-muted">
-            No answers matched &quot;{searchQuery}&quot;. Try searching with a different term.
-          </p>
-          <button
-            type="button"
-            onClick={() => setSearchQuery('')}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary-hover transition-colors mt-2"
-          >
-            Reset Search
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filteredItems.map((item) => {
-            const isOpen = openIndex === item.originalIndex
+      <div className="mx-auto w-full max-w-[920px] px-5 pt-14 md:px-10 md:pt-20">
+          {filteredItems.length === 0 ? (
+            <div>
+              <p className="text-[1.1875rem] text-ink-muted">
+                No question matches that. Try another word, or{' '}
+                <Link href="/contact" className={LINK_TEXT}>
+                  ask us
+                </Link>
+                .
+              </p>
+              <button type="button" onClick={() => setSearchQuery('')} className={cn(BUTTON_PRIMARY, 'mt-6')}>
+                Reset search
+              </button>
+            </div>
+          ) : (
+            <div className={HAIRLINE_ROWS}>
+              {filteredItems.map((item) => {
+                const isOpen = openIndex === item.originalIndex
 
-            return (
-              <div
-                key={item.question}
-                className={cn(
-                  'rounded-2xl border transition-all duration-180 bg-surface overflow-hidden',
-                  isOpen
-                    ? 'border-primary/40 shadow-xs'
-                    : 'border-border hover:border-border-strong',
-                )}
-              >
-                <button
-                  type="button"
-                  id={`faq-btn-${item.originalIndex}`}
-                  aria-expanded={isOpen}
-                  aria-controls={`faq-answer-${item.originalIndex}`}
-                  onClick={() => toggleItem(item.originalIndex)}
-                  className="w-full flex items-center justify-between gap-4 p-5 sm:p-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                >
-                  <span className="text-base sm:text-lg font-semibold text-foreground tracking-tight">
-                    {item.question}
-                  </span>
-                  <div
-                    className={cn(
-                      'w-8 h-8 rounded-full border border-border flex items-center justify-center shrink-0 transition-transform duration-200',
-                      isOpen ? 'rotate-180 bg-primary text-white border-transparent' : 'bg-background text-ink-muted',
-                    )}
-                  >
-                    <ChevronDown size={16} />
-                  </div>
-                </button>
+                return (
+                  <div key={item.question}>
+                    <button
+                      type="button"
+                      id={`faq-btn-${item.originalIndex}`}
+                      aria-expanded={isOpen}
+                      aria-controls={`faq-answer-${item.originalIndex}`}
+                      onClick={() => toggleItem(item.originalIndex)}
+                      className="flex min-h-[4.875rem] w-full items-center justify-between gap-6 py-4 text-left transition-colors duration-200 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus motion-reduce:transition-none"
+                    >
+                      <span className="font-display text-[clamp(1.1875rem,1.6vw,1.4375rem)] font-semibold leading-snug tracking-[-0.022em] text-balance">
+                        {item.question}
+                      </span>
+                      <Plus
+                        size={22}
+                        aria-hidden="true"
+                        className={cn('shrink-0 text-primary transition-transform duration-200 motion-reduce:transition-none', isOpen && 'rotate-45')}
+                      />
+                    </button>
 
-                {(isOpen || closingIndex === item.originalIndex) && (
-                  <div
-                    id={`faq-answer-${item.originalIndex}`}
-                    role="region"
-                    aria-labelledby={`faq-btn-${item.originalIndex}`}
-                    data-state={isOpen ? 'open' : 'closed'}
-                    inert={!isOpen}
-                    onTransitionEnd={(e) => {
-                      if (e.target === e.currentTarget && !isOpen) setClosingIndex(null)
-                    }}
-                    onTransitionCancel={(e) => {
-                      if (e.target === e.currentTarget && !isOpen) setClosingIndex(null)
-                    }}
-                    className={cn(
-                      // Height animates via grid rows (0fr to 1fr), the CSS stand-in for
-                      // height: auto. @starting-style (`starting:`) gives the mount its
-                      // collapsed first frame; browsers without it just show the answer.
-                      'grid transition-[grid-template-rows,opacity] duration-220 ease-[cubic-bezier(0,0,0.2,1)]',
-                      hasToggled && 'starting:grid-rows-[0fr] starting:opacity-0',
-                      isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
-                      // No transition means @starting-style never applies: the answer just appears.
-                      prefersReducedMotion && 'transition-none',
-                      'motion-reduce:transition-none',
-                    )}
-                  >
-                    <div className="min-h-0 overflow-hidden">
-                      <div className="px-5 sm:px-6 pb-6 pt-1 text-sm sm:text-base text-ink-muted leading-relaxed border-t border-border/60">
-                        {item.answer}
+                    {(isOpen || closingIndex === item.originalIndex) && (
+                      <div
+                        id={`faq-answer-${item.originalIndex}`}
+                        role="region"
+                        aria-labelledby={`faq-btn-${item.originalIndex}`}
+                        data-state={isOpen ? 'open' : 'closed'}
+                        inert={!isOpen}
+                        onTransitionEnd={(e) => {
+                          if (e.target === e.currentTarget && !isOpen) setClosingIndex(null)
+                        }}
+                        onTransitionCancel={(e) => {
+                          if (e.target === e.currentTarget && !isOpen) setClosingIndex(null)
+                        }}
+                        className={cn(
+                          // Height animates via grid rows (0fr to 1fr), the CSS stand-in for
+                          // height: auto. @starting-style (`starting:`) gives the mount its
+                          // collapsed first frame; browsers without it just show the answer.
+                          'grid transition-[grid-template-rows,opacity] duration-220 ease-[cubic-bezier(0,0,0.2,1)]',
+                          hasToggled && 'starting:grid-rows-[0fr] starting:opacity-0',
+                          isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+                          // No transition means @starting-style never applies: the answer just appears.
+                          prefersReducedMotion && 'transition-none',
+                          'motion-reduce:transition-none',
+                        )}
+                      >
+                        <div className="min-h-0 overflow-hidden">
+                          <p className="max-w-[40em] pb-7 pr-11 text-[1.125rem] leading-relaxed text-ink-muted text-pretty">{item.answer}</p>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      )}
-    </div>
+                )
+              })}
+            </div>
+          )}
+      </div>
+    </>
   )
 }

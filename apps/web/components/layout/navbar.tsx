@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { Menu, X, Coffee, ArrowRight } from 'lucide-react'
-import { useScrolled } from '@/hooks/use-scrolled'
+import { usePathname } from 'next/navigation'
+import { X, Coffee } from 'lucide-react'
 import { useSessionCta, useSignupHref } from '@/hooks/use-session-cta'
 import {
   trackDashboardCTAClick,
@@ -12,10 +12,13 @@ import {
   trackNavLoginClick,
   type NavSurface,
 } from '@/lib/analytics'
+import { SITE_FONTS } from '@/app/site-fonts'
 import { DASHBOARD_HREF, LOGIN_HREF, NAV_LINKS } from '@/config/navigation'
 import { BRAND } from '@/lib/brand'
 import { BrandLogo } from '@/components/brand/BrandLogo'
+import { SocialLinks } from '@/components/brand/SocialLinks'
 import { LaunchBanner } from '@/components/marketing/launch-banner'
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, BUTTON_SMALL } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
@@ -29,7 +32,7 @@ function Logo() {
     <Link
       href="/"
       aria-label={`${BRAND.fullName} home`}
-      className="flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-sm"
+      className="flex min-h-11 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-sm"
     >
       <BrandLogo variant="mark-prodily" size="sm" priority />
     </Link>
@@ -38,55 +41,27 @@ function Logo() {
 
 // ─── Desktop Nav Link ─────────────────────────────────────────────────────────
 
-function NavLink({
-  href,
-  label,
-  weight,
-}: {
-  href: string
-  label: string
-  weight?: 'primary' | 'secondary' | 'tertiary'
-}) {
+function NavLink({ href, label, current }: { href: string; label: string; current: boolean }) {
   return (
     <Link
       href={href}
+      aria-current={current ? 'page' : undefined}
       onClick={() => trackNavLinkClick(label, href, 'desktop')}
       className={cn(
-        'group relative transition-colors duration-200',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-xs',
-        'inline-flex items-center min-h-11 px-2.5',
-        weight === 'primary' && 'text-body-sm font-semibold text-foreground hover:text-primary',
-        weight === 'secondary' && 'text-body-sm font-medium text-ink-muted hover:text-foreground',
-        weight === 'tertiary' && 'text-body-sm font-normal text-ink-muted hover:text-foreground',
-        !weight && 'text-body-sm font-medium text-ink-muted hover:text-foreground',
+        'inline-flex min-h-11 items-center rounded-lg text-[0.9375rem] font-medium transition-colors duration-200 hover:text-primary',
+        current ? 'font-semibold text-primary' : 'text-ink-body',
+        FOCUS_RING,
       )}
     >
       {label}
-      {/* Underline that grows from the centre on hover. Transform only. */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-2.5 bottom-2.5 h-px origin-center scale-x-0 bg-current opacity-60 transition-transform duration-300 ease-out-quint group-hover:scale-x-100 motion-reduce:transition-none"
-      />
     </Link>
   )
 }
 
 // ─── Session-aware CTA ────────────────────────────────────────────────────────
 
-const CTA_BASE = cn(
-  'group inline-flex items-center justify-center gap-1.5 font-semibold rounded-full whitespace-nowrap',
-  'bg-primary text-primary-foreground hover:bg-primary-hover',
-  'active:scale-[0.97]',
-  'transition-[background-color,transform] duration-200 ease-out-quint',
-  'motion-reduce:transition-colors motion-reduce:active:scale-100',
-  FOCUS_RING,
-)
-
-const CTA_ARROW =
-  'opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-[transform,opacity] duration-200 ease-out-quint motion-reduce:transition-none motion-reduce:group-hover:translate-x-0'
-
 /**
- * "Start Learning Free" for visitors, "Go to dashboard" once the session check says the
+ * "Start learning free" for visitors, "Go to dashboard" once the session check says the
  * visitor is signed in. Both links sit in the same grid cell and only visibility
  * changes, so the cell is always as wide as the longer label and the header never
  * reflows when the answer arrives. `invisible` also removes the hidden link from the
@@ -101,10 +76,8 @@ function SessionCTA({
   size: 'md' | 'lg'
   onNavigate?: () => void
 }) {
-  // Both sizes give a 44px target. The desktop pill keeps its compact padding and type
-  // so the taller hit area does not make the bar feel heavier.
   const signupHref = useSignupHref()
-  const sizing = size === 'md' ? 'min-h-11 px-4 text-[13px]' : 'min-h-11 px-5 text-sm w-full'
+  const sizing = cn(BUTTON_PRIMARY, size === 'md' ? BUTTON_SMALL : 'w-full')
 
   return (
     <span className={cn('grid', size === 'lg' && 'w-full')}>
@@ -116,10 +89,9 @@ function SessionCTA({
           trackHeroCTAClick('nav')
           onNavigate?.()
         }}
-        className={cn(CTA_BASE, sizing, '[grid-area:1/1]', authenticated && 'invisible')}
+        className={cn(sizing, '[grid-area:1/1]', authenticated && 'invisible')}
       >
-        <span>Start Learning Free</span>
-        <ArrowRight size={13} aria-hidden="true" className={CTA_ARROW} />
+        <span>Start learning free</span>
       </Link>
       <Link
         href={DASHBOARD_HREF}
@@ -129,10 +101,9 @@ function SessionCTA({
           trackDashboardCTAClick('nav')
           onNavigate?.()
         }}
-        className={cn(CTA_BASE, sizing, '[grid-area:1/1]', !authenticated && 'invisible')}
+        className={cn(sizing, '[grid-area:1/1]', !authenticated && 'invisible')}
       >
         <span>Go to dashboard</span>
-        <ArrowRight size={13} aria-hidden="true" className={CTA_ARROW} />
       </Link>
     </span>
   )
@@ -170,13 +141,14 @@ function LoginLink({
 
 /**
  * Marketing site top navigation.
- * Fixed top, height 72px desktop / 64px mobile.
- * Scrolled state: border-bottom and backdrop blur fade in.
+ * A white rounded bar, 68px desktop / 60px phone, absolutely positioned over the top of
+ * the page (32px / 16px down), so it sits inside the sky or tint frame that opens each
+ * page (components/marketing/site/page-parts.tsx). It scrolls away with the page.
  * Signed-in visitors see "Go to dashboard" in place of signup, and no "Log in".
  */
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const isScrolled = useScrolled(16)
+  const pathname = usePathname()
   const { authenticated } = useSessionCta()
 
   const menuButtonRef = useRef<HTMLButtonElement>(null)
@@ -273,37 +245,34 @@ export function Navbar() {
   return (
     <>
       <LaunchBanner />
+      {/* top follows the Product Hunt launch bar (0 when it is not showing). */}
       <header
         role="banner"
-        className={cn(
-          // top follows the Product Hunt launch bar (0 when it is not showing).
-          'fixed top-[var(--launch-banner-h,0px)] left-0 right-0 z-[50]',
-          'animate-in fade-in slide-in-from-top-2 duration-200 fill-mode-both motion-reduce:animate-none',
-          'h-16 lg:h-[72px]',
-          'border-b transition-[background-color,border-color] duration-300',
-          isScrolled
-            ? 'bg-background/80 supports-[backdrop-filter]:bg-background/70 backdrop-blur-md backdrop-saturate-150 border-border/80'
-            : 'bg-transparent border-transparent',
-        )}
+        className="absolute inset-x-0 top-[var(--launch-banner-h,0px)] z-[50] px-4 pt-4 md:px-8 md:pt-8"
       >
-        <div className="max-w-[1120px] mx-auto px-5 lg:px-8 h-full flex items-center justify-between gap-6">
+        <div className="mx-auto flex h-[3.75rem] max-w-[1200px] items-center justify-between gap-4 rounded-[0.9375rem] bg-surface pl-4 pr-1.5 text-foreground md:h-[4.25rem] md:rounded-[1.125rem] md:pl-[1.375rem] md:pr-3">
           <Logo />
 
           {/* Desktop Navigation */}
-          <nav aria-label="Main" className="hidden lg:flex items-center gap-1">
+          <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:gap-[2.125rem]">
             {NAV_LINKS.map((link) => (
-              <NavLink key={link.href} href={link.href} label={link.label} weight={link.weight} />
+              <NavLink
+                key={link.href}
+                href={link.href}
+                label={link.label}
+                current={pathname === link.href || (pathname?.startsWith(`${link.href}/`) ?? false)}
+              />
             ))}
           </nav>
 
           {/* Desktop Actions */}
-          <div className="hidden lg:flex items-center gap-2">
+          <div className="hidden items-center gap-[1.375rem] lg:flex">
             <LoginLink
               surface="desktop"
               hidden={authenticated}
               className={cn(
-                'inline-flex items-center min-h-11 px-3 rounded-full text-body-sm font-medium text-ink-muted',
-                'hover:text-foreground transition-colors duration-200',
+                'inline-flex min-h-11 items-center rounded-lg text-[0.9375rem] font-medium text-ink-body',
+                'transition-colors duration-200 hover:text-primary',
                 FOCUS_RING,
               )}
             />
@@ -318,15 +287,13 @@ export function Navbar() {
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="
-              lg:hidden flex items-center justify-center
-              w-11 h-11 min-w-[44px] min-h-[44px] rounded-sm text-foreground
-              hover:bg-surface-muted
-              transition-colors duration-[120ms]
-              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
-            "
+            className={cn(
+              'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl px-2.5 text-[0.9375rem] font-semibold lg:hidden',
+              'transition-colors duration-200 hover:bg-surface-muted',
+              FOCUS_RING,
+            )}
           >
-            {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+            Menu
           </button>
         </div>
       </header>
@@ -334,9 +301,13 @@ export function Navbar() {
       {/* Mobile Menu Sheet */}
       <Dialog open={menuOpen} onOpenChange={(open) => !open && closeMenu()}>
         <DialogContent
+          id="mobile-menu"
           side="right"
           showCloseButton={false}
-          className="lg:hidden w-[min(20rem,85vw)] bg-surface border-l border-border flex flex-col pt-16 pb-8 px-6 overflow-y-auto"
+          className={cn(
+            SITE_FONTS,
+            'lg:hidden w-[min(22rem,88vw)] bg-surface border-l border-border flex flex-col gap-0 pt-20 pb-8 px-6 overflow-y-auto overscroll-contain',
+          )}
         >
           <DialogTitle className="sr-only">Navigation menu</DialogTitle>
           <DialogDescription className="sr-only">Site navigation and links</DialogDescription>
@@ -357,11 +328,6 @@ export function Navbar() {
             <X size={20} aria-hidden="true" />
           </button>
 
-          {/* Intro copy */}
-          <p className="text-body-sm text-ink-muted mb-6">
-            A structured path to learn product management, build product work, and create proof of your skills.
-          </p>
-
               {/* Nav links */}
               <nav aria-label="Mobile navigation" className="flex flex-col gap-1 mb-8">
                 {NAV_LINKS.map((link, index) => (
@@ -374,13 +340,9 @@ export function Navbar() {
                     }}
                     style={{ animationDelay: `${80 + index * 35}ms` }}
                     className={cn(
-                      'flex items-center min-h-11 px-3 rounded-md transition-colors duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                      'flex min-h-[3.25rem] items-center rounded-xl px-3 text-[1rem] font-medium text-foreground',
+                      'transition-colors duration-200 hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
                       'animate-in fade-in slide-in-from-right-3 duration-300 ease-out-quint fill-mode-both motion-reduce:animate-none',
-                      link.weight === 'primary' && 'text-body font-semibold text-foreground',
-                      link.weight === 'secondary' && 'text-body font-medium text-foreground',
-                      link.weight === 'tertiary' && 'text-body-sm font-normal text-ink-muted',
-                      !link.weight && 'text-body font-medium text-foreground',
-                      'hover:bg-surface-muted',
                     )}
                   >
                     {link.label}
@@ -390,6 +352,7 @@ export function Navbar() {
 
               {/* Support, sign in & CTA */}
               <div className="mt-auto flex flex-col gap-2.5">
+                <SocialLinks className="justify-center gap-2.5 [&_a]:size-11 [&_a]:rounded-xl [&_a]:text-ink-body" />
                 <a
                   href="https://buymeacoffee.com/prodily"
                   target="_blank"
@@ -397,13 +360,13 @@ export function Navbar() {
                   onClick={closeMenu}
                   className="
                     w-full inline-flex items-center justify-center gap-2 min-h-11 px-4
-                    bg-warning-bg text-warning font-semibold text-sm rounded-full
-                    border border-accent/30 hover:border-accent/60
+                    rounded-[0.875rem] text-[0.9375rem] font-medium text-ink-muted
+                    hover:bg-surface-muted
                     transition-colors duration-200
                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
                   "
                 >
-                  <Coffee size={15} className="text-accent" aria-hidden="true" />
+                  <Coffee size={15} aria-hidden="true" />
                   <span>Buy Me a Coffee</span>
                 </a>
 
@@ -412,12 +375,7 @@ export function Navbar() {
                     surface="mobile"
                     hidden={false}
                     onNavigate={closeMenu}
-                    className={cn(
-                      'w-full inline-flex items-center justify-center h-11 px-5 rounded-full',
-                      'border border-border bg-surface text-sm font-semibold text-foreground',
-                      'hover:border-border-strong hover:bg-surface-muted transition-colors duration-200',
-                      FOCUS_RING,
-                    )}
+                    className={cn(BUTTON_SECONDARY, 'w-full')}
                   />
                 )}
 

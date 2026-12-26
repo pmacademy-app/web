@@ -196,6 +196,12 @@ vi.mock('next/link', () => ({
   default: vi.fn(({ children }) => children),
 }))
 
+// next/font only works inside the Next compiler. The website layouts call it at import time.
+vi.mock('next/font/google', () => {
+  const font = () => ({ className: '', variable: '', style: { fontFamily: '' } })
+  return { Inter: font, Plus_Jakarta_Sans: font, Wix_Madefor_Text: font, Wix_Madefor_Display: font }
+})
+
 vi.mock('next/image', () => ({
   default: vi.fn(() => null),
 }))

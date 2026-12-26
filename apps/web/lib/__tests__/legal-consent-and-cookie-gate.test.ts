@@ -501,9 +501,9 @@ describe('P0-4 — operator wording once real details are supplied', () => {
     expect(footerSrc).toContain('GRIEVANCE_CONTACT')
   })
 
-  it('both documents flag that the wording is pending counsel review', () => {
+  it('neither document carries the pending-counsel-review paragraph any more', () => {
     for (const src of [read('app/(marketing)/privacy/page.tsx'), read('app/(marketing)/terms/page.tsx')]) {
-      expect(src).toContain('pending review by qualified counsel')
+      expect(src).not.toContain('pending review by qualified counsel')
     }
   })
 })

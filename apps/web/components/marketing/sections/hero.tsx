@@ -1,111 +1,127 @@
 /**
- * Landing page hero (server component).
+ * Homepage hero (server component): the headline on the cloud sky, then the product
+ * window with its Lesson, Quiz, Capstone and Portfolio tabs.
  *
- * One idea: learn product management, leave with a portfolio you can share. Round 2
- * layout is an
- * editorial split with no orphan column: the pill, H1, sub and the two calls to action
- * sit on the left (6 of 12 columns), vertically centred against the visual on the
- * right (6 of 12), a layered capstone page with a portfolio card and a Skill Radar
- * card (see hero-workbench.tsx). A static, masked dot grid sits behind the section.
- *
- * The pill ("Learn at your own pace") carries the only motion in the copy column: a
- * slow highlight sweep (SHINY_TEXT), plain text under reduced motion. The H1 itself
- * gets no effect. "Free" is already in the sub, so the hero adds no separate "Free"
- * line; that line lives in the closing band.
+ * The lesson and quiz panes quote compiled Lesson 1, and the module list comes from the
+ * compiled curriculum, so a visitor sees what the course contains. If either is missing,
+ * the window closes up around it. `ProductWindow` is the only client code: it holds the
+ * open tab and the quiz answer.
  *
  * ## The headline deliberately does not fade
  *
- * An element at `opacity: 0` is not eligible to be the Largest Contentful Paint, so a
- * fade-in on the h1 would move LCP to the end of the animation. The headline and sub
- * therefore animate transform only (ENTER_OPAQUE: `slide-in-from-bottom` with no
- * fade), which paints them opaque on the first frame. Secondary elements may fade.
- *
- * Client JavaScript: HeroCtaLink (analytics and the signed-in swap) and the TrackedLink
- * on the sample lesson button. Everything else, including the visual, is server HTML.
+ * An element at `opacity: 0` is not eligible to be the Largest Contentful Paint, so the
+ * headline and sub animate transform only (ENTER_OPAQUE). The sky is preloaded.
  */
 
-import { ArrowRight, Clock3 } from 'lucide-react'
-
-import { HeroCtaLink } from '@/components/marketing/sections/hero-cta'
-import { HeroWorkbench } from '@/components/marketing/sections/hero-workbench'
+import { FinalCtaLink } from '@/components/marketing/sections/final-cta-link'
+import { CapstonePane, LessonPane, PortfolioPane } from '@/components/marketing/sections/hero-panes'
+import { ProductWindow } from '@/components/marketing/sections/product-window'
+import { SkyFrame } from '@/components/marketing/site/page-parts'
+import { BUTTON_GLASS, BUTTON_WHITE, DISPLAY_TITLE } from '@/components/marketing/styles'
 import { TrackedLink } from '@/components/marketing/tracked-link'
-import {
-  ARROW_NUDGE,
-  BAND_MUTED,
-  BUTTON_SECONDARY,
-  CONTAINER,
-  DISPLAY_LEAD,
-  DISPLAY_TITLE,
-  DOT_GRID,
-  SHINY_TEXT,
-} from '@/components/marketing/styles'
+import { MODULE_META } from '@/lib/curriculum/module-meta'
+import { fetchCompiledLesson, fetchCurriculumData } from '@/lib/lesson-loader'
 import { cn } from '@/lib/utils'
-
-/** Entry animation for secondary elements. Safe to fade: not an LCP candidate. */
-const ENTER = 'animate-in fade-in slide-in-from-bottom-2 duration-700 ease-out-quint fill-mode-both motion-reduce:animate-none'
 
 /** Entry animation for LCP candidates. Transform only, so the text paints opaque. */
 const ENTER_OPAQUE = 'animate-in slide-in-from-bottom-2 duration-700 ease-out-quint fill-mode-both motion-reduce:animate-none'
 
 /**
- * The hero H1 shares a half-width column with nothing else, so it steps down from the
- * full DISPLAY_TITLE clamp (88px) to 64px at most: three short lines, never four.
+ * The three ids are the ones `app/(app)/academy/[moduleSlug]/[lessonId]/page.tsx` marks as
+ * public samples. Only these are linked from the module list in the window.
  */
-const HERO_TITLE = cn(DISPLAY_TITLE, 'text-[clamp(2.625rem,4.6vw,4rem)] leading-[1.02]')
+const SAMPLE_LESSON_IDS = ['les_zoyq8a', 'les_prrl23', 'les_0q4aih'] as const
 
-export function HeroSection() {
+/** Inline markdown to plain text; dashes become commas so none reaches the page. */
+function toPlainText(markdown: string): string {
+  return markdown
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/\s*[\u2014\u2013]\s*/g, ', ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+async function loadLessonOne() {
+  const lesson = await fetchCompiledLesson(SAMPLE_LESSON_IDS[0])
+  const question = lesson?.blocks.find((b) => b.type === 'quiz')?.questions?.[0]
+  const card = lesson?.blocks.find((b) => b.type === 'flashcardDeck')?.cards?.[0]
+  return {
+    title: lesson?.title ?? 'What is Product Management?',
+    minutes: lesson?.estimatedReadingTime,
+    // The first sentence of the lesson's own short answer.
+    summary: lesson?.inShort ? toPlainText(lesson.inShort.split(/(?<=\.)\s/)[0]) : null,
+    // "(1) What problem...? (2) What should...?" on the lesson's first flashcard.
+    questions: toPlainText(card?.back ?? '').match(/(?<=\(\d\) )[^?]+\?/g) ?? [],
+    quiz: question
+      ? {
+          question: toPlainText(question.question),
+          options: question.options.map(toPlainText),
+          correct: question.correctAnswer,
+          explanation: toPlainText(question.explanation ?? ''),
+        }
+      : null,
+  }
+}
+
+async function loadModuleOne() {
+  const curriculum = await fetchCurriculumData()
+  if (!curriculum) return []
+
+  return Promise.all(
+    curriculum.lessons
+      .filter((lesson) => lesson.module === 'foundations')
+      .map(async (lesson) => {
+        // Linked only when the sample itself compiled, so no row can lead to an empty page.
+        const sample =
+          (SAMPLE_LESSON_IDS as readonly string[]).includes(lesson.id) && (await fetchCompiledLesson(lesson.id))
+        return { title: lesson.title, slug: sample ? lesson.slug : null }
+      }),
+  )
+}
+
+export async function HeroSection() {
+  const [lesson, lessons] = await Promise.all([loadLessonOne(), loadModuleOne()])
+
   return (
-    <section
-      id="hero"
-      aria-labelledby="hero-heading"
-      data-home-section="hero"
-      className={`${BAND_MUTED} ${DOT_GRID} overflow-x-clip pt-28 pb-16 sm:pt-32 sm:pb-20 lg:pt-32 lg:pb-24`}
-    >
-      <div className={CONTAINER}>
-        <div className="grid grid-cols-1 items-center gap-12 md:gap-14 lg:grid-cols-12 lg:gap-10">
-          <div className="flex min-w-0 flex-col items-start lg:col-span-6">
-            <p
-              className={`${ENTER} inline-flex items-center rounded-full border border-border bg-surface/80 px-3.5 py-1 text-body-sm font-medium text-foreground shadow-tinted`}
+    <div id="hero" data-home-section="hero">
+      <link rel="preload" as="image" href="/marketing/site/sky-hero.webp" media="(min-width: 48rem)" fetchPriority="high" />
+      <link rel="preload" as="image" href="/marketing/site/sky-tall.webp" media="(max-width: 47.99rem)" fetchPriority="high" />
+
+      <SkyFrame head picture="hero" labelledBy="hero-heading" className="max-md:bg-sky-tall px-2 text-center md:px-4">
+        <div className="px-1.5 pt-1 md:px-5 md:pt-5">
+          <h1 id="hero-heading" className={cn(ENTER_OPAQUE, DISPLAY_TITLE, 'text-surface')}>
+            <span className="block">Learn product management.</span>{' '}
+            <span className="block max-md:mt-1.5">Write your first product document.</span>
+          </h1>
+          <p className={cn(ENTER_OPAQUE, 'mt-[1.375rem] text-[1.09375rem] leading-[1.55] mx-auto max-w-[34em] text-surface text-balance delay-100 md:text-[1.1875rem]')}>
+            A free course for career switchers and students. Finish each module with real work, on a public page you can share.
+          </p>
+          <div className="mt-[1.875rem] flex flex-col justify-center gap-3 sm:flex-row">
+            <TrackedLink
+              href="/lessons/lesson-001"
+              event="home_secondary_cta_click"
+              args={{ location: 'hero', target: 'sample_lesson' }}
+              className={BUTTON_WHITE}
             >
-              <Clock3 size={14} aria-hidden="true" className="mr-2 shrink-0 text-primary" />
-              <span className={SHINY_TEXT}>Learn at your own pace</span>
-            </p>
-
-            <h1 id="hero-heading" className={`${ENTER_OPAQUE} mt-6 ${HERO_TITLE}`}>
-              Learn product management.{' '}
-              <span className="block text-primary">Leave with a portfolio you can share.</span>
-            </h1>
-
-            <p className={`${ENTER_OPAQUE} delay-100 mt-6 ${DISPLAY_LEAD} max-w-[34ch]`}>
-              90 lessons and 9 capstones. You choose which deliverables to publish.
-              Free, permanently.
-            </p>
-
-            <div
-              className={`${ENTER} delay-200 mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center`}
-            >
-              <HeroCtaLink />
-              <TrackedLink
-                href="/lessons/lesson-001"
-                event="home_secondary_cta_click"
-                args={{ location: 'hero', target: 'sample_lesson' }}
-                className={BUTTON_SECONDARY}
-              >
-                <span>Read a sample lesson</span>
-                <ArrowRight
-                  size={16}
-                  aria-hidden="true"
-                  className={`text-ink-muted group-hover:text-foreground ${ARROW_NUDGE}`}
-                />
-              </TrackedLink>
-            </div>
+              Read lesson 1, no account needed
+            </TrackedLink>
+            <FinalCtaLink location="hero" label="Create a free account" className={BUTTON_GLASS} />
           </div>
-
-          <div className={`${ENTER} delay-300 min-w-0 lg:col-span-6`}>
-            <HeroWorkbench />
-          </div>
+          <p className="mt-[1.125rem] text-[0.875rem] text-surface">500+ people are learning with it</p>
         </div>
-      </div>
-    </section>
+
+        <ProductWindow
+          moduleTitle={MODULE_META.foundations.title}
+          lessons={lessons}
+          quiz={lesson.quiz}
+          lesson={<LessonPane {...lesson} />}
+          capstone={<CapstonePane />}
+          portfolio={<PortfolioPane />}
+        />
+      </SkyFrame>
+    </div>
   )
 }

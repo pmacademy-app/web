@@ -4,8 +4,10 @@ import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { Mail, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react'
 import { classifyAuthError } from '@/lib/auth/errors'
 import { recordAuthTelemetry } from '@/lib/auth/telemetry'
-import { TurnstileWidget, type TurnstileWidgetRef } from '@/components/auth/TurnstileWidget'
+import { TURNSTILE_FAILED_MESSAGE, TurnstileWidget, type TurnstileWidgetRef } from '@/components/auth/TurnstileWidget'
 import { apiPost } from '@/lib/api/client'
+import { BUTTON_PRIMARY, BUTTON_SMALL, FIELD } from '@/components/marketing/styles'
+import { cn } from '@/lib/utils'
 
 interface ResendVerificationCardProps {
   email?: string
@@ -29,14 +31,16 @@ export function ResendVerificationCard({
   // challenge on every parent re-render (the cooldown timer re-renders once a second).
   const handleTurnstileSuccess = useCallback((token: string) => {
     setTurnstileToken(token)
+    setStatusMessage((current) => (current?.text === TURNSTILE_FAILED_MESSAGE ? null : current))
   }, [])
 
   const handleTurnstileExpire = useCallback(() => {
     setTurnstileToken('')
   }, [])
 
-  const handleTurnstileError = useCallback(() => {
+  const handleTurnstileError = useCallback((code?: string) => {
     setTurnstileToken('')
+    if (code !== 'script_load_error') setStatusMessage({ type: 'error', text: TURNSTILE_FAILED_MESSAGE })
   }, [])
 
   useEffect(() => {
@@ -127,39 +131,41 @@ export function ResendVerificationCard({
   }
 
   return (
-    <div className="w-full bg-card border border-border rounded-xl p-4 sm:p-6 shadow-sm my-4">
+    <div className="my-4 w-full rounded-[1.25rem] bg-surface-muted p-4 sm:p-5">
       <div className="flex items-start gap-3">
-        <div className="p-2.5 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-          <Mail className="w-5 h-5" />
+        <div className="flex shrink-0 items-center justify-center pt-0.5 text-brand max-sm:hidden">
+          <Mail className="w-5 h-5" aria-hidden="true" />
         </div>
         <div className="flex-1 min-w-0">
-          <h4 className="text-sm font-bold text-foreground">Didn&apos;t receive a verification email?</h4>
-          <p className="text-xs text-muted-foreground mt-1">
+          <h4 className="text-[1rem] font-bold text-foreground">Didn&apos;t receive a verification email?</h4>
+          <p className="mt-1 text-[0.875rem] text-ink-muted">
             Check your spam or junk folder, or request another link below.
           </p>
 
           {!email && (
             <div className="mt-3">
               <label htmlFor="resend-email-input" className="sr-only">
-                Email Address
+                Email address
               </label>
               <input
                 id="resend-email-input"
                 type="email"
-                placeholder="Enter your email address"
+                name="email"
+                autoComplete="email"
+                placeholder="jane@example.com"
                 value={inputEmail}
                 onChange={(e) => setInputEmail(e.target.value)}
                 disabled={loading || cooldown > 0}
-                className="w-full max-w-sm rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className={FIELD}
               />
             </div>
           )}
 
           {statusMessage && (
             <div
-              className={`mt-3 p-3 rounded-lg text-xs flex items-center gap-2 ${
+              className={`mt-3 p-3 rounded-[0.875rem] text-[0.875rem] flex items-center gap-2 ${
                 statusMessage.type === 'success'
-                  ? 'bg-emerald-500/10 text-emerald-700 border border-emerald-500/20'
+                  ? 'bg-surface text-primary border border-primary/25'
                   : 'bg-destructive/10 text-destructive border border-destructive/20'
               }`}
             >
@@ -186,19 +192,19 @@ export function ResendVerificationCard({
               type="button"
               onClick={handleResend}
               disabled={cooldown > 0 || loading}
-              className="px-4 py-2 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 min-h-[36px] cursor-pointer"
+              className={cn(BUTTON_PRIMARY, BUTTON_SMALL, 'whitespace-normal disabled:cursor-not-allowed disabled:opacity-50')}
             >
               {loading ? (
                 <>
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  <span>Sending Verification Email...</span>
+                  <span>Sending verification email…</span>
                 </>
               ) : cooldown > 0 ? (
-                <span>Resend Available in {cooldown}s</span>
+                <span>Resend available in {cooldown}s</span>
               ) : (
                 <>
                   <Mail className="w-3.5 h-3.5" />
-                  <span>Resend Verification Email</span>
+                  <span>Resend verification email</span>
                 </>
               )}
             </button>

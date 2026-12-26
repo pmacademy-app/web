@@ -1,296 +1,155 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
+
+import { PageHead } from '@/components/marketing/site/page-parts'
+import { SearchField } from '@/components/marketing/site/search-field'
+import { Button } from '@/components/ui/button'
+import {
+  BUTTON_PRIMARY,
+  CONTAINER,
+  HAIRLINE_ROWS,
+  LINK_TEXT,
+  SECTION_END,
+  SHEET,
+  SPLIT_TITLE,
+} from '@/components/marketing/styles'
+import type { FrameworkDetail } from '@/config/frameworks'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { useRevealOnScroll } from '@/hooks/use-reveal-on-scroll'
-import { ArrowRight } from 'lucide-react'
 import type { FrameworkItem } from '@/lib/frameworks'
 import { cn } from '@/lib/utils'
 
 interface FrameworksExplorerProps {
+  /** The teaching models from the lessons. */
   frameworks: FrameworkItem[]
+  /** The established frameworks that have their own page. */
+  details?: FrameworkDetail[]
+  /** Drawn here so the search field can sit in it. */
+  header: { title: string; lead: string }
 }
 
-const COMPACT_DATA: Record<string, { coreRule: string; whyItMatters: string; schematic: React.ReactNode }> = {
-  'accountability-triangle': {
-    coreRule: 'Every sound product decision simultaneously satisfies user demand, technical feasibility, and business monetization.',
-    whyItMatters: 'Stops teams from shipping engineering marvels that nobody buys.',
-    schematic: (
-      <div className="grid grid-cols-3 gap-1.5 text-center font-mono text-[11px]">
-        <span className="p-1.5 rounded bg-surface border border-border text-primary font-bold">Desirability</span>
-        <span className="p-1.5 rounded bg-surface border border-border text-skill-strategy font-bold">Feasibility</span>
-        <span className="p-1.5 rounded bg-surface border border-border text-skill-leadership font-bold">Viability</span>
-      </div>
-    ),
-  },
-  'decision-chain': {
-    coreRule: 'Sequential diagnostic workflow: Problem ➔ User Insight ➔ Tradeoff Choice ➔ Sprint Delivery ➔ Outcome.',
-    whyItMatters: 'Evaluates PMs on user behavior change rather than raw output velocity.',
-    schematic: (
-      <div className="flex items-center justify-between text-center font-mono text-[10px] py-0.5">
-        <span className="px-2 py-1 rounded bg-surface border border-border font-semibold">Problem</span>
-        <span className="text-ink-muted">→</span>
-        <span className="px-2 py-1 rounded bg-surface border border-border font-semibold">Insight</span>
-        <span className="text-ink-muted">→</span>
-        <span className="px-2 py-1 rounded bg-surface border border-border font-semibold">Tradeoff</span>
-        <span className="text-ink-muted">→</span>
-        <span className="px-2 py-1 rounded bg-primary-soft border border-primary/30 font-bold text-primary">Outcome</span>
-      </div>
-    ),
-  },
-  'user-customer-tension': {
-    coreRule: 'Separates the operator using the product from the executive signing the procurement contract.',
-    whyItMatters: 'Prevents churn caused by pleasing enterprise buyers while alienating daily users.',
-    schematic: (
-      <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
-        <div className="p-2 rounded bg-surface border border-border flex items-center justify-between">
-          <span className="font-bold text-primary">User</span>
-          <span className="text-[10px] text-ink-muted">Workflow Speed</span>
-        </div>
-        <div className="p-2 rounded bg-surface border border-border flex items-center justify-between">
-          <span className="font-bold text-skill-leadership">Buyer</span>
-          <span className="text-[10px] text-ink-muted">ROI &amp; Security</span>
-        </div>
-      </div>
-    ),
-  },
-  'opportunity-brief': {
-    coreRule: '1-page pre-PRD artifact locking user evidence, target persona, success metric, and non-goals.',
-    whyItMatters: 'Enforces discovery rigor before committing engineering sprint capacity.',
-    schematic: (
-      <div className="grid grid-cols-4 gap-1 text-center font-mono text-[10px]">
-        <span className="p-1.5 rounded bg-surface border border-border font-semibold text-primary">1. Evidence</span>
-        <span className="p-1.5 rounded bg-surface border border-border font-semibold">2. Target Who</span>
-        <span className="p-1.5 rounded bg-surface border border-border font-semibold text-skill-strategy">3. Metric</span>
-        <span className="p-1.5 rounded bg-danger-bg border border-danger/25 font-bold text-danger">4. Non-Goals</span>
-      </div>
-    ),
-  },
-  'problem-statement-matrix': {
-    coreRule: '4-part diagnostic matrix specifying exact user persona, friction point, workaround failure, and business cost.',
-    whyItMatters: 'Kills premature solution-bias by keeping problems grounded in verified user pain.',
-    schematic: (
-      <div className="grid grid-cols-4 gap-1 text-center font-mono text-[10px]">
-        <span className="p-1.5 rounded bg-surface border border-border font-bold text-primary">Who</span>
-        <span className="p-1.5 rounded bg-surface border border-border font-semibold">Friction</span>
-        <span className="p-1.5 rounded bg-surface border border-border font-semibold">Workaround</span>
-        <span className="p-1.5 rounded bg-surface border border-border font-bold text-skill-strategy">Impact</span>
-      </div>
-    ),
-  },
-  'discovery-delivery-handoff': {
-    coreRule: 'Continuous research-to-backlog bridge connecting validated user insights directly into sprint objectives.',
-    whyItMatters: 'Prevents discovery research from gathering dust in unused slide decks.',
-    schematic: (
-      <div className="flex items-center justify-between text-center font-mono text-[10px] py-0.5">
-        <span className="flex-1 p-1.5 rounded bg-surface border border-border font-bold text-primary">User Research</span>
-        <span className="text-ink-muted px-1">⇄</span>
-        <span className="flex-1 p-1.5 rounded bg-surface border border-border font-semibold">Backlog Items</span>
-        <span className="text-ink-muted px-1">⇄</span>
-        <span className="flex-1 p-1.5 rounded bg-surface border border-border font-bold text-skill-strategy">Sprint Goals</span>
-      </div>
-    ),
-  },
-  'stakeholder-ledger': {
-    coreRule: 'Systematic weighting framework balancing cross-functional inputs against strategic product themes.',
-    whyItMatters: 'Stops roadmaps from devolving into reactive compromises for the loudest voices.',
-    schematic: (
-      <div className="grid grid-cols-4 gap-1 text-center font-mono text-[10px]">
-        <span className="p-1.5 rounded bg-surface border border-border">Sales</span>
-        <span className="p-1.5 rounded bg-surface border border-border">Support</span>
-        <span className="p-1.5 rounded bg-surface border border-border">Legal</span>
-        <span className="p-1.5 rounded bg-primary-soft border border-primary/30 font-bold text-primary">PM Weight</span>
-      </div>
-    ),
-  },
-  'ownership-zones-model': {
-    coreRule: 'Triad decision boundaries: PM owns Problem & Value, Eng owns Architecture, Design owns Interaction.',
-    whyItMatters: 'Eliminates micromanagement and territorial friction across the core triad.',
-    schematic: (
-      <div className="grid grid-cols-3 gap-1.5 text-center font-mono text-[10px]">
-        <span className="p-1.5 rounded bg-surface border border-border font-bold text-primary">PM: Value</span>
-        <span className="p-1.5 rounded bg-surface border border-border font-bold text-skill-strategy">Eng: Feasibility</span>
-        <span className="p-1.5 rounded bg-surface border border-border font-bold text-ai">Design: UX</span>
-      </div>
-    ),
-  },
-  'regulatory-surface-map': {
-    coreRule: 'Proactive audit mapping privacy (GDPR), accessibility (WCAG), and security constraints before build.',
-    whyItMatters: 'Prevents costly late-stage launch blockers and compliance liabilities.',
-    schematic: (
-      <div className="grid grid-cols-3 gap-1.5 text-center font-mono text-[10px]">
-        <span className="p-1.5 rounded bg-surface border border-border">Privacy (GDPR)</span>
-        <span className="p-1.5 rounded bg-surface border border-border">WCAG 2.1 AA</span>
-        <span className="p-1.5 rounded bg-surface border border-border">Auth / Security</span>
-      </div>
-    ),
-  },
-  'escalation-staircase': {
-    coreRule: '4-level alignment protocol: Data Alignment ➔ Tradeoff Framing ➔ Context Request ➔ Exec Decision.',
-    whyItMatters: 'Provides a non-defensive protocol to resolve cross-functional deadlocks fast.',
-    schematic: (
-      <div className="flex items-center justify-between text-center font-mono text-[10px] py-0.5">
-        <span className="px-1.5 py-1 rounded bg-surface border border-border">1. Data</span>
-        <span className="text-ink-muted">→</span>
-        <span className="px-1.5 py-1 rounded bg-surface border border-border">2. Tradeoff</span>
-        <span className="text-ink-muted">→</span>
-        <span className="px-1.5 py-1 rounded bg-surface border border-border">3. Context</span>
-        <span className="text-ink-muted">→</span>
-        <span className="px-1.5 py-1 rounded bg-primary-soft border border-primary/30 font-bold text-primary">4. Exec</span>
-      </div>
-    ),
-  },
-  'strategic-judgment-radar': {
-    coreRule: '6-axis craft competency benchmark evaluating real product capability across all key PM domains.',
-    whyItMatters: 'Replaces subjective performance reviews with measurable craft progression.',
-    schematic: (
-      <div className="grid grid-cols-6 gap-1 text-center font-mono text-[9px]">
-        {['Strategy', 'Discovery', 'Execution', 'Lead', 'Design', 'Tech'].map((d) => (
-          <span key={d} className="p-1 rounded bg-surface border border-border font-semibold text-primary">
-            {d}
-          </span>
-        ))}
-      </div>
-    ),
-  },
-  'integrated-practice-wheel': {
-    coreRule: 'Synthesis of all 90 lessons into instinctual, real-world product judgment.',
-    whyItMatters: 'Knowing exactly which diagnostic framework to trigger in ambiguous scenarios.',
-    schematic: (
-      <div className="p-1.5 rounded bg-surface border border-border text-center font-mono text-[10px] font-bold text-primary">
-        90 Lessons Unified ➔ Instinctual PM Craft
-      </div>
-    ),
-  },
-}
-
-export function FrameworksExplorer({ frameworks }: FrameworksExplorerProps) {
+export function FrameworksExplorer({ frameworks, details = [], header }: FrameworksExplorerProps) {
   const prefersReducedMotion = useReducedMotion()
-  // Cards are visible in the server HTML (the SEO audit flagged the old opacity: 0
-  // start). Only cards still off screen after hydration are hidden, then revealed.
+  // Rows are visible in the server HTML (the SEO audit flagged the old opacity: 0
+  // start). Only rows still off screen after hydration are hidden, then revealed.
   const revealRef = useRevealOnScroll(prefersReducedMotion)
+  const [query, setQuery] = useState('')
+  const [picked, setPicked] = useState(details[0]?.slug)
+
+  const needle = query.trim().toLowerCase()
+  const matches = (text: string) => text.toLowerCase().includes(needle)
+  const tabs = details.filter((fw) => matches(`${fw.title} ${fw.summary}`))
+  const list = frameworks.filter((fw) => matches(`${fw.name} ${fw.summary} ${fw.definition}`))
+  const selected = tabs.find((fw) => fw.slug === picked)?.slug ?? tabs[0]?.slug
+  const found = tabs.length + list.length
 
   return (
-    <div className="relative max-w-5xl mx-auto py-8">
-      
-      {/* ── Uniform Continuous Center Spine ─────────────────────────────── */}
-      <div
-        aria-hidden="true"
-        className="
-          absolute top-4 bottom-4
-          left-5 md:left-1/2 -translate-x-1/2
-          w-0.5 bg-gradient-to-b from-primary/80 via-border to-primary/80
-          pointer-events-none z-0
-        "
-      />
+    <>
+      <PageHead title={header.title} lead={header.lead}>
+        <SearchField label="Search frameworks" value={query} onChange={setQuery} />
+        <p role="status" className="mt-3 text-[0.9375rem] text-ink-muted empty:mt-0">
+          {needle ? (found === 0 ? `No frameworks match "${query.trim()}".` : `${found} ${found === 1 ? 'framework' : 'frameworks'} found.`) : ''}
+        </p>
+      </PageHead>
 
-      {/* ── Chronological Framework Timeline Stream ─────────────────────── */}
-      <div className="space-y-10 sm:space-y-12 relative z-10">
-        {frameworks.map((fw, index) => {
-          const isRight = index % 2 === 0
-          const lessonTag = `L${String(fw.lessonNumber).padStart(2, '0')}`
-          const details = COMPACT_DATA[fw.slug] || {
-            coreRule: fw.definition,
-            whyItMatters: fw.keyTakeaway,
-            schematic: null,
-          }
-
-          return (
-            <div
-              key={fw.slug}
-              id={fw.slug}
-              ref={revealRef}
-              className="relative flex items-center w-full"
-            >
-              
-              {/* Central Milestone Node Pin (Centered directly on the vertical line) */}
-              <div
-                className={cn(
-                  'absolute z-20 flex items-center justify-center transition-transform duration-200',
-                  'left-5 -translate-x-1/2 top-6', // Mobile
-                  'md:left-1/2 md:-translate-x-1/2 md:top-1/2 md:-translate-y-1/2', // Desktop
-                  'w-9 h-9 rounded-full bg-surface border-2 border-primary shadow-xs ring-4 ring-primary/10',
-                )}
+      {details.length > 0 && (
+        <div
+          hidden={tabs.length === 0}
+          className={cn(CONTAINER, 'relative -mt-5 grid gap-4 md:-mt-9 lg:grid-cols-[21.25rem_minmax(0,1fr)] lg:items-start lg:gap-10')}
+        >
+          <div role="group" aria-label="Choose a framework" className="flex min-w-0 gap-1.5 overflow-x-auto p-1 pt-8 md:pt-14 lg:grid lg:gap-0.5 lg:pt-[4.5rem]">
+            {tabs.map((fw) => (
+              <Button
+                key={fw.slug}
+                type="button"
+                variant="ghost"
+                aria-pressed={fw.slug === selected}
+                onClick={() => setPicked(fw.slug)}
+                className="h-auto min-h-12 shrink-0 justify-start rounded-xl px-4 py-2 text-left text-[1rem] font-normal text-ink-body max-lg:bg-surface-muted lg:whitespace-normal aria-pressed:bg-surface-muted aria-pressed:font-semibold aria-pressed:text-foreground max-lg:aria-pressed:bg-foreground max-lg:aria-pressed:text-background"
               >
-                <span className="text-[10px] font-mono font-bold text-primary">
-                  {lessonTag}
-                </span>
-              </div>
+                {fw.title}
+              </Button>
+            ))}
+          </div>
 
-              {/* Card Container (Cleanly offset from center spine - zero overlap) */}
-              <div
-                className={cn(
-                  'w-full pl-12 md:pl-0',
-                  isRight
-                    ? 'md:w-[calc(50%-2rem)] md:ml-auto'
-                    : 'md:w-[calc(50%-2rem)] md:mr-auto',
-                )}
-              >
-                <article className="
-                  group bg-surface border border-border rounded-xl p-4 sm:p-5 shadow-xs
-                  hover:border-primary/50 hover:shadow-[0_8px_24px_-6px_rgba(23,26,23,0.06)] hover:-translate-y-0.5
-                  transition-all duration-150 space-y-3 relative
-                ">
-                  
-                  {/* Horizontal Connector Arm to Node on Desktop */}
-                  <div
-                    aria-hidden="true"
-                    className={cn(
-                      'hidden md:block absolute top-1/2 -translate-y-1/2 w-8 h-px bg-border',
-                      isRight ? '-left-8' : '-right-8',
-                    )}
-                  />
+          {/* Every panel is in the HTML, so each framework page stays linked. */}
+          {details.map((fw) => (
+            <article key={fw.slug} hidden={fw.slug !== selected} className={cn(SHEET, 'min-w-0 px-6 py-7 md:min-h-[35rem] md:px-14 md:py-14 lg:col-start-2 lg:row-start-1')}>
+              <p className="text-[0.875rem] text-ink-muted">
+                {fw.citation.author}
+                {fw.citation.year ? `, ${fw.citation.year}` : ''}
+              </p>
+              <h2 className={cn(SPLIT_TITLE, 'mb-4 mt-2')}>{fw.title}</h2>
+              <p className="text-[1.1875rem] leading-normal text-foreground">{fw.whenToUse}</p>
+              <dl className={cn(HAIRLINE_ROWS, 'my-8')}>
+                <div className="grid gap-1 py-4 md:grid-cols-[7.5rem_minmax(0,1fr)] md:gap-4">
+                  <dt className="font-semibold text-primary">Example</dt>
+                  <dd className="text-ink-body">{fw.workedExample.scenario}</dd>
+                </div>
+                <div className="grid gap-1 py-4 md:grid-cols-[7.5rem_minmax(0,1fr)] md:gap-4">
+                  <dt className="font-semibold text-primary">Outcome</dt>
+                  <dd className="text-ink-body">{fw.workedExample.outcome}</dd>
+                </div>
+                <div className="grid gap-1 py-4 md:grid-cols-[7.5rem_minmax(0,1fr)] md:gap-4">
+                  <dt className="font-semibold text-primary">Taught in</dt>
+                  <dd>
+                    {fw.relatedLessons.map((lesson) => (
+                      <Link key={lesson.slug} href={`/lessons/${lesson.slug}`} prefetch={false} className={cn(LINK_TEXT, 'block py-1 no-underline')}>
+                        Lesson {lesson.lessonNumber}, {lesson.title}
+                      </Link>
+                    ))}
+                  </dd>
+                </div>
+              </dl>
+              <Link href={`/frameworks/${fw.slug}`} className={BUTTON_PRIMARY}>
+                See the worked example
+                <span className="sr-only">: {fw.title}</span>
+              </Link>
+            </article>
+          ))}
+        </div>
+      )}
 
-                  {/* Header Row */}
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-mono font-semibold uppercase px-2 py-0.5 rounded bg-surface-muted text-foreground">
-                      M0{fw.moduleNumber} · {fw.moduleTitle.split('&')[0].trim()}
-                    </span>
-                    <span className="text-[10px] font-mono font-semibold text-primary bg-primary-soft px-1.5 py-0.5 rounded">
-                      Lesson {fw.lessonNumber}
-                    </span>
-                  </div>
-
-                  {/* Title & Core Rule */}
-                  <div className="space-y-1">
-                    <h2 className="text-base sm:text-lg font-semibold text-foreground tracking-tight leading-snug">
-                      <dfn className="not-italic">{fw.name}</dfn>
-                    </h2>
-                    <p className="text-xs text-ink-muted leading-relaxed">
-                      {details.coreRule}
-                    </p>
-                  </div>
-
-                  {/* Visual Diagnostic Schematic */}
-                  <div className="p-2.5 bg-background border border-border/80 rounded-lg">
-                    {details.schematic}
-                  </div>
-
-                  {/* Why It Matters Callout */}
-                  <div className="p-2 rounded-lg bg-primary-soft/60 border border-primary/20 text-xs">
-                    <span className="font-semibold text-primary">Why it matters: </span>
-                    <span className="text-foreground">{details.whyItMatters}</span>
-                  </div>
-
-                  {/* Bottom Action Link */}
-                  <div className="pt-1 flex items-center justify-end">
-                    <Link
-                      href={`/lessons/${fw.lessonSlug}`}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:text-primary-hover transition-colors"
-                    >
-                      <span>Open Lesson Guide</span>
-                      <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-                    </Link>
-                  </div>
-
-                </article>
-              </div>
-
-            </div>
-          )
-        })}
-      </div>
-
-    </div>
+      <section
+        aria-labelledby="frameworks-list-heading"
+        className={cn(CONTAINER, SECTION_END, 'grid gap-6 pt-20 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-[clamp(2rem,6vw,5.5rem)] md:pt-[clamp(5rem,8vw,7.5rem)]')}
+      >
+        <div>
+          <h2 id="frameworks-list-heading" className={SPLIT_TITLE}>
+            Models from the lessons
+          </h2>
+          <p className="mt-3.5 text-ink-muted">
+            {frameworks.length} teaching models used across the curriculum. Some are Prodily&apos;s own, many build on established work.
+          </p>
+          <p className="mt-4 text-[0.9375rem] text-ink-muted">
+            Looking for quick definitions of individual terms?{' '}
+            <Link href="/glossary" className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center')}>
+              Browse the A to Z glossary
+            </Link>
+          </p>
+        </div>
+        <ul className={cn(HAIRLINE_ROWS, 'min-w-0 self-start')}>
+          {frameworks.map((fw) => (
+            <li key={fw.slug} hidden={!list.includes(fw)}>
+              <article id={fw.slug} ref={revealRef} className="scroll-mt-24">
+                <Link
+                  href={`/lessons/${fw.lessonSlug}`}
+                  prefetch={false}
+                  className="group grid gap-1 py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_5rem] lg:items-baseline lg:gap-7"
+                >
+                  <h3 className="font-display text-[1.125rem] font-semibold leading-snug text-foreground group-hover:text-primary">
+                    <dfn className="not-italic">{fw.name}</dfn>
+                  </h3>
+                  <span className="text-[0.96875rem] text-ink-muted">{fw.summary}</span>
+                  <span className="whitespace-nowrap text-ink-muted lg:text-right">Lesson {fw.lessonNumber}</span>
+                </Link>
+              </article>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   )
 }

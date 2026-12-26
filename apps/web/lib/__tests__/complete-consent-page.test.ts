@@ -80,7 +80,7 @@ describe('consent gate page render', () => {
     expect(html).not.toMatch(/id="signup-accept-terms"[^>]*checked=""/)
     expect(html).not.toMatch(/id="signup-confirm-age"[^>]*checked=""/)
 
-    const accept = html.match(/<button[^>]*>(?:(?!<\/button>)[\s\S])*Agree and Continue/)?.[0] ?? ''
+    const accept = html.match(/<button[^>]*>(?:(?!<\/button>)[\s\S])*Agree and continue/)?.[0] ?? ''
     expect(accept).not.toBe('')
     expect(accept).toMatch(/\sdisabled=""/)
     expect(html).toContain('Cancel and delete my new account')

@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache'
+import { PUBLIC_TESTIMONIALS_ENABLED } from '@/config/testimonials'
 import { createServiceRoleClient } from '@/lib/supabase'
 
 /**
@@ -24,6 +25,8 @@ export class TestimonialsService {
    * Fetches published testimonials for public Marketing site (GET /api/testimonials).
    */
   public static async getPublishedTestimonials(): Promise<PublishedTestimonial[]> {
+    if (!PUBLIC_TESTIMONIALS_ENABLED) return []
+
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
       return []
     }

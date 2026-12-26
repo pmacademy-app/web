@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { BRAND } from '@/lib/brand'
 import { STATIC_PAGE_DATES } from '@/config/content'
+import { PUBLIC_TESTIMONIALS_ENABLED } from '@/config/testimonials'
 import { FRAMEWORK_DETAILS } from '@/config/frameworks'
 import { blogPostPath, fetchBlogPosts } from '@/lib/blog'
 import { fetchGlossaryData, glossaryTermPath, isIndexableGlossaryTerm } from '@/lib/glossary'
@@ -19,10 +20,10 @@ const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl).replace(/\/$
  *  - The comprehensive product management glossary hub (/glossary) and one page per indexable term (/glossary/[slug])
  *  - All 90 public lesson preview pages (/lessons/lesson-001 ... /lessons/lesson-090) with real updatedAt
  *  - The blog and every published post
- *  - All publicly accessible user portfolios (/p/[username]) and public capstone case studies (/p/[username]/capstones/[moduleSlug])
+ *  - Public portfolios (/p/[username]) with at least one public finished capstone, and those public capstone case studies (/p/[username]/capstones/[moduleSlug])
  *
  * Excludes:
- *  - All private/unconfigured user portfolios (is_portfolio_public: false)
+ *  - Private portfolios, and public ones with no finished capstone (they still open, they are just nearly empty)
  *  - All authenticated/admin app routes (/dashboard, /settings, /admin, /academy, etc.)
  */
 // Rebuilt hourly: a build without the service key must not freeze an empty portfolio list.
@@ -60,12 +61,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly',
       priority: 0.6,
     },
-    {
-      url: `${siteUrl}/reviews`,
-      lastModified: new Date(STATIC_PAGE_DATES.reviews),
-      changeFrequency: 'weekly',
-      priority: 0.6,
-    },
+    ...(PUBLIC_TESTIMONIALS_ENABLED
+      ? [
+          {
+            url: `${siteUrl}/reviews`,
+            lastModified: new Date(STATIC_PAGE_DATES.reviews),
+            changeFrequency: 'weekly' as const,
+            priority: 0.6,
+          },
+        ]
+      : []),
     {
       url: `${siteUrl}/about`,
       lastModified: new Date(STATIC_PAGE_DATES.about),
@@ -141,10 +146,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const portfolioRoutes: MetadataRoute.Sitemap = []
   try {
     const supabase = createServiceRoleClient()
-    const publicPortfolios = await getPublicPortfolioSitemapEntries(supabase)
+    const publicPortfolios = (await getPublicPortfolioSitemapEntries(supabase)).filter((entry) => entry.capstones?.length)
     if (publicPortfolios.length === 0) {
-      // The helper returns [] on a failed read too, and this site always has public portfolios.
-      console.error('[sitemap] No public portfolios to list: check SUPABASE_SERVICE_ROLE_KEY and the users read.')
+      // The helper returns [] on a failed read too, and this site always has finished work.
+      console.error('[sitemap] No public portfolios to list: check SUPABASE_SERVICE_ROLE_KEY and the users and capstone_submissions reads.')
     }
     for (const entry of publicPortfolios) {
       portfolioRoutes.push({

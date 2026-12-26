@@ -38,6 +38,37 @@ async function claimDailyFlashcardXp(userId: string, flashcardId: string): Promi
 }
 
 type SrsRow = Tables<'user_flashcard_srs'>
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * What a review says about memory: days since the card was last seen, and whether it was known.
+ * Null for a card seen for the first time or seen again within a day.
+ */
+export function memoryCheck(
+  previous: Pick<SrsRow, 'next_review_at' | 'interval_days'> | null | undefined,
+  rating: number,
+  now: Date
+): { days_since: number; remembered: boolean } | null {
+  if (!previous) return null
+  // A card is always scheduled interval_days after the review that set it.
+  const lastSeen = Date.parse(previous.next_review_at) - previous.interval_days * DAY_MS
+  const days_since = Math.round((now.getTime() - lastSeen) / DAY_MS)
+  return days_since >= 1 ? { days_since, remembered: rating >= 3 } : null
+}
+
+/** Measurement only: a failed write never fails the review. */
+async function recordMemoryChecks(
+  supabase: SupabaseClient<Database>,
+  rows: Array<Database['public']['Tables']['flashcard_reviews']['Insert']>
+): Promise<void> {
+  if (rows.length === 0) return
+  try {
+    const { error } = await supabase.from('flashcard_reviews').insert(rows)
+    if (error) console.warn('[flashcards-service] memory check not recorded:', error.code, error.message)
+  } catch (err) {
+    console.warn('[flashcards-service] memory check not recorded:', err)
+  }
+}
 
 /**
  * Wraps a failed read so callers get an Error that names the table, with the driver
@@ -356,6 +387,9 @@ export async function recordFlashcardReview(
     }
   }
 
+  const memory = memoryCheck(srsData, rating, new Date())
+  if (memory) await recordMemoryChecks(supabase, [{ user_id: userId, flashcard_id: flashcardId, ...memory }])
+
   // 4. Award daily flashcard review XP via canonical XP service (deduplicated).
   // A failed read throws into the catch below, so XP is withheld rather than awarded
   // twice: a failed read used to look like "not awarded today".
@@ -553,6 +587,15 @@ export async function recordBatchFlashcardReviews(
       }
     }
   }
+
+  const reviewedAt = new Date()
+  await recordMemoryChecks(
+    supabase,
+    reviews.flatMap((review) => {
+      const memory = memoryCheck(srsMap.get(review.flashcardId), review.rating, reviewedAt)
+      return memory ? [{ user_id: userId, flashcard_id: review.flashcardId, ...memory }] : []
+    })
+  )
 
   // 4. Batch award daily review XP (deduplicated per card per local day). The read is
   // bounded to today in SQL, and a failure throws into the catch so XP is withheld

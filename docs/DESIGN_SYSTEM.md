@@ -54,3 +54,12 @@ Raw palette text classes (such as `text-emerald-*` and `text-amber-*`) are banne
 | `danger` | `text-danger` / `text-destructive` | `#C2410C` | 4.79:1 | 5.18:1 | Errors, destructive actions |
 | `ink-muted` | `text-ink-muted` | `#625A4E` | 6.28:1 | 6.79:1 | Secondary text |
 | `foreground` | `text-foreground` | `#171A17` | 16.24:1 | 17.55:1 | Body text and headings |
+
+## Public website
+
+The website, sign-in, onboarding, public portfolio and certificate pages have their own look, scoped to `.site-root` (`SITE_FONTS` in `apps/web/app/site-fonts.ts`). The signed-in app does not use it.
+
+- **Colours:** set under `.site-root` in `apps/web/app/globals.css`. `brand` (`#019E75`) is for decoration only, never under white text.
+- **Recipes:** type, buttons, fields and surfaces in `components/marketing/styles.ts`.
+- **Page parts:** `PageHead`, `SkyFrame`, `CtaCard`, `SplitSection` and `FaqRow` in `components/marketing/site/page-parts.tsx`.
+- **Sky pictures:** `public/marketing/site/sky-{hero,close,tall}.webp`, drawn for Prodily. Use them for the opening and closing of a page, not as general decoration.

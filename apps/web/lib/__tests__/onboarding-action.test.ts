@@ -356,6 +356,16 @@ describe('submitOnboarding Server Action & Session Refresh', () => {
       expect(updatePayload).not.toHaveProperty('website_url')
     })
 
+    it('saves a known "How did you hear" answer separately and ignores an unknown one', async () => {
+      const base = { goal: 'become_pm', career_role: 'beginner' }
+      expect(await submitOnboarding({ ...base, heard_from: 'youtube' })).toMatchObject({ success: true })
+      expect(mockDbUpdate.mock.calls.map((call) => call[0])).toContainEqual({ signup_heard_from: 'youtube' })
+
+      mockDbUpdate.mockClear()
+      expect(await submitOnboarding({ ...base, heard_from: 'tiktok' })).toMatchObject({ success: true })
+      expect(mockDbUpdate).toHaveBeenCalledTimes(1)
+    })
+
     it('still validates a deferred field when a value IS supplied (malformed username)', async () => {
       const result = await submitOnboarding({
         goal: 'become_pm',

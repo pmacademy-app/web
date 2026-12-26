@@ -17,6 +17,7 @@ import {
   getRequiredLessonsForVariant,
 } from '@/lib/capstone-threshold-experiment'
 import { NextLessonPanel, type NextLessonPanelData } from '@/components/dashboard/home/NextLessonPanel'
+import { FirstSteps } from '@/components/dashboard/home/FirstSteps'
 import { StreakGoalPanel } from '@/components/dashboard/home/StreakGoalPanel'
 import { TodaysPlan, type PlanItem } from '@/components/dashboard/home/TodaysPlan'
 import { RecentXpStrip, type XpStripItem } from '@/components/dashboard/home/RecentXpStrip'
@@ -202,7 +203,7 @@ export default async function DashboardPage() {
       title: activeNext.title,
       module: activeNext.module,
       moduleTitle: position.moduleTitle,
-      estimatedTime: `${activeNext.estimatedReadingTime} min`,
+      estimatedTime: `${activeNext.estimatedCompletionTime} min`,
       moduleDone: curriculumLessons.filter((l) => l.module === activeNext.module && completedLessonIds.has(l.id)).length,
       moduleTotal: curriculumLessons.filter((l) => l.module === activeNext.module).length,
       started: progressRows.some((p) => p.lesson_id === activeNext.id && p.status !== 'not_started'),
@@ -219,7 +220,7 @@ export default async function DashboardPage() {
         title: activeNext.title,
         module: activeNext.module,
         moduleTitle: position.moduleTitle,
-        estimatedTime: `${activeNext.estimatedReadingTime} min`,
+        estimatedTime: `${activeNext.estimatedCompletionTime} min`,
         moduleDone: curriculumLessons.filter((l) => l.module === activeNext.module && completedLessonIds.has(l.id)).length,
         moduleTotal: curriculumLessons.filter((l) => l.module === activeNext.module).length,
         started: progressRows.some((p) => p.lesson_id === activeNext.id && p.status !== 'not_started'),
@@ -344,6 +345,31 @@ export default async function DashboardPage() {
 
   const dateLabel = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: zone }).format(new Date())
 
+  // Until the first lesson is done there is no streak, XP or rank to show, only the way in.
+  if (nextLesson && completedLessonsCount === 0) {
+    const { module: firstModule } = nextLesson
+    const capstone = capstoneDefs.find((def) => getCurriculumModuleForCapstone(def.moduleSlug) === firstModule) ?? null
+    return (
+      <div className="mx-auto max-w-7xl space-y-5 pb-12">
+        <header>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">{dateLabel}</p>
+          <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-tight">
+            Welcome, {firstName(profile.name, profile.username)}
+          </h1>
+        </header>
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <NextLessonPanel lesson={nextLesson} level={level} totalXp={totalXp} firstSession={!nextLesson.started} newLearner />
+          <FirstSteps
+            lessonTime={nextLesson.estimatedTime}
+            requiredLessons={requiredCapstoneLessons}
+            moduleLessons={nextLesson.moduleTotal}
+            capstone={capstone}
+          />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto max-w-7xl space-y-5 pb-12">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -364,7 +390,7 @@ export default async function DashboardPage() {
       </header>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <NextLessonPanel lesson={nextLesson} level={level} totalXp={totalXp} firstSession={completedLessonsCount === 0 && nextLesson?.started === false} />
+        <NextLessonPanel lesson={nextLesson} level={level} totalXp={totalXp} />
         <StreakGoalPanel
           streak={streakStatus.effectiveCurrentStreak}
           best={streakStatus.longestStreak}

@@ -27,6 +27,8 @@ import type { OnboardingFieldOption } from '@/lib/settings/types'
 import { revalidatePublicPortfolio } from '@/lib/portfolio/portfolio-revalidate'
 import { evaluatePersistentRateLimit } from '@/lib/rate-limit'
 import { getClientIpBucket } from '@/lib/security/client-ip'
+import { sanitizeHeardFrom } from '@/lib/attribution/signup-attribution'
+import { persistSignupAttribution } from '@/lib/attribution/signup-attribution-server'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -38,6 +40,7 @@ export interface OnboardingData {
   // They remain in the payload for backward compatibility with any client that still sends them.
   goal: string // Primary goal — REQUIRED (drives completion + the recommended starting module)
   career_role: string // Experience level / Role — REQUIRED
+  heard_from?: string // Optional: one of HEARD_FROM_OPTIONS
   weekly_goal_lessons?: number | null
   session_minutes?: number | null
   name?: string // Deferred: display name
@@ -68,6 +71,7 @@ const optionId = z
 const onboardingSchema = profileUpdateSchema.extend({
   goal: z.string().trim().min(1, 'Please choose your primary learning goal.').pipe(optionId),
   career_role: z.string().trim().min(1, 'Please choose your experience level.').pipe(optionId),
+  heard_from: z.string().max(64).optional().nullable(),
   weekly_goal_lessons: z.number().nullable().optional(),
   session_minutes: z.number().nullable().optional(),
   username: z.string().max(64, 'Invalid username.').optional().nullable(),
@@ -443,6 +447,10 @@ export async function submitOnboarding(data: OnboardingData) {
       return { error: 'Failed to save profile information. Please try again.' }
     }
 
+    // Optional answer, best effort: an unknown value is dropped and a failed write is ignored.
+    const heardFrom = sanitizeHeardFrom(input.heard_from)
+    if (heardFrom) await persistSignupAttribution(dbSupabase, userId, { heardFrom })
+
     // A handle change moves the public portfolio: purge the cached pages under the old
     // handle (they must stop resolving) and the new one (a cached "unavailable" render).
     if (username && username !== previousUsername) {
@@ -480,6 +488,7 @@ export async function submitOnboarding(data: OnboardingData) {
         goal,
         career_role: careerRole,
         username_set: Boolean(username),
+        ...(heardFrom ? { heard_from: heardFrom } : {}),
       })
     )
 

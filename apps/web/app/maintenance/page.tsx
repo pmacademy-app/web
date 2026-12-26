@@ -1,4 +1,8 @@
+import { SITE_FONTS } from '@/app/site-fonts'
 import { BrandMarkProdily } from '@/components/brand/BrandLogo'
+import { SkyFrame } from '@/components/marketing/site/page-parts'
+import { PAGE_TITLE, SECTION_LEAD } from '@/components/marketing/styles'
+import { cn } from '@/lib/utils'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -9,27 +13,16 @@ export const metadata: Metadata = {
 
 export default function MaintenancePage() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
-      <div className="max-w-sm w-full text-center space-y-6">
-        <div className="flex justify-center">
-          <BrandMarkProdily size="md" />
+    <main className={cn(SITE_FONTS, 'bg-background py-2 md:py-4')}>
+      <SkyFrame className="flex min-h-[calc(100dvh-1rem)] flex-col items-center px-5 pb-16 pt-4 text-center md:min-h-[calc(100dvh-2rem)]">
+        <div className="rounded-[1.125rem] bg-surface px-[1.375rem] py-3">
+          <BrandMarkProdily size="sm" />
         </div>
-        <div className="space-y-2">
-          <h1 className="text-2xl font-bold font-serif text-foreground">
-            We&apos;ll be right back
-          </h1>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            Prodily is currently undergoing scheduled maintenance. We&apos;re working hard to improve your experience. Please check back shortly.
-          </p>
+        <div className="pt-24 md:pt-28">
+          <h1 className={cn(PAGE_TITLE, 'mx-auto max-w-[12em] text-surface')}>We&apos;ll be right back</h1>
+          <p className={cn(SECTION_LEAD, 'mx-auto mt-[1.375rem] text-sky-ink')}>Prodily is undergoing scheduled maintenance. Please check back shortly.</p>
         </div>
-        <div className="inline-flex items-center gap-2 text-xs text-muted-foreground border border-border rounded-full px-4 py-2">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
-          </span>
-          Maintenance in progress
-        </div>
-      </div>
-    </div>
+      </SkyFrame>
+    </main>
   )
 }

@@ -363,10 +363,10 @@ export class FakeQueryBuilder implements PromiseLike<{ data: unknown; error: Err
 
     if (this.isUpsert && this.mutationValues) {
       const rowsToUpsert = Array.isArray(this.mutationValues) ? this.mutationValues : [this.mutationValues]
-      const key = this.onConflictKey || 'id'
+      const keys = (this.onConflictKey || 'id').split(',')
       const upserted: TableRow[] = []
       for (const row of rowsToUpsert) {
-        const existingIdx = tableRows.findIndex((r) => r[key] === row[key])
+        const existingIdx = tableRows.findIndex((r) => keys.every((key) => r[key.trim()] === row[key.trim()]))
         if (existingIdx >= 0 && this.ignoreDuplicates) continue
         if (existingIdx >= 0) {
           const updatedRow = { ...tableRows[existingIdx], ...row, updated_at: new Date().toISOString() }

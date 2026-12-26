@@ -1,4 +1,7 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
+import { SITE_FONTS } from '@/app/site-fonts'
+
+export const viewport: Viewport = { themeColor: 'white' }
 
 export const metadata: Metadata = {
   title: 'Onboarding',
@@ -9,5 +12,6 @@ export const metadata: Metadata = {
 }
 
 export default function OnboardingLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>
+  // Website look: onboarding sits outside the (auth) layout.
+  return <div className={SITE_FONTS}>{children}</div>
 }

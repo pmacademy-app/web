@@ -64,10 +64,19 @@ function isOnboardingPath(value: string): boolean {
   return pathname === ONBOARDING_PAGE || pathname.startsWith(`${ONBOARDING_PAGE}/`)
 }
 
+/** Keeps an emailed link's id (lib/notifications/email-links.ts) through our own redirects. */
+function keepEmailId(url: URL, request: NextRequest): URL {
+  const em = request.nextUrl.searchParams.get('em')
+  if (em) url.searchParams.set('em', em)
+  return url
+}
+
 /** A redirect to `target`, carrying `next` when there is one. */
 function redirectWithNext(target: string, next: string | null, request: NextRequest): NextResponse {
   const url = new URL(target, request.url)
+  // `next` already holds the whole query, the email id included.
   if (next) url.searchParams.set('next', next)
+  else keepEmailId(url, request)
   return NextResponse.redirect(url)
 }
 
@@ -251,7 +260,7 @@ async function routeRequest(request: NextRequest, requestId: string): Promise<Ne
       request.cookies.get('sb-access-token')?.value || request.cookies.get('sb-refresh-token')?.value
     )
     if (hasAuthToken) {
-      return withReferralCookie(NextResponse.redirect(new URL('/academy', request.url)), refParam)
+      return withReferralCookie(NextResponse.redirect(keepEmailId(new URL('/academy', request.url), request)), refParam)
     }
   }
 
@@ -272,9 +281,10 @@ async function routeRequest(request: NextRequest, requestId: string): Promise<Ne
     if (accessToken || refreshToken) {
       const slug = path.replace(/^\/lessons\//, '').split('/')[0]
       const match = slug ? curriculum.lessons.find((l) => l.slug === slug) : null
-      const academyUrl = match
-        ? new URL(lessonPath(match.module, match.id), request.url)
-        : new URL('/academy', request.url)
+      const academyUrl = keepEmailId(
+        new URL(match ? lessonPath(match.module, match.id) : '/academy', request.url),
+        request
+      )
 
       if (match) {
         const supabase = createClient(supabaseUrl, supabaseAnonKey, {
@@ -553,7 +563,7 @@ async function routeRequest(request: NextRequest, requestId: string): Promise<Ne
 
     // Authenticated users are routed away to the learner dashboard, admins included:
     // the admin console is on its own host (ADMIN_SITE_URL) with its own login.
-    const response = NextResponse.redirect(new URL(AUTH_PAGE_TARGET_LEARNER, request.url))
+    const response = NextResponse.redirect(keepEmailId(new URL(AUTH_PAGE_TARGET_LEARNER, request.url), request))
     const sessionRes = newSession ? withSessionCookies(response, newSession) : response
     return withReferralCookie(sessionRes, refParam)
   }
@@ -646,7 +656,7 @@ async function routeRequest(request: NextRequest, requestId: string): Promise<Ne
       // Google sign-ups must accept the Terms before anything else, onboarding included.
       if (await needsConsent()) {
         const gateUrl = new URL(CONSENT_GATE_PAGE, request.url)
-        gateUrl.searchParams.set('next', path)
+        gateUrl.searchParams.set('next', returnPathOf(request) ?? path)
         const response = NextResponse.redirect(gateUrl)
         const sessionRes = newSession ? withSessionCookies(response, newSession) : response
         return withReferralCookie(sessionRes, refParam)
@@ -692,7 +702,7 @@ async function routeRequest(request: NextRequest, requestId: string): Promise<Ne
       // back into onboarding falls to the dashboard so this can never redirect to itself.
       const requested = sanitizeNextPath(request.nextUrl.searchParams.get('next'), AUTH_PAGE_TARGET_LEARNER)
       const target = isOnboardingPath(requested) ? AUTH_PAGE_TARGET_LEARNER : requested
-      const response = NextResponse.redirect(new URL(target, request.url))
+      const response = NextResponse.redirect(keepEmailId(new URL(target, request.url), request))
       const sessionRes = newSession ? withSessionCookies(response, newSession) : response
       return withReferralCookie(sessionRes, refParam)
     }
@@ -732,11 +742,12 @@ async function routeRequest(request: NextRequest, requestId: string): Promise<Ne
  *                           handler, not here.
  *   api/email/webhooks      Svix (Resend) / shared-secret (Brevo) signature auth.
  *   api/email/unsubscribe   One-time `unsubscribe_token` from the email itself.
+ *   api/email/pace          The same token; saves how often the weekly email comes.
  *   public marketing pages  about, contact, faq, frameworks, glossary, privacy,
  *                           reviews, terms, waitlist: static marketing content
  *                           with no session dependency.
  *
- * `api/email/*` is listed as its two concrete routes rather than as a namespace on
+ * `api/email/*` is listed as its concrete routes rather than as a namespace on
  * purpose: they authenticate by two different mechanisms, and a future
  * session-backed route added under that prefix must NOT inherit an exclusion by
  * accident.
@@ -774,7 +785,7 @@ export const config = {
      * - static files (css, js, images, robots, sitemap)
      * - favicon.ico
      */
-    '/((?!(?:_next/static|_next/image|content|brand|api/auth/callback|api/cron|api/internal|api/health|api/og|api/email/webhooks|api/email/unsubscribe|about|blog|contact|faq|frameworks|glossary|privacy|reviews|terms|waitlist)(?:/|$)|(?:favicon\\.ico|robots\\.txt|sitemap\\.xml|maintenance|curriculum)$|verify/|p/|lessons/|$|[^/]*\\.[^/]*$).*)',
+    '/((?!(?:_next/static|_next/image|content|brand|api/auth/callback|api/cron|api/internal|api/health|api/og|api/email/webhooks|api/email/unsubscribe|api/email/pace|about|blog|contact|faq|frameworks|glossary|privacy|reviews|terms|waitlist)(?:/|$)|(?:favicon\\.ico|robots\\.txt|sitemap\\.xml|maintenance|curriculum)$|verify/|p/|lessons/|$|[^/]*\\.[^/]*$).*)',
     // Every page on the dashboard address (lib/hosts.ts), so main-site pages there can
     // be sent back to prodily.app. The literal host must match APP_HOSTNAME.
     {

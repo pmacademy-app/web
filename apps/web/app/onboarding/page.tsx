@@ -36,7 +36,9 @@ export default async function OnboardingPage({ searchParams }: { searchParams: S
 
   // Phase 4: the single-screen wizard only needs the two path fields for pre-fill; identity
   // fields are deferred to Settings → Portfolio and are not surfaced here.
-  const typedProfile = profile as { goal?: string | null; career_role?: string | null } | null
+  const typedProfile = profile as
+    | { goal?: string | null; career_role?: string | null; signup_heard_from?: string | null }
+    | null
 
   return (
     <OnboardingWizard
@@ -48,6 +50,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: S
       }
       onboardingSettings={onboardingSettings || undefined}
       nextPath={nextPath}
+      askHeardFrom={!typedProfile?.signup_heard_from}
       hasCompletedLesson={(completedRows?.length ?? 0) > 0}
     />
   )

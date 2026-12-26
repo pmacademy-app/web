@@ -1,36 +1,19 @@
 /**
- * Proof section: the public portfolio, then the nine capstones behind it (server component).
+ * The free public portfolio, and one line on the certificate (server component).
  *
- * Placed so the outcome arrives before the mechanics. It carries one of the page's two
- * eyebrows. The sample portfolio link is held back until the exemplar portfolio is
- * finished (SAMPLE_PORTFOLIO_PATH in config/marketing.ts).
- *
- * ## Layout (round 2)
- *
- * The header spans the container: the section heading and lead on the left, the wall's
- * own heading and lead on the right, bottom-aligned, so neither column is
- * empty. The 3x3 wall then runs full width beneath it, and the signup CTA closes the
- * section once the proof has been shown.
+ * The learner on the page is made up (config/marketing.ts). The link to the exemplar
+ * portfolio is held back until it is finished.
  *
  * Copy rule for this file: capstones are deliverables the learner writes to a brief and
  * chooses to publish. Nothing here may describe them as checked, scored or marked.
- *
- * Client JavaScript here is limited to the islands it composes: Reveal (scroll entry),
- * SpotlightGroup (pointer glow on the wall) and HeroCtaLink (analytics on click).
  */
 
-import { HeroCtaLink } from '@/components/marketing/sections/hero-cta'
-import { PortfolioShowcase } from '@/components/marketing/sections/portfolio-showcase'
-import { Reveal } from '@/components/marketing/motion/reveal'
-import {
-  BAND_PLAIN,
-  CONTAINER,
-  EYEBROW,
-  EYEBROW_RULE,
-  SECTION_LEAD,
-  SECTION_TITLE,
-  SECTION_Y,
-} from '@/components/marketing/styles'
+import { FinalCtaLink } from '@/components/marketing/sections/final-cta-link'
+import { ExampleDocs } from '@/components/marketing/sections/hero-panes'
+import { BUTTON_PRIMARY, CONTAINER, SCROLL_OFFSET, SECTION_LEAD, SECTION_TITLE, SHEET, TINT_PANEL } from '@/components/marketing/styles'
+import { EXAMPLE_LEARNER_NAME } from '@/config/marketing'
+import { BRAND } from '@/lib/brand'
+import { cn } from '@/lib/utils'
 
 export function PortfolioSection() {
   return (
@@ -38,44 +21,32 @@ export function PortfolioSection() {
       id="portfolio"
       aria-labelledby="portfolio-heading"
       data-home-section="proof"
-      className={`${BAND_PLAIN} ${SECTION_Y} scroll-mt-24 lg:scroll-mt-28`}
+      className={cn(CONTAINER, SCROLL_OFFSET, 'pt-24 md:pt-[clamp(6rem,11vw,10rem)]')}
     >
-      <div className={CONTAINER}>
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end lg:gap-12">
-          <Reveal amount={0.25} className="min-w-0 lg:col-span-7">
-            <p className={`${EYEBROW} mb-5`}>
-              <span aria-hidden="true" className={EYEBROW_RULE} />
-              Portfolio
-            </p>
-            <h2 id="portfolio-heading" className={`${SECTION_TITLE} mb-5`}>
-              Finish with work you can show.
-            </h2>
-            <p className={SECTION_LEAD}>
-              Publish the pieces you are proud of. Share one link. No login to view.
-            </p>
-          </Reveal>
-
-          <Reveal
-            amount={0.25}
-            delay={80}
-            className="min-w-0 border-t border-border pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-10 lg:pt-0"
-          >
-            <h3 className="font-sans text-[clamp(1.25rem,2vw,1.5rem)] font-semibold leading-[1.2] tracking-[-0.015em] text-foreground text-balance">
-              Nine briefs. Nine deliverables.
-            </h3>
-            <p className="mt-3 text-body text-ink-muted leading-relaxed text-pretty max-w-[44ch]">
-              You write the opportunity brief, the PRD, the roadmap. You choose what goes
-              public.
-            </p>
-          </Reveal>
+      <div className={cn(TINT_PANEL, 'grid items-center gap-10 px-6 py-9 md:grid-cols-2 md:gap-12 md:px-10 md:py-16 lg:gap-20 lg:px-16')}>
+        <div className="min-w-0">
+          <h2 id="portfolio-heading" className={SECTION_TITLE}>
+            Your free public portfolio
+          </h2>
+          <p className={cn(SECTION_LEAD, 'mt-4')}>
+            One link to send to a hiring manager or add to LinkedIn. It shows the capstones you publish, your skill radar and your links. No
+            login to view.
+          </p>
+          <div className="mt-7 flex">
+            <FinalCtaLink
+              location="portfolio"
+              label="Create your portfolio"
+              signedInLabel="Edit your portfolio"
+              signedInPath="/settings?tab=portfolio"
+              className={cn(BUTTON_PRIMARY, 'max-sm:w-full')}
+            />
+          </div>
+          <p className="mt-6 text-[0.9375rem] text-ink-muted">Finish all 90 lessons and you also get a certificate anyone can check.</p>
         </div>
-
-        <Reveal amount={0.1} delay={120} className="mt-10 min-w-0 lg:mt-14">
-          <PortfolioShowcase />
-        </Reveal>
-
-        <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center lg:mt-12">
-          <HeroCtaLink location="portfolio" />
+        <div className={cn(SHEET, 'w-full min-w-0 px-6 pt-[1.375rem] pb-2.5 md:px-9 md:pt-8 md:pb-5')}>
+          <p className="text-[0.875rem] text-ink-muted">{BRAND.domain}/p/your-name</p>
+          <p className="mt-1 mb-6 font-display text-[1.875rem] font-semibold leading-[1.15] tracking-[-0.022em]">{EXAMPLE_LEARNER_NAME}</p>
+          <ExampleDocs />
         </div>
       </div>
     </section>

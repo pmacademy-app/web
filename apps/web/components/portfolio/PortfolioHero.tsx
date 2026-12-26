@@ -1,11 +1,17 @@
 import React from 'react'
 import Image from 'next/image'
-import { Flame, Zap, Award, GraduationCap, Globe, UserCheck } from 'lucide-react'
+import Link from 'next/link'
+import { Globe, UserCheck } from 'lucide-react'
 import type { PublicPortfolioPayload } from '@/lib/portfolio/portfolio-db'
 import { ShareButton } from '@/components/portfolio/ShareButton'
 import { validateOptionalUrl } from '@/lib/portfolio/portfolio'
 import { AvatarFrame } from '@/components/avatar/AvatarFrame'
 import { resolveFrame } from '@/lib/avatar/frames'
+import { BrandLogo } from '@/components/brand/BrandLogo'
+import { BUTTON_SECONDARY, BUTTON_SMALL, SHADOW_PAPER } from '@/components/marketing/styles'
+import { SkyFrame } from '@/components/marketing/site/page-parts'
+import { BRAND } from '@/lib/brand'
+import { cn } from '@/lib/utils'
 
 interface PortfolioHeroProps {
   user: PublicPortfolioPayload['user']
@@ -13,6 +19,10 @@ interface PortfolioHeroProps {
   hasFullCertificate?: boolean
   /** The learner's chosen frame, when they picked one in Settings. */
   avatarFrame?: string | null
+  /** Published capstones, shown as a fact when given. */
+  capstonesCount?: number
+  /** The portfolio's public address, shown in the top bar. */
+  address?: string
 }
 
 function LinkedInIcon({ className = 'w-4 h-4' }: { className?: string }) {
@@ -31,19 +41,31 @@ function GitHubIcon({ className = 'w-4 h-4' }: { className?: string }) {
   )
 }
 
-export function PortfolioHero({ user, hasFullCertificate = false, avatarFrame = null }: PortfolioHeroProps) {
-  const {
-    name,
-    username,
-    bio,
-    avatarUrl,
-    linkedinUrl,
-    githubUrl,
-    websiteUrl,
-    currentStreak,
-    totalXp,
-    levelInfo,
-  } = user
+/** White bar at the top of the public portfolio: logo, address, one action. */
+export function PortfolioTopBar({ address }: { address?: string }) {
+  return (
+    <div className="mx-auto flex h-[3.75rem] w-full max-w-[1200px] items-center justify-between gap-3 rounded-[0.9375rem] bg-surface pl-4 pr-1.5 text-foreground md:h-[4.25rem] md:rounded-[1.125rem] md:pl-[1.375rem] md:pr-3">
+      <Link
+        href="/"
+        aria-label={`Go to ${BRAND.fullName} homepage`}
+        className="inline-flex min-h-11 shrink-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      >
+        <BrandLogo variant="mark-prodily" size="sm" />
+      </Link>
+      {address ? <span className="min-w-0 truncate text-[0.875rem] text-ink-muted max-md:hidden">{address}</span> : null}
+      <Link href="/signup" className={cn(BUTTON_SECONDARY, BUTTON_SMALL, 'shrink-0 max-[359px]:px-2.5 max-[359px]:text-[0.8125rem]')}>
+        Build your own, free
+      </Link>
+    </div>
+  )
+}
+
+const PILL = 'inline-flex min-h-9 items-center rounded-[0.75rem] bg-surface px-3.5 text-[0.875rem] font-medium text-foreground'
+const SOCIAL =
+  'flex size-11 items-center justify-center rounded-[0.75rem] border border-border text-foreground transition-colors duration-200 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+
+export function PortfolioHero({ user, hasFullCertificate = false, avatarFrame = null, capstonesCount = 0, address }: PortfolioHeroProps) {
+  const { name, username, bio, avatarUrl, linkedinUrl, githubUrl, websiteUrl, currentStreak, totalXp, levelInfo } = user
 
   const getInitials = (text: string) => {
     return text
@@ -55,18 +77,25 @@ export function PortfolioHero({ user, hasFullCertificate = false, avatarFrame = 
       .toUpperCase()
   }
 
+  const lead =
+    bio ||
+    (capstonesCount > 0
+      ? `${capstonesCount} product document${capstonesCount === 1 ? '' : 's'}, written during the Prodily curriculum.`
+      : null)
+
   const isSafeLinkedIn = linkedinUrl && validateOptionalUrl(linkedinUrl) ? linkedinUrl : null
   const isSafeGitHub = githubUrl && validateOptionalUrl(githubUrl) ? githubUrl : null
   const isSafeWebsite = websiteUrl && validateOptionalUrl(websiteUrl) ? websiteUrl : null
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 md:p-8 shadow-sm space-y-6">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        {/* Left: Avatar + Details */}
-        <div className="flex items-start gap-4 md:gap-5 min-w-0 md:flex-1">
-          {/* Avatar inside its earned frame (lib/avatar/frames.ts) */}
+    <header className="pt-2 md:pt-4">
+      <SkyFrame picture="head" className="px-2 pb-[6rem] pt-2 text-center md:pb-[9.5rem] md:pt-4">
+        <PortfolioTopBar address={address} />
+        <div className="mx-auto max-w-[56rem] px-2 pt-10 md:pt-14">
+          {/* The learner's avatar inside its earned frame (lib/avatar/frames.ts). */}
+          <div className="flex justify-center">
           <AvatarFrame
-            size={96}
+            size={112}
             motion="full"
             frame={resolveFrame(
               {
@@ -79,136 +108,71 @@ export function PortfolioHero({ user, hasFullCertificate = false, avatarFrame = 
               avatarFrame
             )}
           >
-          <div className="relative w-full h-full rounded-full overflow-hidden bg-primary/10 flex items-center justify-center">
-            {avatarUrl ? (
-              <Image
-                src={avatarUrl}
-                alt={`${name}'s avatar`}
-                fill
-                unoptimized
-                className="object-cover"
-                sizes="76px"
-              />
-            ) : (
-              <span className="text-2xl md:text-3xl font-bold font-serif text-primary">
-                {getInitials(name || username)}
-              </span>
-            )}
-          </div>
+            <div className={cn('relative flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-primary/10', SHADOW_PAPER)}>
+              {avatarUrl ? (
+                <Image src={avatarUrl} alt={`${name}'s avatar`} fill unoptimized className="object-cover" sizes="112px" />
+              ) : (
+                <span className="font-display text-3xl font-extrabold text-primary">{getInitials(name || username)}</span>
+              )}
+            </div>
           </AvatarFrame>
+          </div>
 
-          <div className="space-y-1.5 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
-                Product Management Portfolio
+          <h1 className="mt-6 font-display text-[clamp(2.125rem,5vw,4.5rem)] font-bold leading-[1.06] tracking-[-0.035em] text-surface text-balance [overflow-wrap:anywhere]">
+            {name}
+            {user.isPortfolioVerified && (
+              <span title="Profile complete" role="img" aria-label="Profile complete" className="ml-3 inline-block align-middle">
+                <UserCheck className="size-7 text-sky-ink sm:size-9" aria-hidden="true" />
               </span>
-              {user.isFellow && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-emerald-500/10 text-success border border-emerald-500/25">
-                  <GraduationCap className="w-3 h-3" />
-                  Product Management Fellow
-                </span>
-              )}
-              <span className="text-xs text-muted-foreground font-mono">@{username}</span>
-            </div>
-
-            <h1 className="text-2xl md:text-3xl font-bold font-serif text-foreground leading-tight truncate flex items-center gap-2">
-              {name}
-              {user.isPortfolioVerified && (
-                <span title="Profile complete" role="img" aria-label="Profile complete">
-                  <UserCheck className="w-5 h-5 md:w-6 md:h-6 text-primary shrink-0" aria-hidden="true" />
-                </span>
-              )}
-            </h1>
-
-            {user.isFellow && (
-              <p className="text-xs md:text-sm font-semibold text-success flex items-center gap-1.5">
-                <GraduationCap className="w-4 h-4 shrink-0" />
-                Product Management Fellow at Prodily
-              </p>
             )}
+          </h1>
+          <p className="mt-2 text-[0.875rem] font-medium text-sky-ink [overflow-wrap:anywhere]">@{username} · Product Management Portfolio</p>
 
-            {/* Progression Level & XP */}
-            <div className="flex items-center gap-2 flex-wrap text-xs md:text-sm font-semibold text-muted-foreground">
-              <span className="text-primary font-bold">Level {levelInfo.level}</span>
-              <span>•</span>
-              <span className="text-foreground">{totalXp.toLocaleString()} Total XP</span>
+          {user.isFellow && (
+            <p className="mt-2 text-[1.0625rem] font-semibold text-surface">Product Management Fellow at Prodily</p>
+          )}
+
+          {lead && (
+            <p className="mx-auto mt-5 max-w-[34em] text-[1.0625rem] leading-[1.55] text-sky-ink text-pretty [overflow-wrap:anywhere] md:text-[1.1875rem]">{lead}</p>
+          )}
+
+          <ul className="mt-6 flex flex-wrap justify-center gap-2">
+            {capstonesCount > 0 && (
+              <li className={PILL}>
+                {capstonesCount} capstone{capstonesCount === 1 ? '' : 's'} published
+              </li>
+            )}
+            {hasFullCertificate && <li className={PILL}>Every lesson finished</li>}
+            <li className={PILL}>Level {levelInfo.level}</li>
+            <li className={PILL}>{totalXp.toLocaleString()} total XP</li>
+            <li className={PILL}>{currentStreak} day streak</li>
+          </ul>
+
+          {/* On a white tray, so the shared buttons keep their own look on the sky. */}
+          <div className="mt-6 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-[1rem] bg-surface p-2 text-left text-foreground [&_a]:min-h-11 [&_a]:min-w-11 [&_button]:min-h-11 [&_button]:min-w-11">
+            <ShareButton username={username} name={name} />
+            {(isSafeLinkedIn || isSafeGitHub || isSafeWebsite) && (
+            <div className="flex justify-center gap-2 max-sm:basis-full">
+            {isSafeLinkedIn && (
+              <a href={isSafeLinkedIn} target="_blank" rel="noopener noreferrer" className={SOCIAL} title={`${name}'s LinkedIn Profile`} aria-label={`${name}'s LinkedIn Profile`}>
+                <LinkedInIcon className="size-5" />
+              </a>
+            )}
+            {isSafeGitHub && (
+              <a href={isSafeGitHub} target="_blank" rel="noopener noreferrer" className={SOCIAL} title={`${name}'s GitHub Profile`} aria-label={`${name}'s GitHub Profile`}>
+                <GitHubIcon className="size-5" />
+              </a>
+            )}
+            {isSafeWebsite && (
+              <a href={isSafeWebsite} target="_blank" rel="noopener noreferrer" className={SOCIAL} title={`${name}'s Personal Website`} aria-label={`${name}'s Personal Website`}>
+                <Globe className="size-5" aria-hidden="true" />
+              </a>
+            )}
             </div>
+            )}
           </div>
         </div>
-
-        {/* Right: Share Button */}
-        <div className="self-start md:self-auto shrink-0">
-          <ShareButton username={username} name={name} />
-        </div>
-      </div>
-
-      {/* Bio */}
-      {bio && (
-        <p className="text-xs md:text-sm text-muted-foreground leading-relaxed max-w-3xl border-t border-border/50 pt-4">
-          {bio}
-        </p>
-      )}
-
-      {/* Metrics & Social Links Row */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border/60 pt-4 text-xs font-semibold">
-        {/* Metric Badges */}
-        <div className="flex items-center gap-4 flex-wrap">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 text-warning border border-amber-500/20 font-bold">
-            <Flame className="w-4 h-4 text-warning" />
-            <span>{currentStreak} Day Streak</span>
-          </div>
-
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20 font-bold">
-            <Zap className="w-4 h-4" />
-            <span>{totalXp.toLocaleString()} Total XP</span>
-          </div>
-
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary text-muted-foreground border border-border font-medium">
-            <Award className="w-4 h-4 text-primary" />
-            <span>Level {levelInfo.level} Learner</span>
-          </div>
-        </div>
-
-        {/* Social Links */}
-        <div className="flex items-center gap-2.5">
-          {isSafeLinkedIn && (
-            <a
-              href={isSafeLinkedIn}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-2.5 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-border bg-background hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
-              title={`${name}'s LinkedIn Profile`}
-              aria-label={`${name}'s LinkedIn Profile`}
-            >
-              <LinkedInIcon className="w-4 h-4 text-info" />
-            </a>
-          )}
-          {isSafeGitHub && (
-            <a
-              href={isSafeGitHub}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-2.5 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-border bg-background hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
-              title={`${name}'s GitHub Profile`}
-              aria-label={`${name}'s GitHub Profile`}
-            >
-              <GitHubIcon className="w-4 h-4" />
-            </a>
-          )}
-          {isSafeWebsite && (
-            <a
-              href={isSafeWebsite}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-2.5 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-border bg-background hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
-              title={`${name}'s Personal Website`}
-              aria-label={`${name}'s Personal Website`}
-            >
-              <Globe className="w-4 h-4 text-primary" />
-            </a>
-          )}
-        </div>
-      </div>
-    </div>
+      </SkyFrame>
+    </header>
   )
 }

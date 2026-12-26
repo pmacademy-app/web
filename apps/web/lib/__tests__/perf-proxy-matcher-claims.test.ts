@@ -197,6 +197,7 @@ describe('item 15: proxy matcher', () => {
       '/api/og/portfolio/x',
       '/api/email/webhooks',
       '/api/email/unsubscribe',
+      '/api/email/pace',
       '/api/auth/callback',
       '/_next/static/chunk.js',
       '/favicon.ico',

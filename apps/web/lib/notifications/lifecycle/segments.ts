@@ -20,6 +20,8 @@
  * not already used) so a single scheduler execution never sends the same person two lifecycle emails.
  */
 
+import { WEEKLY_EMAIL_KEYS } from '@/lib/growth/weekly-emails'
+
 /** Every sequence, in the order one learner is offered them. */
 export const LIFECYCLE_SEQUENCE_KEYS = [
   'lifecycle.streak_at_risk',
@@ -31,7 +33,7 @@ export const LIFECYCLE_SEQUENCE_KEYS = [
   'lifecycle.d7_never_started',
   'lifecycle.d14_never_started',
   'lifecycle.d30_never_started',
-  // Follow-ups (lib/growth/follow-ups.ts). The digest stays last: it never takes another's slot.
+  // Follow-ups (lib/growth/follow-ups.ts). The weekly ten stay last: they never take another's slot.
   'lifecycle.d60_quiet',
   'lifecycle.d90_quiet',
   'lifecycle.lesson_below_70',
@@ -39,7 +41,7 @@ export const LIFECYCLE_SEQUENCE_KEYS = [
   'lifecycle.capstone_changes',
   'lifecycle.next_module',
   'lifecycle.certificate_followup',
-  'lifecycle.weekly_digest',
+  ...WEEKLY_EMAIL_KEYS,
 ] as const
 
 export type LifecycleSequenceKey = (typeof LIFECYCLE_SEQUENCE_KEYS)[number]

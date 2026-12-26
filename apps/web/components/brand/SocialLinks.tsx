@@ -39,9 +39,9 @@ const SOCIAL_LINKS = [
 
 /**
  * Compact row of monochrome social links.
- * URLs are centralised in BRAND.social (lib/brand.ts).
+ * URLs are centralised in BRAND.social (lib/brand.ts). `named` writes the network next to its icon.
  */
-export function SocialLinks({ className }: { className?: string }) {
+export function SocialLinks({ className, named = false }: { className?: string; named?: boolean }) {
   return (
     <ul className={cn('flex items-center gap-2', className)}>
       {SOCIAL_LINKS.map(({ label, href, Icon }) => (
@@ -51,15 +51,15 @@ export function SocialLinks({ className }: { className?: string }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${BRAND.company} on ${label} (opens in a new tab)`}
-            className="
-              inline-flex items-center justify-center w-9 h-9 rounded-md
-              border border-border text-locked
-              hover:text-foreground hover:border-foreground/30
-              transition-colors duration-[120ms]
-              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
-            "
+            className={cn(
+              'inline-flex items-center justify-center rounded-md border border-border',
+              named ? 'min-h-11 gap-2 rounded-xl px-3.5 text-[0.9375rem] font-medium text-foreground' : 'h-9 w-9 text-locked',
+              'transition-colors duration-[120ms] hover:border-foreground/30 hover:text-foreground',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+            )}
           >
             <Icon className="w-[18px] h-[18px]" />
+            {named && label}
           </Link>
         </li>
       ))}

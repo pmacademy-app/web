@@ -30,12 +30,15 @@ export function NextLessonPanel({
   level,
   totalXp,
   firstSession = false,
+  newLearner = false,
 }: {
   lesson: NextLessonPanelData | null
   level: LevelInfo
   totalXp: number
   /** No lesson finished or opened yet: the button starts the first lesson and records it */
   firstSession?: boolean
+  /** No lesson finished yet: leaves out XP and the career ladder */
+  newLearner?: boolean
 }) {
   const nextTitle = level.xpRemaining > 0 ? getLevelTitle(level.level + 1) : null
   return (
@@ -56,7 +59,7 @@ export function NextLessonPanel({
             <span className="inline-flex items-center gap-1.5"><Clock className="size-4" />{lesson.estimatedTime} with quiz and reflection</span>
             <span className="inline-flex items-center gap-1.5"><Layers className="size-4" />Flashcards unlock on finish</span>
           </div>
-          {nextTitle && (
+          {nextTitle && !newLearner && (
             <p className="mt-4 flex items-start gap-2.5 rounded-xl border border-accent/30 bg-warning-bg px-3.5 py-2.5 text-sm leading-snug">
               <Zap className="mt-0.5 size-4 shrink-0 text-warning" />
               <span>
@@ -89,9 +92,11 @@ export function NextLessonPanel({
           <p className="mt-1.5 text-sm text-ink-muted">Review your flashcards and finish any open capstones to keep your streak going.</p>
         </>
       )}
-      <div className="mt-5 border-t border-border/70 pt-4">
-        <CareerLadder level={level} totalXp={totalXp} />
-      </div>
+      {!newLearner && (
+        <div className="mt-5 border-t border-border/70 pt-4">
+          <CareerLadder level={level} totalXp={totalXp} />
+        </div>
+      )}
     </section>
   )
 }

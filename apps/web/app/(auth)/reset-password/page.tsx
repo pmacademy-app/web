@@ -12,7 +12,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Eye, EyeOff, CheckCircle2, KeyRound } from 'lucide-react'
 import { createBrowserSupabaseClient } from '@/lib/supabase'
-import { BrandMarkProdily } from '@/components/brand/BrandLogo'
+import { AuthShell, AUTH_LEAD, AUTH_TITLE } from '@/components/marketing/site/auth-shell'
+import { cn } from '@/lib/utils'
+import { BUTTON_PRIMARY, FIELD, FIELD_LABEL, LINK_TEXT } from '@/components/marketing/styles'
 import { classifyAuthError, resolveApiAuthError } from '@/lib/auth/errors'
 import { AuthErrorNotice } from '@/components/auth/AuthErrorNotice'
 import { AuthSuccessNotice } from '@/components/auth/AuthSuccessNotice'
@@ -22,9 +24,13 @@ import { updatePasswordAction } from './actions'
 import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_MIN_LENGTH_MESSAGE,
-  PASSWORD_PLACEHOLDER,
   PASSWORD_MIN_LENGTH_HINT,
 } from '@/lib/auth/password-policy'
+
+/** Field look on the sign-in pages: 52px tall. */
+const INPUT = cn(FIELD, 'h-[3.25rem] md:text-base')
+const ERROR_TEXT = 'mt-1.5 text-[0.8125rem] font-medium text-destructive'
+const SUBMIT = cn(BUTTON_PRIMARY, 'w-full')
 
 const requestSchema = z.object({
   email: z.string().check(
@@ -76,7 +82,7 @@ function ResetPasswordFormContent() {
   // `access_token`/`refresh_token` out of `window.location.hash`, called
   // `supabase.auth.setSession()`, and relied on `AuthStateListener` noticing the
   // resulting SIGNED_IN event and POSTing the session to the bridge so the cookies got
-  // set — because the password update itself is server-side and reads those cookies.
+  // set, because the password update itself is server-side and reads those cookies.
   //
   // It was unreachable. This app sends recovery mail through its own Send Email Hook,
   // which builds a `token_hash` link to `/api/auth/callback` (see
@@ -148,7 +154,7 @@ function ResetPasswordFormContent() {
         }
 
         setIsSuccess(true)
-        setMessage('Your password has been updated successfully! Redirecting to login...')
+        setMessage('Your password has been updated. Taking you to log in…')
         updateForm.reset()
 
         setTimeout(() => {
@@ -166,7 +172,7 @@ function ResetPasswordFormContent() {
   const isLoading = isPending
 
   return (
-    <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
+    <div className="space-y-5">
       {errorMsg && (
         <AuthErrorNotice error={{ message: errorMsg }} />
       )}
@@ -176,10 +182,10 @@ function ResetPasswordFormContent() {
       )}
 
       {!isUpdateMode ? (
-        <form onSubmit={requestForm.handleSubmit(handleResetRequest)} method="post" className="space-y-4" noValidate>
+        <form onSubmit={requestForm.handleSubmit(handleResetRequest)} method="post" className="space-y-5" noValidate>
           <div>
-            <label htmlFor="reset-email" className="block text-xs font-semibold uppercase text-foreground/80 mb-1">
-              Email Address
+            <label htmlFor="reset-email" className={FIELD_LABEL}>
+              Email
             </label>
             <Input
               id="reset-email"
@@ -191,10 +197,11 @@ function ResetPasswordFormContent() {
               error={!!requestForm.formState.errors.email}
               aria-describedby={requestForm.formState.errors.email ? 'email-error' : undefined}
               placeholder="jane@example.com"
+              className={INPUT}
               {...requestForm.register('email')}
             />
             {requestForm.formState.errors.email && (
-              <p id="email-error" className="mt-1 text-xs text-destructive font-medium" role="alert">
+              <p id="email-error" className={ERROR_TEXT} role="alert">
                 {requestForm.formState.errors.email.message}
               </p>
             )}
@@ -202,18 +209,19 @@ function ResetPasswordFormContent() {
 
           <Button
             type="submit"
+            size="lg"
             loading={isPending}
             disabled={isLoading}
-            className="w-full"
+            className={SUBMIT}
           >
-            {isPending ? 'Sending Link...' : 'Send Reset Link →'}
+            {isPending ? 'Sending link…' : 'Send reset link'}
           </Button>
         </form>
       ) : (
-        <form onSubmit={updateForm.handleSubmit(handlePasswordUpdate)} method="post" className="space-y-4" noValidate>
+        <form onSubmit={updateForm.handleSubmit(handlePasswordUpdate)} method="post" className="space-y-5" noValidate>
           <div>
-            <label htmlFor="new-password" className="block text-xs font-semibold uppercase text-foreground/80 mb-1">
-              New Password
+            <label htmlFor="new-password" className={FIELD_LABEL}>
+              New password
             </label>
             <div className="relative">
               <Input
@@ -224,32 +232,31 @@ function ResetPasswordFormContent() {
                 disabled={isLoading || isSuccess}
                 error={!!updateForm.formState.errors.newPassword}
                 aria-describedby={updateForm.formState.errors.newPassword ? 'password-error' : 'password-hint'}
-                placeholder={PASSWORD_PLACEHOLDER}
-                className="pr-10"
+                className={cn(INPUT, 'pr-12')}
                 {...updateForm.register('newPassword')}
               />
               <button
                 type="button"
                 onClick={() => setShowNewPassword(!showNewPassword)}
                 aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                className="absolute right-1 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-[0.875rem] text-ink-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            <p id="password-hint" className="mt-1 text-[11px] text-muted-foreground">
+            <p id="password-hint" className="sr-only">
               {PASSWORD_MIN_LENGTH_HINT}
             </p>
             {updateForm.formState.errors.newPassword && (
-              <p id="password-error" className="mt-1 text-xs text-destructive font-medium" role="alert">
+              <p id="password-error" className={ERROR_TEXT} role="alert">
                 {updateForm.formState.errors.newPassword.message}
               </p>
             )}
           </div>
 
           <div>
-            <label htmlFor="confirm-password" className="block text-xs font-semibold uppercase text-foreground/80 mb-1">
-              Confirm New Password
+            <label htmlFor="confirm-password" className={FIELD_LABEL}>
+              Confirm new password
             </label>
             <div className="relative">
               <Input
@@ -260,21 +267,20 @@ function ResetPasswordFormContent() {
                 disabled={isLoading || isSuccess}
                 error={!!updateForm.formState.errors.confirmPassword}
                 aria-describedby={updateForm.formState.errors.confirmPassword ? 'confirm-error' : undefined}
-                placeholder="Re-enter your new password"
-                className="pr-10"
+                className={cn(INPUT, 'pr-12')}
                 {...updateForm.register('confirmPassword')}
               />
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                className="absolute right-1 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-[0.875rem] text-ink-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
             {updateForm.formState.errors.confirmPassword && (
-              <p id="confirm-error" className="mt-1 text-xs text-destructive font-medium" role="alert">
+              <p id="confirm-error" className={ERROR_TEXT} role="alert">
                 {updateForm.formState.errors.confirmPassword.message}
               </p>
             )}
@@ -282,31 +288,29 @@ function ResetPasswordFormContent() {
 
           <Button
             type="submit"
+            size="lg"
             loading={isPending}
             disabled={isLoading || isSuccess || !isMounted}
-            className={isMounted ? 'w-full' : 'w-full disabled:opacity-100'}
+            className={cn(SUBMIT, !isMounted && 'disabled:opacity-100')}
           >
             {isPending ? (
-              'Updating Password...'
+              'Updating password…'
             ) : isSuccess ? (
               <>
-                <CheckCircle2 className="w-4 h-4" /> Updated!
+                <CheckCircle2 className="size-5" /> Updated!
               </>
             ) : (
               <>
-                <KeyRound className="w-4 h-4" /> Update Password
+                <KeyRound className="size-5" /> Update password
               </>
             )}
           </Button>
         </form>
       )}
 
-      <div className="mt-6 text-center text-xs text-muted-foreground border-t border-border pt-4 flex justify-between items-center">
-        <Link
-          href="/login"
-          className="font-semibold text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 rounded"
-        >
-          ← Back to Log in
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <Link href="/login" className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center text-[0.875rem] font-normal')}>
+          Back to log in
         </Link>
         <Link
           href={isUpdateMode ? '/reset-password' : '/reset-password?mode=update'}
@@ -314,7 +318,7 @@ function ResetPasswordFormContent() {
             setErrorMsg(null)
             setMessage(null)
           }}
-          className="text-muted-foreground hover:underline text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 rounded"
+          className="inline-flex min-h-11 items-center rounded-sm text-[0.875rem] text-ink-muted hover:text-foreground hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           {isUpdateMode ? 'Need a new reset link?' : 'Have a recovery token?'}
         </Link>
@@ -325,20 +329,16 @@ function ResetPasswordFormContent() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="container mx-auto px-4 py-16 max-w-sm">
+    <AuthShell card="ladder">
       <Suspense
         fallback={
-          <div className="text-center">
-            <h1 className="text-2xl font-bold font-serif text-foreground mb-2">
-              Loading Reset Page...
-            </h1>
-          </div>
+          <h1 className={AUTH_TITLE}>Loading…</h1>
         }
       >
         <ResetPasswordHeader />
         <ResetPasswordFormContent />
       </Suspense>
-    </div>
+    </AuthShell>
   )
 }
 
@@ -348,15 +348,12 @@ function ResetPasswordHeader() {
   const isUpdateMode = mode === 'update'
 
   return (
-    <div className="text-center mb-8 flex flex-col items-center">
-      <BrandMarkProdily size="md" className="mb-4" />
-      <h1 className="text-2xl font-bold font-serif text-foreground mb-2">
-        {isUpdateMode ? 'Set your new password' : 'Reset Your Password'}
-      </h1>
-      <p className="text-xs text-muted-foreground">
+    <div className="mb-7">
+      <h1 className={AUTH_TITLE}>{isUpdateMode ? 'Set a new password' : 'Reset your password'}</h1>
+      <p className={AUTH_LEAD}>
         {isUpdateMode
-          ? 'Enter your new password below to secure your account.'
-          : "Enter your email and we'll send you a password reset link."}
+          ? `At least ${MIN_PASSWORD_LENGTH} characters.`
+          : 'Enter your email and we will send you a link.'}
       </p>
     </div>
   )

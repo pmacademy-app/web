@@ -65,10 +65,10 @@ describe('marketing.campaign', () => {
   })
 })
 
-it('new switches start off, except campaigns', () => {
+it('new switches start off, except campaigns and the weekly email', () => {
   const keys = [...cases.map(([name]) => `lifecycle.${name}`), 'contact.auto_reply', 'marketing.campaign'] as EmailAutomationKey[]
   for (const key of keys) {
     expect(AUTOMATION_METADATA.map((meta) => meta.key)).toContain(key)
-    expect(DEFAULT_AUTOMATION_TOGGLES[key]).toBe(key === 'marketing.campaign')
+    expect(DEFAULT_AUTOMATION_TOGGLES[key]).toBe(['marketing.campaign', 'lifecycle.weekly_digest'].includes(key))
   }
 })

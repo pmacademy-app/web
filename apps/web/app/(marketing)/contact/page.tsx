@@ -3,7 +3,9 @@ import Link from 'next/link'
 import { ContactForm } from '@/components/contact/ContactForm'
 import { SocialLinks } from '@/components/brand/SocialLinks'
 import { BRAND } from '@/lib/brand'
-import { Mail, Heart, ArrowRight } from 'lucide-react'
+import { PageHead } from '@/components/marketing/site/page-parts'
+import { BUTTON_SECONDARY, BUTTON_SMALL, CONTAINER, LINK_TEXT, SECTION_END, TINT_PANEL } from '@/components/marketing/styles'
+import { cn } from '@/lib/utils'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 
@@ -35,93 +37,54 @@ export const metadata: Metadata = {
   },
 }
 
+const SIDE_HEADING = 'font-display text-[1.25rem] font-bold leading-tight tracking-[-0.022em] text-foreground'
+const SIDE_LINK = cn(LINK_TEXT, 'inline-flex min-h-11 items-center')
+
 export default function ContactPage() {
   return (
-    <div className="container mx-auto px-4 pt-24 pb-16 lg:pt-28 lg:pb-20 max-w-3xl space-y-12">
-      <div className="text-center space-y-4 max-w-xl mx-auto">
-        <span className="text-xs font-bold uppercase tracking-wider text-primary px-3 py-1 rounded-full bg-primary/10 border border-primary/20">
-          GET IN TOUCH
-        </span>
-        <h1 className="text-4xl md:text-5xl font-bold font-serif text-foreground">
-          Have a question? Let&apos;s talk.
-        </h1>
-        <p className="text-base text-ink-muted leading-relaxed">
-          Questions about the curriculum, a technical issue, feedback, or something else? Send us a message and we&apos;ll get back to you.
-        </p>
+    <div>
+      <PageHead
+        title="Have a question? Let's talk"
+        lead="The curriculum, a technical issue, feedback, or something else. Send a message and we'll reply to the email you give."
+      />
+
+      <div className={cn(CONTAINER, 'relative -mt-5 md:-mt-11 grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_18.75rem] lg:gap-[5.5rem]')}>
+        <ContactForm />
+
+        <div className="space-y-10 text-[1rem] lg:pt-[5.75rem]">
+          <section>
+            <h2 className={SIDE_HEADING}>Need direct support?</h2>
+            <p className="mt-1.5 text-ink-muted">Email us if you&apos;re stuck, found a problem, or have a question about the curriculum.</p>
+            <a href={`mailto:${BRAND.supportEmail}`} className={SIDE_LINK}>
+              {BRAND.supportEmail}
+            </a>
+          </section>
+
+          <section>
+            <h2 className={cn(SIDE_HEADING, 'mb-3')}>Follow along</h2>
+            <SocialLinks named className="flex-wrap" />
+          </section>
+
+          <section>
+            <h2 className={SIDE_HEADING}>Support the mission</h2>
+            <p className="mt-1.5 text-ink-muted">{BRAND.fullName} is free. If it helped you, you can help keep it going.</p>
+            <Link href={BRAND.social.buyMeACoffee} target="_blank" rel="noopener noreferrer" className={SIDE_LINK}>
+              Buy Me a Coffee
+            </Link>
+          </section>
+        </div>
       </div>
 
-      {/* Contact Form */}
-      <ContactForm />
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Support Email Box */}
-        <div className="p-8 rounded-2xl border border-border bg-card space-y-4 shadow-xs flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <Mail className="w-5 h-5" />
-            </div>
-            <h2 className="text-xl font-bold font-serif text-foreground">
-              Need direct support?
-            </h2>
-            <p className="text-xs text-ink-muted leading-relaxed">
-              Email us if you&apos;re stuck, found a problem, or have a question about the curriculum.
-            </p>
+      <div className={cn(CONTAINER, SECTION_END, 'pt-[5.5rem]')}>
+        <section className={cn(TINT_PANEL, 'flex flex-wrap items-center justify-between gap-5 p-8 sm:px-10')}>
+          <div>
+            <h2 className={SIDE_HEADING}>Looking for a quick answer?</h2>
+            <p className="mt-1 text-ink-muted">Browse the most common questions about Prodily.</p>
           </div>
-
-          <a
-            href={`mailto:${BRAND.supportEmail}`}
-            className="text-sm font-bold text-primary hover:underline inline-flex items-center gap-1.5 pt-2"
-          >
-            <span>{BRAND.supportEmail}</span>
-            <ArrowRight className="w-4 h-4" />
-          </a>
-
-          <div className="pt-4 border-t border-border space-y-3">
-            <p className="text-xs font-bold text-foreground">Follow along</p>
-            <SocialLinks />
-          </div>
-        </div>
-
-        {/* Support Creator Box */}
-        <div className="p-8 rounded-2xl border border-amber-500/30 bg-amber-500/5 space-y-4 shadow-xs flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-warning flex items-center justify-center">
-              <Heart className="w-5 h-5" />
-            </div>
-            <h2 className="text-xl font-bold font-serif text-foreground">
-              Support Our Mission
-            </h2>
-            <p className="text-xs text-ink-muted leading-relaxed">
-              {BRAND.fullName} is 100% free. If our curriculum helped you build product skills or start your career, consider supporting us.
-            </p>
-          </div>
-
-          <Link
-            href={BRAND.social.buyMeACoffee}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-xs hover:bg-amber-600 transition-all self-start"
-          >
-            <span>☕ Buy Me a Coffee</span>
+          <Link href="/faq" className={cn(BUTTON_SECONDARY, BUTTON_SMALL)}>
+            View the FAQ
           </Link>
-        </div>
-      </div>
-
-      {/* FAQs shortcut */}
-      <div className="p-8 rounded-2xl border border-border bg-card/60 text-center space-y-3">
-        <h3 className="text-base font-bold text-foreground">
-          Looking for a quick answer?
-        </h3>
-        <p className="text-xs text-ink-muted">
-          Browse the most common questions about Prodily.
-        </p>
-        <Link
-          href="/faq"
-          className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
-        >
-          <span>View FAQs</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+        </section>
       </div>
     </div>
   )

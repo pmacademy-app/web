@@ -1,8 +1,14 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 
+import { SITE_FONTS_LAZY } from '@/app/site-fonts-lazy'
+import { BrandMarkProdily } from '@/components/brand/BrandLogo'
+import { SkyFrame } from '@/components/marketing/site/page-parts'
+import { BUTTON_GLASS, BUTTON_WHITE, PAGE_TITLE, SECTION_LEAD } from '@/components/marketing/styles'
+import { cn } from '@/lib/utils'
+
 export const metadata: Metadata = {
-  title: 'Page Not Found',
+  title: 'Page not found',
   description: 'This page is not in the curriculum.',
   robots: {
     index: false,
@@ -10,32 +16,26 @@ export const metadata: Metadata = {
   },
 }
 
-/**
- * 404 page — Sprint 3 error copy verbatim.
- */
 export default function NotFound() {
   return (
-    <div className="min-h-[70vh] pt-24 pb-16 lg:pt-28 lg:pb-20 flex flex-col items-center justify-center px-4 text-center">
-      <p className="text-body-sm text-ink-muted font-medium mb-3">404</p>
-      <h1 className="text-h1 font-semibold text-foreground mb-3">
-        This page is not in the curriculum.
-      </h1>
-      <p className="text-body text-ink-muted max-w-[480px] mb-8">
-        The link may be outdated, or the page may have moved.
-      </p>
-      <Link
-        href="/#curriculum"
-        className="
-          inline-flex items-center px-5 py-2.5
-          bg-primary text-primary-foreground
-          text-body-sm font-medium rounded-sm
-          hover:opacity-90 active:scale-[0.98]
-          transition-all duration-[120ms]
-          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
-        "
-      >
-        View Curriculum
-      </Link>
-    </div>
+    <main className={cn(SITE_FONTS_LAZY, 'bg-background py-2 md:py-4')}>
+      <SkyFrame className="flex min-h-[calc(100dvh-1rem)] flex-col items-center px-5 pb-16 pt-4 text-center md:min-h-[calc(100dvh-2rem)]">
+        <Link href="/" aria-label="Prodily home" className="rounded-[1.125rem] bg-surface px-[1.375rem] py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          <BrandMarkProdily size="sm" />
+        </Link>
+        <div className="pt-24 md:pt-28">
+          <h1 className={cn(PAGE_TITLE, 'mx-auto max-w-[12em] text-surface')}>This page is not in the curriculum</h1>
+          <p className={cn(SECTION_LEAD, 'mx-auto mt-[1.375rem] text-sky-ink')}>The link may be outdated, or the page may have moved.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link href="/curriculum" className={BUTTON_WHITE}>
+              View curriculum
+            </Link>
+            <Link href="/" className={BUTTON_GLASS}>
+              Go to homepage
+            </Link>
+          </div>
+        </div>
+      </SkyFrame>
+    </main>
   )
 }

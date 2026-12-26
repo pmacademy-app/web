@@ -1,94 +1,57 @@
 import React from 'react'
-import { BookOpen, Layers, CheckCircle2, TrendingUp } from 'lucide-react'
 import type { PublicPortfolioPayload } from '@/lib/portfolio/portfolio-db'
+import { SPLIT_TITLE, TINT_PANEL } from '@/components/marketing/styles'
+import { cn } from '@/lib/utils'
 
 interface PortfolioProgressProps {
   progress: PublicPortfolioPayload['progress']
 }
 
+function Meter({ value, max }: { value: number; max: number }) {
+  const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0
+  return (
+    <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-muted">
+      <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
+    </div>
+  )
+}
+
 export function PortfolioProgress({ progress }: PortfolioProgressProps) {
-  const {
-    completedLessonsCount,
-    totalLessonsCount,
-    completedModulesCount,
-    totalModulesCount,
-    progressPercentage,
-  } = progress
+  const { completedLessonsCount, totalLessonsCount, completedModulesCount, totalModulesCount, progressPercentage } = progress
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 md:p-8 shadow-sm space-y-6">
-      {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
-            <TrendingUp className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold font-serif text-foreground">
-              Curriculum Mastery & Progress
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Structured PM curriculum progress across 90 rigor-tested lessons.
-            </p>
-          </div>
-        </div>
+    <section
+      aria-label="Curriculum mastery and progress"
+      className={cn(TINT_PANEL, 'p-4 md:p-12')}
+    >
+      <h2 className={cn(SPLIT_TITLE, 'px-2 pt-2 md:px-0 md:pt-0')}>Curriculum mastery and progress</h2>
+      <p className="mt-3 px-2 text-[1.0625rem] leading-relaxed text-ink-muted text-pretty md:px-0">
+        {progressPercentage}% of the 90 lessons complete.
+      </p>
 
-        <div className="flex items-center gap-2 text-xs font-bold text-primary px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/20">
-          <CheckCircle2 className="w-4 h-4" />
-          <span>{progressPercentage}% Curriculum Complete</span>
+      <dl className="mt-6 grid gap-3 md:grid-cols-3">
+        <div className="rounded-[1rem] bg-surface p-5">
+          <dt className="text-[0.9375rem] font-semibold text-ink-muted">Lessons completed</dt>
+          <dd className="mt-1 font-display text-[2rem] font-bold leading-none tracking-[-0.03em] text-foreground">
+            {completedLessonsCount} <span className="text-[1.125rem] font-semibold text-ink-muted">/ {totalLessonsCount}</span>
+          </dd>
+          <dd><Meter value={completedLessonsCount} max={totalLessonsCount} /></dd>
         </div>
-      </div>
-
-      {/* Progress Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Completed Lessons */}
-        <div className="rounded-xl border border-border/80 bg-card/60 p-5 space-y-2">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground font-semibold">
-            <BookOpen className="w-4 h-4 text-primary" />
-            <span>Lessons Completed</span>
-          </div>
-          <div className="text-2xl font-bold text-foreground">
-            {completedLessonsCount} <span className="text-sm font-normal text-muted-foreground">/ {totalLessonsCount}</span>
-          </div>
-          <div className="w-full h-1.5 rounded-full bg-secondary overflow-hidden mt-2">
-            <div
-              className="h-full bg-primary transition-all rounded-full"
-              style={{ width: `${Math.min(100, Math.round((completedLessonsCount / totalLessonsCount) * 100))}%` }}
-            />
-          </div>
+        <div className="rounded-[1rem] bg-surface p-5">
+          <dt className="text-[0.9375rem] font-semibold text-ink-muted">Modules completed</dt>
+          <dd className="mt-1 font-display text-[2rem] font-bold leading-none tracking-[-0.03em] text-foreground">
+            {completedModulesCount} <span className="text-[1.125rem] font-semibold text-ink-muted">/ {totalModulesCount}</span>
+          </dd>
+          <dd><Meter value={completedModulesCount} max={totalModulesCount} /></dd>
         </div>
-
-        {/* Modules Completed */}
-        <div className="rounded-xl border border-border/80 bg-card/60 p-5 space-y-2">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground font-semibold">
-            <Layers className="w-4 h-4 text-primary" />
-            <span>Modules Completed</span>
-          </div>
-          <div className="text-2xl font-bold text-foreground">
-            {completedModulesCount} <span className="text-sm font-normal text-muted-foreground">/ {totalModulesCount}</span>
-          </div>
-          <div className="w-full h-1.5 rounded-full bg-secondary overflow-hidden mt-2">
-            <div
-              className="h-full bg-emerald-500 transition-all rounded-full"
-              style={{ width: `${Math.min(100, Math.round((completedModulesCount / totalModulesCount) * 100))}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Overall Completion */}
-        <div className="rounded-xl border border-border/80 bg-card/60 p-5 space-y-2">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground font-semibold">
-            <TrendingUp className="w-4 h-4 text-primary" />
-            <span>Total Completion</span>
-          </div>
-          <div className="text-2xl font-bold text-foreground">
+        <div className="rounded-[1rem] bg-surface p-5">
+          <dt className="text-[0.9375rem] font-semibold text-ink-muted">Total completion</dt>
+          <dd className="mt-1 font-display text-[2rem] font-bold leading-none tracking-[-0.03em] text-foreground">
             {progressPercentage}%
-          </div>
-          <p className="text-[11px] text-muted-foreground leading-tight">
-            Tracked lesson completions across curriculum.
-          </p>
+          </dd>
+          <dd className="mt-2 text-[0.875rem] leading-snug text-ink-muted">Tracked lesson completions across curriculum.</dd>
         </div>
-      </div>
-    </div>
+      </dl>
+    </section>
   )
 }

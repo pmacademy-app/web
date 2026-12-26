@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { withRoute } from '@/lib/api/with-route'
 import { BRAND } from '@/lib/brand'
 import { createServiceRoleClient } from '@/lib/supabase'
+import { HTML_HEADERS, cleanToken, findUserIdByToken, readPostToken, renderEmailLinkPage } from '@/lib/notifications/email-link-page'
 import { log } from '@/lib/monitoring/log'
 
 /**
@@ -27,51 +28,12 @@ import { log } from '@/lib/monitoring/log'
  * JSON error envelope instead of the styled page.
  */
 
-const HTML_HEADERS = { 'Content-Type': 'text/html; charset=utf-8' }
-
-type ServiceClient = ReturnType<typeof createServiceRoleClient>
-
 function wantsJson(request: Request): boolean {
   const format = new URL(request.url).searchParams.get('format')
   return format === 'json' || Boolean(request.headers.get('accept')?.includes('application/json'))
 }
 
-function cleanToken(value: unknown): string | null {
-  if (typeof value !== 'string') return null
-  const trimmed = value.trim()
-  return trimmed ? trimmed : null
-}
-
-/** Token from the URL first (one-click), then from a form body (confirm page). */
-async function readPostToken(request: Request): Promise<string | null> {
-  const fromQuery = cleanToken(new URL(request.url).searchParams.get('token'))
-  if (fromQuery) return fromQuery
-
-  const contentType = request.headers.get('content-type') || ''
-  if (contentType.includes('application/x-www-form-urlencoded') || contentType.includes('multipart/form-data')) {
-    try {
-      const form = await request.formData()
-      return cleanToken(form.get('token'))
-    } catch {
-      return null
-    }
-  }
-  return null
-}
-
-/** Throws on a read error so a database fault is never reported as a bad link. */
-async function findUserIdByToken(supabase: ServiceClient, token: string): Promise<string | null> {
-  const { data, error } = await supabase
-    .from('user_notification_preferences')
-    .select('user_id')
-    .eq('unsubscribe_token', token)
-    .maybeSingle()
-
-  if (error) throw new Error(`unsubscribe token lookup failed: ${error.message}`)
-  return (data as { user_id?: string } | null)?.user_id ?? null
-}
-
-async function performUnsubscribe(supabase: ServiceClient, userId: string): Promise<string | undefined> {
+async function performUnsubscribe(supabase: ReturnType<typeof createServiceRoleClient>, userId: string): Promise<string | undefined> {
   const { data: userRow, error: userError } = await supabase
     .from('users')
     .select('email')
@@ -118,7 +80,7 @@ function missingTokenResponse(isJson: boolean): Response {
     return NextResponse.json({ success: false, error: 'Missing unsubscribe token' }, { status: 400 })
   }
   return new NextResponse(
-    renderUnsubscribeHtml({
+    renderEmailLinkPage({
       title: 'Missing Unsubscribe Token',
       heading: 'Invalid Link',
       message: 'No unsubscribe token was provided in the request.',
@@ -133,7 +95,7 @@ function invalidTokenResponse(isJson: boolean): Response {
     return NextResponse.json({ success: false, error: 'Invalid or expired unsubscribe token' }, { status: 404 })
   }
   return new NextResponse(
-    renderUnsubscribeHtml({
+    renderEmailLinkPage({
       title: 'Invalid Link | ' + BRAND.fullName,
       heading: 'Invalid or Expired Link',
       message: 'This unsubscribe link is invalid or has expired. You can manage your preferences directly from settings.',
@@ -153,7 +115,7 @@ function failureResponse(isJson: boolean, err: unknown): Response {
     )
   }
   return new NextResponse(
-    renderUnsubscribeHtml({
+    renderEmailLinkPage({
       title: 'Error | ' + BRAND.fullName,
       heading: 'Unable to Unsubscribe',
       message: 'An unexpected error occurred. Please try again later or manage preferences in your account settings.',
@@ -188,12 +150,12 @@ export const GET = withRoute(
       }
 
       return new NextResponse(
-        renderUnsubscribeHtml({
+        renderEmailLinkPage({
           title: `Unsubscribe | ${BRAND.fullName}`,
           heading: 'Unsubscribe from emails?',
           message: `You will stop receiving non-essential notification emails from ${BRAND.fullName}. Essential security and account emails will still be delivered.`,
           tone: 'confirm',
-          confirmToken: token,
+          confirm: { action: '/api/email/unsubscribe', token, label: 'Unsubscribe' },
         }),
         {
           status: 200,
@@ -235,7 +197,7 @@ export const POST = withRoute(
       }
 
       return new NextResponse(
-        renderUnsubscribeHtml({
+        renderEmailLinkPage({
           title: `Unsubscribed | ${BRAND.fullName}`,
           heading: 'You have been unsubscribed',
           message: `You will no longer receive non-essential notification emails from ${BRAND.fullName}. Essential security and account updates will still be delivered.`,
@@ -248,60 +210,3 @@ export const POST = withRoute(
     }
   }
 )
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
-function renderUnsubscribeHtml(opts: {
-  title: string
-  heading: string
-  message: string
-  tone: 'success' | 'error' | 'confirm'
-  confirmToken?: string
-}) {
-  const headingColor = opts.tone === 'error' ? '#dc2626' : BRAND.colors.primary
-  const icon = opts.tone === 'success' ? '✓' : opts.tone === 'error' ? '⚠️' : ''
-  const form = opts.confirmToken
-    ? `<form method="post" action="/api/email/unsubscribe?token=${encodeURIComponent(opts.confirmToken)}">
-        <input type="hidden" name="token" value="${escapeHtml(opts.confirmToken)}">
-        <button type="submit">Unsubscribe</button>
-      </form>`
-    : ''
-  return `<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="robots" content="noindex">
-    <meta name="color-scheme" content="light">
-    <title>${opts.title}</title>
-    <style>
-      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: ${BRAND.colors.background}; padding: 40px 20px; text-align: center; color: ${BRAND.colors.foreground}; margin: 0; }
-      .card { max-width: 480px; margin: 0 auto; background: #ffffff; padding: 36px 28px; border-radius: 12px; border: 1px solid #e5e7eb; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-      .icon { font-size: 36px; margin-bottom: 12px; }
-      h1 { color: ${headingColor}; font-size: 22px; margin: 0 0 12px 0; font-weight: 700; }
-      p { color: #4b5563; font-size: 14px; line-height: 1.6; margin: 0 0 20px 0; }
-      form { margin: 0 0 16px 0; }
-      button { font: inherit; font-size: 14px; font-weight: 600; color: #ffffff; background: ${BRAND.colors.primary}; border: 1px solid ${BRAND.colors.primary}; padding: 10px 20px; border-radius: 6px; cursor: pointer; }
-      button:focus-visible, a:focus-visible { outline: 2px solid ${BRAND.colors.primary}; outline-offset: 2px; }
-      a { display: inline-block; color: ${BRAND.colors.primary}; font-size: 14px; font-weight: 600; text-decoration: none; border: 1px solid ${BRAND.colors.primary}; padding: 8px 16px; border-radius: 6px; }
-      a:hover { background-color: #f3f4f6; }
-    </style>
-  </head>
-  <body>
-    <div class="card">
-      ${icon ? `<div class="icon">${icon}</div>` : ''}
-      <h1>${opts.heading}</h1>
-      <p>${opts.message}</p>
-      ${form}
-      <a href="/settings?tab=notifications">Manage Notification Settings</a>
-    </div>
-  </body>
-</html>`
-}

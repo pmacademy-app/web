@@ -198,10 +198,10 @@ describe('retention for the security event tables', () => {
     expect(outcome.error).toBeDefined()
   })
 
-  it('a whole sweep against a database without the migration reports the two tables as skipped', async () => {
+  it('a whole sweep against a database without the migration reports the held tables as skipped', async () => {
     const result = await runRetentionSweep(missingTableDb('PGRST205'), { dryRun: true, now: NOW })
     const skipped = result.rules.filter((r) => r.skipped).map((r) => r.id).sort()
-    expect(skipped).toEqual(['security_digests', 'security_event_counts'])
+    expect(skipped).toEqual(['email_visits', 'flashcard_reviews', 'lesson_study', 'security_digests', 'security_event_counts'])
   })
 
   it('deletes each expired day once, however many rows it holds', async () => {

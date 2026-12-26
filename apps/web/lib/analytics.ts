@@ -20,7 +20,7 @@ declare global {
 
 // ─── Event definitions ────────────────────────────────────────────────────────
 
-export type HeroCTALocation = 'nav' | 'hero' | 'why' | 'portfolio' | 'community' | 'final_cta'
+export type HeroCTALocation = 'nav' | 'hero' | 'why' | 'portfolio' | 'fellow' | 'community' | 'final_cta'
 
 // ─── Marketing homepage (redesign) ───────────────────────────────────────────
 
@@ -28,11 +28,15 @@ export type HeroCTALocation = 'nav' | 'hero' | 'why' | 'portfolio' | 'community'
 export type HomeSection =
   | 'hero'
   | 'proof'
+  | 'fellow'
+  | 'example'
+  | 'founder'
   | 'leave-with'
   | 'skill-radar'
   | 'sample-lesson'
   | 'how-it-works'
   | 'curriculum'
+  | 'facts'
   | 'why'
   | 'testimonials'
   | 'faq'
@@ -54,12 +58,11 @@ export type HomeSecondaryCTATarget =
   | 'sample_lesson'
   | 'curriculum'
   | 'sample_portfolio'
+  | 'portfolio'
   | 'verify_certificate'
   | 'glossary'
   | 'frameworks'
 
-export type RadarPreviewState = 'module_1' | 'module_9'
-export type WhyCompareState = 'certificate' | 'portfolio'
 export type NavSurface = 'desktop' | 'mobile'
 /** Where a signed-in visitor saw the "Go to dashboard" swap of the signup CTA. */
 export type DashboardCTALocation = HeroCTALocation
@@ -91,8 +94,6 @@ type EventMap = {
   home_section_view:           { section: HomeSection }
   home_secondary_cta_click:    { location: HomeSecondaryCTALocation; target: HomeSecondaryCTATarget }
   sample_lesson_card_click:    { lesson_slug: string; position: number }
-  radar_preview_toggle:        { state: RadarPreviewState }
-  why_compare_toggle:          { state: WhyCompareState }
   nav_link_click:              { label: string; href: string; surface: NavSurface }
   nav_login_click:             { surface: NavSurface }
   footer_link_click:           { group: string; label: string; href: string }
@@ -100,6 +101,7 @@ type EventMap = {
   quick_start_opened:       { mode: QuickStartMode }
   quick_start_step_viewed:  { step: number; step_title: string }
   quick_start_completed:    Record<string, never>
+  sign_up: Record<string, never>
   quick_start_skipped:      { at_step: number }
   quick_start_reopened:     Record<string, never>
 
@@ -232,16 +234,6 @@ export function trackSampleLessonCardClick(lessonSlug: string, position: number)
   trackEvent('sample_lesson_card_click', { lesson_slug: lessonSlug, position })
 }
 
-/** Fired when the Skill Radar concept preview is switched between states. */
-export function trackRadarPreviewToggle(state: RadarPreviewState) {
-  trackEvent('radar_preview_toggle', { state })
-}
-
-/** Fired when the Why section before/after toggle is switched. */
-export function trackWhyCompareToggle(state: WhyCompareState) {
-  trackEvent('why_compare_toggle', { state })
-}
-
 /** Fired when a marketing nav link is clicked. */
 export function trackNavLinkClick(label: string, href: string, surface: NavSurface) {
   trackEvent('nav_link_click', { label, href, surface })
@@ -270,6 +262,11 @@ export function trackQuickStartOpened(mode: QuickStartMode) {
 /** Fired when a Quick Start step is viewed. */
 export function trackQuickStartStepViewed(step: number, stepTitle: string) {
   trackEvent('quick_start_step_viewed', { step, step_title: stepTitle })
+}
+
+/** Fired when a new learner finishes onboarding: Google's own name for a signup. */
+export function trackSignUp() {
+  trackEvent('sign_up')
 }
 
 /** Fired when Quick Start is completed. */

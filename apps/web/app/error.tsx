@@ -1,8 +1,14 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect } from 'react'
 
+import { SITE_FONTS_LAZY } from '@/app/site-fonts-lazy'
+import { BrandMarkProdily } from '@/components/brand/BrandLogo'
+import { SkyFrame } from '@/components/marketing/site/page-parts'
+import { BUTTON_WHITE, PAGE_TITLE, SECTION_LEAD } from '@/components/marketing/styles'
 import { reportClientError } from '@/lib/monitoring/client-error-beacon'
+import { cn } from '@/lib/utils'
 
 /**
  * Root segment error boundary. It renders *inside* the root layout, so it must
@@ -26,33 +32,20 @@ export default function RootSegmentError({
   }, [error])
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 text-center bg-background">
-      <p className="text-body-sm text-ink-muted font-medium mb-3">500</p>
-      <h1 className="text-h1 font-semibold text-foreground mb-3">
-        We hit an unexpected issue.
-      </h1>
-      <p className="text-body text-ink-muted max-w-[480px] mb-8">
-        Refresh the page or try again in a moment.
-      </p>
-      {error.digest && (
-        <p className="text-body-sm text-ink-muted font-mono mb-8 break-all">
-          Error ID: {error.digest}
-        </p>
-      )}
-      <button
-        type="button"
-        onClick={reset}
-        className="
-          inline-flex items-center px-5 py-2.5
-          bg-primary text-primary-foreground
-          text-body-sm font-medium rounded-sm
-          hover:opacity-90 active:scale-[0.98]
-          transition-all duration-[120ms]
-          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
-        "
-      >
-        Refresh
-      </button>
-    </div>
+    <main className={cn(SITE_FONTS_LAZY, 'bg-background py-2 md:py-4')}>
+      <SkyFrame className="flex min-h-[calc(100dvh-1rem)] flex-col items-center px-5 pb-16 pt-4 text-center md:min-h-[calc(100dvh-2rem)]">
+        <Link href="/" aria-label="Prodily home" className="rounded-[1.125rem] bg-surface px-[1.375rem] py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          <BrandMarkProdily size="sm" />
+        </Link>
+        <div className="pt-24 md:pt-28">
+          <h1 className={cn(PAGE_TITLE, 'mx-auto max-w-[12em] text-surface')}>We hit an unexpected issue.</h1>
+          <p className={cn(SECTION_LEAD, 'mx-auto mt-[1.375rem] text-sky-ink')}>Refresh the page or try again in a moment.</p>
+          {error.digest && <p className="mt-6 break-all font-mono text-[0.875rem] text-sky-ink">Error ID: {error.digest}</p>}
+          <button type="button" onClick={reset} className={cn(BUTTON_WHITE, 'mt-8')}>
+            Refresh
+          </button>
+        </div>
+      </SkyFrame>
+    </main>
   )
 }

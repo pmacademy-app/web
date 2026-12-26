@@ -1,10 +1,12 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Send, CheckCircle2, AlertCircle } from 'lucide-react'
+import { CheckCircle2, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { BUTTON_PRIMARY, FIELD, FIELD_LABEL, SHEET } from '@/components/marketing/styles'
 import { apiGet, apiPost } from '@/lib/api/client'
+import { cn } from '@/lib/utils'
 
 export function ContactForm() {
   const [name, setName] = useState('')
@@ -70,18 +72,13 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} method="post" className="p-8 rounded-2xl border border-border bg-card space-y-5 shadow-xs">
-      <h2 className="text-xl font-bold font-serif text-foreground">Send us a message</h2>
-      <p className="text-xs text-muted-foreground leading-relaxed">
-        Tell us what you need help with and we&apos;ll respond at the email address you provide.
-      </p>
-
+    <form onSubmit={handleSubmit} method="post" className={cn(SHEET, 'space-y-5 p-6 sm:p-12')}>
       {success && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-success flex items-start gap-3 text-xs font-semibold">
-          <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
+        <div role="status" className="flex items-start gap-3 rounded-2xl bg-success-bg p-4 text-success">
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-bold text-sm">Message Sent Successfully!</p>
-            <p className="text-muted-foreground mt-0.5 font-normal">
+            <p className="font-bold">Message sent</p>
+            <p className="mt-0.5 text-[1rem] text-foreground/80">
               Thank you for reaching out. We received your message and will respond to <strong>{email}</strong> shortly.
             </p>
           </div>
@@ -89,104 +86,98 @@ export function ContactForm() {
       )}
 
       {error && (
-        <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive flex items-start gap-3 text-xs font-semibold">
-          <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+        <div role="alert" className="flex items-start gap-3 rounded-2xl bg-danger-bg p-4 text-danger">
+          <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-bold">Submission Error</p>
-            <p className="mt-0.5 font-normal">{error}</p>
+            <p className="font-bold">Submission error</p>
+            <p className="mt-0.5 text-[1rem] text-foreground/80">{error}</p>
           </div>
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <label htmlFor="contact-name" className="text-xs font-bold text-foreground">
-            Your Name <span className="text-destructive">*</span>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="contact-name" className={FIELD_LABEL}>
+            Your name <span className="text-danger">*</span>
           </label>
           <Input
             id="contact-name"
+            name="name"
             type="text"
+            autoComplete="name"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Jane Doe"
-            className="rounded-xl"
+            className={cn(FIELD, 'h-auto')}
           />
         </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="contact-email" className="text-xs font-bold text-foreground">
-            Your Email <span className="text-destructive">*</span>
+        <div>
+          <label htmlFor="contact-email" className={FIELD_LABEL}>
+            Your email <span className="text-danger">*</span>
           </label>
           <Input
             id="contact-email"
+            name="email"
             type="email"
+            autoComplete="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="jane@example.com"
-            className="rounded-xl"
+            className={cn(FIELD, 'h-auto')}
           />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="space-y-1.5 sm:col-span-2">
-          <label htmlFor="contact-subject" className="text-xs font-bold text-foreground">
-            Subject <span className="text-destructive">*</span>
-          </label>
-          <Input
-            id="contact-subject"
-            type="text"
-            required
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            placeholder="Question regarding Module 4 Capstone"
-            className="rounded-xl"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <label htmlFor="contact-category" className="text-xs font-bold text-foreground">
-            Topic Category
-          </label>
-          <select
-            id="contact-category"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
-          >
-            <option value="general">General Inquiry</option>
-            <option value="curriculum">Curriculum / Content</option>
-            <option value="bug">Technical Issue / Bug</option>
-            <option value="partnership">Partnership / Press</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <label htmlFor="contact-message" className="text-xs font-bold text-foreground">
-          Message <span className="text-destructive">*</span>
+      <div>
+        <label htmlFor="contact-subject" className={FIELD_LABEL}>
+          Subject <span className="text-danger">*</span>
         </label>
-        <textarea
-          id="contact-message"
+        <Input
+          id="contact-subject"
+          name="subject"
+          type="text"
+          autoComplete="off"
           required
-          rows={5}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="How can we help you?"
-          className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/50 leading-relaxed"
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          placeholder="Question about the Module 4 capstone"
+          className={cn(FIELD, 'h-auto')}
         />
       </div>
 
-      <Button
-        type="submit"
-        loading={loading}
-        disabled={loading}
-        className="rounded-xl font-bold"
-      >
-        {!loading && <Send className="w-4 h-4" />}
-        <span>{loading ? 'Sending Message...' : 'Send Message'}</span>
+      <div>
+        <label htmlFor="contact-category" className={FIELD_LABEL}>
+          Topic category
+        </label>
+        <select id="contact-category" name="category" value={category} onChange={(e) => setCategory(e.target.value)} className={cn(FIELD, 'select-chevron cursor-pointer pr-11')}>
+          <option value="general">General inquiry</option>
+          <option value="curriculum">Curriculum or content</option>
+          <option value="bug">Technical issue or bug</option>
+          <option value="partnership">Partnership or press</option>
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="contact-message" className={FIELD_LABEL}>
+          Message <span className="text-danger">*</span>
+        </label>
+        <textarea
+          id="contact-message"
+          name="message"
+          required
+          rows={6}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="How can we help you?"
+          className={cn(FIELD, 'min-h-40 py-3 leading-relaxed')}
+        />
+      </div>
+
+      <Button type="submit" loading={loading} disabled={loading} className={cn(BUTTON_PRIMARY, 'h-auto')}>
+        <span>{loading ? 'Sending message…' : 'Send message'}</span>
       </Button>
     </form>
   )

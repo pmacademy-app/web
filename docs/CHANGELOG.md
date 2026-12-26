@@ -2,6 +2,36 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
+## [Website redesign] (2026-12-26, branch `redesign/marketing-site`)
+
+No SQL. Public website, sign-in and onboarding, plus the first dashboard a new learner sees. The rest of the signed-in app keeps its look.
+
+- **New look:** white pages, navy and brand green, a framed cloud sky, new header and footer.
+- **Home:** leads with writing a first product document. Lesson 1 is the main button and needs no account. New sections: how it works, a shortened example capstone and the founder. The example uses a made-up bill splitting app, not the real brief.
+- **Lessons 1 to 3:** the public pages of the three sample lessons show the whole lesson, not a preview.
+- **First dashboard:** until lesson 1 is done, it shows that lesson and the three steps to the first capstone. Streak, XP, leaderboard and badges appear after it.
+- **Lesson time on the dashboard:** now counts the quiz and reflection, as its label says.
+- **All other public pages** rebuilt: curriculum, lessons, frameworks, glossary, blog, FAQ, about, contact, privacy, terms, 404, maintenance, portfolio, case study and certificate check.
+- **New:** glossary search and a blog category filter.
+- **Wording corrected:** Privacy says portfolios are public by default and lists Brevo and Cloudflare Turnstile, certificate codes are described as they are, the pending legal review note is gone, and four module outcomes name the right document.
+- **Removed:** the clay artwork, the old home sections and the code only they used.
+- **Sign up:** Google comes first and is never greyed out (Terms and age are confirmed on the next step), the password can be shown, a failed security check is explained, and "How did you hear about Prodily?" moved to onboarding.
+- **Glossary:** letters open and close, with the A to Z bar pinned to the top. Every term is still in the page for search engines.
+- **Reading aids:** lessons, Privacy and Terms mark the section being read.
+- **Portfolios:** capstone text is shown with its headings, lists and tables. HTML and pictures typed by a learner are not rendered.
+- **Portfolio and PM Fellow promoted:** the free public portfolio has its own heading and button, PM Fellow has a short homepage section, footer link and FAQ answer. The certificate is one line.
+- **Footer:** the links to the dashboard, flashcards, skill radar, badges, leaderboard and certificate are gone.
+- **Social links:** LinkedIn, X and Instagram are named in the footer and on Contact, and shown in the phone menu.
+- **Tablets:** the glossary letter bar scrolls instead of widening the page, and form fields keep 16px text so iPads do not zoom.
+
+## [Public testimonials off] (2026-12-25, branch `fix/testimonials-off`)
+
+No SQL. The published testimonials were not real learner feedback, so the owner switched them off.
+
+- **Hidden:** the homepage section, `/reviews` (now 404), its footer and sitemap links, and the rows from `GET /api/testimonials`.
+- **Kept:** all the code, the rows, review submission in the app and moderation in the admin console.
+- **Switch:** `PUBLIC_TESTIMONIALS_ENABLED` in `apps/web/config/testimonials.ts`.
+
 ## [Email wording] (2026-12-25, branch `feat/email-copy`)
 
 No SQL. Same change in the admin repo.

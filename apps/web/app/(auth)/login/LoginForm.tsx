@@ -20,6 +20,12 @@ import { ResendVerificationCard } from '@/components/auth/ResendVerificationCard
 import { buildGoogleStartHref, isGoogleAuthEnabled } from '@/lib/auth/google-auth'
 import { apiPost } from '@/lib/api/client'
 import { useIsMounted } from '@/hooks/use-is-mounted'
+import { cn } from '@/lib/utils'
+import { BUTTON_PRIMARY, FIELD, FIELD_LABEL, LINK_TEXT } from '@/components/marketing/styles'
+
+/** Field look on the sign-in pages: 52px tall. */
+const INPUT = cn(FIELD, 'h-[3.25rem] md:text-base')
+const ERROR_TEXT = 'mt-1.5 text-[0.8125rem] font-medium text-destructive'
 
 // Build-time inlined flag, so this is constant for the life of the bundle.
 const GOOGLE_AUTH_ENABLED = isGoogleAuthEnabled()
@@ -204,7 +210,14 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
       )}
 
       {resetSuccess && (
-        <AuthSuccessNotice>Your password has been updated successfully! Please log in with your new password.</AuthSuccessNotice>
+        <AuthSuccessNotice>Your password has been updated. Log in with your new password.</AuthSuccessNotice>
+      )}
+
+      {/* Sent here by a link that needs an account (a footer link, the dashboard). */}
+      {next && !authError && !verified && !resetSuccess && (
+        <p className="rounded-[0.875rem] bg-surface-muted p-4 text-[0.9375rem] leading-snug text-foreground">
+          That page is for learners. Log in to open it, or create a free account below.
+        </p>
       )}
 
       {authError && <AuthErrorNotice error={authError} />}
@@ -214,14 +227,14 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
 
       {GOOGLE_AUTH_ENABLED && (
         <>
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <GoogleButton href={buildGoogleStartHref({ next })} />
-            <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-center text-[0.8125rem] leading-relaxed text-ink-muted">
               New here? You&apos;ll confirm our Terms and age on the next step.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="flex items-center gap-3 text-[0.8125rem] text-ink-muted">
             <span className="h-px flex-1 bg-border" aria-hidden="true" />
             <span>or log in with email</span>
             <span className="h-px flex-1 bg-border" aria-hidden="true" />
@@ -231,7 +244,7 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
 
       <form onSubmit={handleSubmit(handleEmailLogin)} method="post" className="space-y-5" noValidate>
         <div>
-          <label htmlFor="login-email" className="mb-1.5 block text-sm font-medium text-foreground">
+          <label htmlFor="login-email" className={FIELD_LABEL}>
             Email
           </label>
           <Input
@@ -243,23 +256,24 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
             error={!!errors.email}
             aria-describedby={errors.email ? 'email-error' : undefined}
             placeholder="jane@example.com"
+            className={INPUT}
             {...register('email')}
           />
           {errors.email && (
-            <p id="email-error" className="mt-1 text-xs text-destructive font-medium" role="alert">
+            <p id="email-error" className={ERROR_TEXT} role="alert">
               {errors.email.message}
             </p>
           )}
         </div>
 
         <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <label htmlFor="login-password" className="block text-sm font-medium text-foreground">
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="login-password" className={FIELD_LABEL}>
               Password
             </label>
             <Link
               href="/reset-password"
-              className="rounded text-sm font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+              className={cn(LINK_TEXT, 'mb-1.5 inline-flex min-h-11 items-center text-[0.875rem] font-normal')}
             >
               Forgot password?
             </Link>
@@ -273,25 +287,25 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
               disabled={isLoading}
               error={!!errors.password}
               aria-describedby={errors.password ? 'password-error' : undefined}
-              className="pr-11"
+              className={cn(INPUT, 'pr-12')}
               {...register('password')}
             />
             <Button
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               onClick={() => setShowPassword((v) => !v)}
               disabled={isLoading}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
               aria-pressed={showPassword}
               aria-controls="login-password"
-              className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              className="absolute right-1 top-1/2 size-11 -translate-y-1/2 text-ink-muted hover:text-foreground"
             >
               {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
             </Button>
           </div>
           {errors.password && (
-            <p id="password-error" className="mt-1 text-xs text-destructive font-medium" role="alert">
+            <p id="password-error" className={ERROR_TEXT} role="alert">
               {errors.password.message}
             </p>
           )}
@@ -302,21 +316,22 @@ export default function LoginForm({ next, errorParam, verified, resetSuccess }: 
           size="lg"
           loading={isPending}
           disabled={isLoading || !isMounted}
-          className={isMounted ? 'w-full' : 'w-full disabled:opacity-100'}
+          className={cn(
+            BUTTON_PRIMARY,
+            'w-full',
+            !isMounted && 'disabled:opacity-100',
+          )}
         >
-          {isPending ? 'Logging in...' : 'Log in'}
+          {isPending ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
 
-      <div className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">
-        Don&apos;t have an account?{' '}
-        <Link
-          href={signupHref}
-          className="font-semibold text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 rounded"
-        >
-          Sign up
+      <p className="text-[0.875rem] text-ink-muted">
+        New to Prodily?{' '}
+        <Link href={signupHref} className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center')}>
+          Create a free account
         </Link>
-      </div>
+      </p>
     </>
   )
 }

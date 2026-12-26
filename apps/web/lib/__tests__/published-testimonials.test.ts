@@ -56,6 +56,9 @@ vi.mock('@/lib/supabase', () => ({
   })),
 }))
 
+// The feature is off in production; these tests cover the mapping it uses when on.
+vi.mock('@/config/testimonials', () => ({ PUBLIC_TESTIMONIALS_ENABLED: true }))
+
 vi.mock('next/headers', () => ({
   cookies: vi.fn(() => ({
     get: vi.fn(),

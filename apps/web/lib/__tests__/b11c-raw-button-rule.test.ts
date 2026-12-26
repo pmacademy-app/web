@@ -42,7 +42,6 @@ const EXEMPT_COMPONENTS = [
   'leaderboard/LeaderboardScopeSwitcher.tsx',
   'marketing/faq-explorer.tsx',
   'marketing/reviews-explorer.tsx',
-  'marketing/sections/experience.tsx',
   'notifications/NotificationBell.tsx',
   'notifications/NotificationCenterDrawer.tsx',
   'notifications/NotificationItemCard.tsx',

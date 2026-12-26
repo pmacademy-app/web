@@ -1,4 +1,5 @@
 import { fetchAllRows } from '@/lib/db/pagination'
+import { isWeeklyEmail } from '@/lib/growth/weekly-emails'
 import { getDaysDifference, getLocalDateString } from '@/lib/streaks/streaks'
 import type { createServiceRoleClient } from '@/lib/supabase'
 import { laneFor } from './email-lanes'
@@ -48,7 +49,7 @@ export function isQuietLearner(history: LearnerEmailHistory, now: Date = new Dat
 /**
  * Whether one more regular email would be over the learner's limit.
  *
- * At queue time and for batch jobs, waiting emails count as today (broadcasts and digests,
+ * At queue time and for batch jobs, waiting emails count as today (broadcasts and the weekly emails,
  * which may wait for days, never do). At send time pass `deliveredOnly` with the row's own
  * id, and `handledToday` when this run is already sending that learner an email.
  */
@@ -68,7 +69,7 @@ export function isFrequencyCapped(
       age = getDaysDifference(getLocalDateString(history.timezone, new Date(email.delivered_at)), today)
     } else {
       if (options.deliveredOnly || !WAITING.includes(email.status)) continue
-      if (email.broadcast_id || email.template_key === 'lifecycle.weekly_digest') continue
+      if (email.broadcast_id || isWeeklyEmail(email.template_key)) continue
       age = 0
     }
     if (age <= 0) day++

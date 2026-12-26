@@ -72,7 +72,7 @@ export const MODULE_META: Readonly<Record<ModuleSlug, ModuleMeta>> = {
     shortTitle: 'Discovery',
     description:
       'User research, customer interviews, surveys, personas, journey maps, pain points, problem statements, segmentation, and turning evidence into opportunities.',
-    outcome: 'Research skills that turn evidence into an opportunity brief',
+    outcome: 'Research skills that turn interviews into a discovery report',
     skills: ['discovery', 'design'],
     skillLabels: ['Discovery', 'Design & UX'],
     lessonCount: 10,
@@ -100,7 +100,7 @@ export const MODULE_META: Readonly<Record<ModuleSlug, ModuleMeta>> = {
     shortTitle: 'Execution',
     description:
       'Agile, Scrum and Kanban, sprint planning and backlog grooming, roadmapping, release and launch planning, working with engineering and design, technical debt, and product operations.',
-    outcome: 'A roadmap and release plan a delivery team can run',
+    outcome: 'A prioritized roadmap and a trade-off memo',
     skills: ['execution', 'leadership'],
     skillLabels: ['Execution', 'Communication'],
     lessonCount: 10,
@@ -128,7 +128,7 @@ export const MODULE_META: Readonly<Record<ModuleSlug, ModuleMeta>> = {
     shortTitle: 'Leadership',
     description:
       'Communicating with executives, storytelling, negotiation and influence without authority, managing up and across, leading product teams, PM career paths, ethics, AI in product work, and localization.',
-    outcome: 'A personal product philosophy and a plan for influence',
+    outcome: 'A stakeholder alignment plan',
     skills: ['leadership', 'strategy'],
     skillLabels: ['Leadership', 'Communication'],
     lessonCount: 10,
@@ -142,7 +142,7 @@ export const MODULE_META: Readonly<Record<ModuleSlug, ModuleMeta>> = {
     shortTitle: 'Technical',
     description:
       'Platform thinking, APIs as products, marketplaces and network effects, data-informed decisions, working with data science and ML teams, recommender systems, trust and safety, platform migrations, and developer experience.',
-    outcome: 'A platform or API decision brief',
+    outcome: 'An API change and migration plan',
     skills: ['technical', 'strategy'],
     skillLabels: ['Technical', 'Strategy'],
     lessonCount: 10,

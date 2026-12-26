@@ -47,6 +47,10 @@ describe('B9-D — the windows come from L-11', () => {
     // the long-term non-PII summary.
     security_event_counts: 30,
     security_digests: 365,
+    // Held migration 20261226000001 (measurement).
+    email_visits: 90,
+    lesson_study: 90,
+    flashcard_reviews: 90,
   }
 
   for (const [id, days] of Object.entries(EXPECTED)) {
@@ -59,7 +63,7 @@ describe('B9-D — the windows come from L-11', () => {
 
   it('states the policy line each window comes from', () => {
     for (const rule of RETENTION_RULES) {
-      expect(rule.reason, rule.id).toMatch(/^L-11:/)
+      expect(rule.reason, rule.id).toMatch(/^(L-11|Measurement):/)
     }
   })
 
@@ -413,7 +417,8 @@ describe('B9-D — an unapplied migration fails closed rather than deleting', ()
     // product_events (audit 2026-11-17 #1) has no hold column either.
     // security_event_counts and security_digests have none either; this fake returns rows
     // without a `day`, so they match nothing here.
-    expect(swept).toEqual(['product_events', 'rate_limits', 'system_settings.daily_counters'])
+    // flashcard_reviews and lesson_study have no hold column; email_visits neither (no key in these rows).
+    expect(swept).toEqual(['flashcard_reviews', 'lesson_study', 'product_events', 'rate_limits', 'system_settings.daily_counters'])
   })
 })
 

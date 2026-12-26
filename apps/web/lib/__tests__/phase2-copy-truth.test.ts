@@ -29,7 +29,6 @@ const EM_DASH = '—'
 const HOME_PORTFOLIO = 'components/marketing/sections/portfolio.tsx'
 const HOME_FAQ = 'components/marketing/sections/home-faq.tsx'
 const HOME_HERO = 'components/marketing/sections/hero.tsx'
-const HOME_LEAVE_WITH = 'components/marketing/sections/what-you-leave-with.tsx'
 const PUBLIC_LESSON = 'app/(marketing)/lessons/[slug]/page.tsx'
 
 describe('homepage makes no claim the product cannot back', () => {
@@ -51,25 +50,18 @@ describe('homepage makes no claim the product cannot back', () => {
     )
   })
 
-  it('states lesson access as previews, not every lesson', () => {
+  it('says lesson 1 is open, not every lesson', () => {
     const faq = code(read(HOME_FAQ))
     expect(faq).not.toContain('Every lesson is public.')
-    expect(faq).toContain('Lesson previews are public.')
+    expect(faq).toContain('Lesson 1 is open to everyone.')
   })
 
-  it('names the hero outcome as a portfolio, not "proof"', () => {
+  it('names the hero outcome as a document the learner writes, not "proof"', () => {
     const hero = code(read(HOME_HERO))
     expect(hero).not.toContain('Leave with proof.')
-    expect(hero).toContain('Leave with a portfolio you can share.')
+    expect(hero).toContain('Write your first product document.')
   })
 
-  it('describes PM Fellow as a portfolio review by an admin', () => {
-    const leaveWith = code(read(HOME_LEAVE_WITH))
-    expect(leaveWith).not.toContain('Earned, then reviewed.')
-    expect(leaveWith).not.toContain('No fee, no shortcut.')
-    expect(leaveWith).toContain('PM Fellow. Complete your portfolio, then an admin reviews it.')
-    expect(leaveWith).toContain('Free. Every requirement still applies.')
-  })
 })
 
 describe('capstone 9 is a case study, not interview prep', () => {
@@ -137,7 +129,7 @@ describe('module and lesson numbering', () => {
   it('the public lesson page shows the module-local position, never the global number', () => {
     const page = code(read(PUBLIC_LESSON))
     expect(page).toContain('getLessonPosition(')
-    expect(page).toContain('Start {position.label} free')
+    expect(page).toContain('Start ${position.label} free')
     expect(page).toContain('{position.label}')
     expect(page).not.toMatch(/Start Lesson \{globalOrder\}/)
     expect(page).not.toMatch(/>\s*Lesson \{globalOrder\}\s*</)
@@ -169,7 +161,6 @@ describe('no em-dash in user-facing copy (D6)', () => {
       HOME_PORTFOLIO,
       HOME_FAQ,
       HOME_HERO,
-      HOME_LEAVE_WITH,
       PUBLIC_LESSON,
       'emails/templates/auth/Welcome.tsx',
       'app/(app)/capstones/page.tsx',

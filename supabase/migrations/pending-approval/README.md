@@ -473,6 +473,20 @@ Run:
 
 Undo: `rollback/20261225000001_capstone_workspace.down.sql`. Roll the code back first.
 
+### `20261226000001_email_and_learning_measurement.sql` (email visits, email rotation, study time, page views, weekly totals, waiting for approval)
+
+Adds six service-role tables (`email_visits`, `email_rotation`, `lesson_study`,
+`flashcard_reviews`, `page_views`, `weekly_totals`) and the functions `add_lesson_study` and
+`add_page_view`. Additive only. The app
+runs with or without it; until it is applied nothing is recorded and the weekly emails keep no
+memory of what each learner had.
+
+1. The owner reads the new privacy policy text first: it describes what these tables record.
+2. Run the file in the SQL editor, then
+   `validation/20261226000001_email_and_learning_measurement_validation.sql`: every row must show `ok = true`.
+
+Undo: `rollback/20261226000001_email_and_learning_measurement.down.sql` (export `weekly_totals` and `page_views` first).
+
 ### `validation/20261119_past_exposure_audit.sql` (read-only, run once)
 
 Twelve SELECT-only queries that look for use of the holes these and earlier migrations closed:

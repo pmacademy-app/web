@@ -1,9 +1,12 @@
-import { BrandMarkProdily } from '@/components/brand/BrandLogo'
+import type { Metadata } from 'next'
+import { AuthShell, AUTH_LEAD, AUTH_TITLE } from '@/components/marketing/site/auth-shell'
 import { AuthHelpCard } from '@/components/auth/AuthHelpCard'
 import { ReferralBadge } from '@/components/referral/ReferralBadge'
 import { sanitizeNextPath } from '@/lib/auth/oauth-intent'
 import { readUtmFromSearchParams } from '@/lib/attribution/signup-attribution'
 import SignupForm from './SignupForm'
+
+export const metadata: Metadata = { title: 'Create your account' }
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
@@ -33,26 +36,21 @@ export default async function SignupPage({
   const utm = readUtmFromSearchParams(params)
 
   return (
-    <div className="container mx-auto px-4 py-16 max-w-sm">
-      <div className="text-center mb-8 flex flex-col items-center">
-        <a
-          href="https://prodily.app"
-          aria-label="Go to Prodily homepage"
-          className="mb-4 inline-flex items-center justify-center rounded-lg transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-        >
-          <BrandMarkProdily size="md" />
-        </a>
-        <h1 className="text-2xl font-bold font-serif text-foreground mb-2">
-          Create Your Free Account
-        </h1>
-        <p className="text-xs text-muted-foreground">
-          90 lessons. 9 modules. Always free.
-        </p>
-      </div>
+    <AuthShell>
+      <h1 className={AUTH_TITLE}>
+        Create your free account
+      </h1>
+      <p className={AUTH_LEAD}>
+        90 lessons. 9 modules. Always free.
+      </p>
 
-      {refCode && <ReferralBadge refCode={refCode} />}
+      {refCode && (
+        <div className="mt-6">
+          <ReferralBadge refCode={refCode} />
+        </div>
+      )}
 
-      <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
+      <div className="mt-7 space-y-5">
         <SignupForm refCode={refCode} next={next} utm={utm} />
       </div>
 
@@ -60,6 +58,6 @@ export default async function SignupPage({
         title="Having trouble creating your account?"
         description="If you run into an issue during registration, email us and we'll help you out."
       />
-    </div>
+    </AuthShell>
   )
 }

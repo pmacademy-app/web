@@ -36,3 +36,11 @@ Always-on project guide for any coding agent (Antigravity, Claude Code, others).
 - No AI grader. No dark mode.
 - No em-dashes anywhere you write: copy, comments, docs, commit text. Use a comma, colon or full stop.
 - The capstone threshold experiment stays off until product signs off.
+
+## Design skills
+Three UI skills are installed for every project on this computer. The rules in this file and in `.agents/rules/copy-style.md` win over all of them.
+- `unslop`: use it to polish an existing screen in `apps/web`. It audits first and proposes a direction before it edits. Keep shadcn and Base UI components, and colors from `apps/web/app/globals.css` and `apps/web/theme/tokens.ts`.
+- `hallmark`: do not use inside `apps/web`. It writes its own `:root` tokens and CSS, which the no-hex rule bans.
+- `astryx`: do not add its packages to `apps/web`. Nothing used them and they failed the CI security gate, so they were removed on 2026-12-26.
+- Zero budget: never generate a paid image (fal, Replicate, OpenAI images, Higgsfield). No dark mode, even if a skill proposes one. No em-dashes in anything a skill writes.
+- No invented metrics, testimonials or learner counts in skill output (docs/RULES.md section 1).

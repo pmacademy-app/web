@@ -70,6 +70,7 @@ import { marketingUrl } from '@/lib/hosts'
 import { formatPositionLabel, lessonBreadcrumbLabels } from '@/lib/curriculum/lesson-position'
 import { DeepDiveSection } from '@/components/academy/DeepDiveSection'
 import { getBlocksForTab, type TabType } from './lesson-tabs'
+import { useStudyTime } from './use-study-time'
 import type { RecutVariant } from '@/lib/academy/experiment'
 import type { QuizSubmitProof } from '@/blocks/quiz/check-answer'
 
@@ -583,6 +584,7 @@ export default function LessonPageContent({
   const firstLessonInviteMounted = useOpenedOnce(firstLessonInviteOpen)
   const [celebrationXp, setCelebrationXp] = useState(50)
   const { activeSecondsRef, scrollPercentRef } = useTheoryEngagement(activeTab === 'theory')
+  useStudyTime(lesson.id, activeTab)
   const hasTrackedStartRef = useRef(false)
 
   const hasTrackedQuizStartRef = useRef(false)

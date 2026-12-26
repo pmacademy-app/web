@@ -26,6 +26,7 @@ Between **August 11, 2026** and **September 18, 2026**, Prodily executed twelve 
 | **12** | `email_1_junior_pms_sep_2026` | `apps/web/scripts/local-campaigns/email_1_junior_pms_sep_2026/` | Brevo (280) & Resend (7) | Sep 18, 2026 | Zero-progress learners (0 completed lessons, 0 total XP) | 287 sent (280 Brevo, 7 Resend) | **Delivered (100% Success)** |
 | **13** | `whats_actually_stopping_you_sep_2026` | `apps/web/scripts/local-campaigns/whats_actually_stopping_you_sep_2026/` | Resend (90) & Brevo (196) | Sep 19, 2026 | Zero-progress learners (0 completed lessons, 0 total XP) | 286 eligible (90 Resend, 196 Brevo) | **Configured / Scripted** |
 | **14** | `small_ask_prodily_sep_2026` | `apps/web/scripts/local-campaigns/small_ask_prodily_sep_2026/` | Resend (90) & Brevo (296) | Sep 25, 2026 | All registered eligible learners (Personal founder update on 500-user goal) | 386 sent (90 Resend, 296 Brevo) | **Delivered (100% Success)** |
+| **15** | `ui_update_dec_2026` | `campaigns/ui_update_dec_2026/` (outside the repo) | Brevo (290) & Resend (90) | Dec 20, 2026 | Oldest 380 eligible learners (new dashboard and lesson diagrams) | 380 sent, 0 failures | **Delivered** |
 
 ---
 
@@ -1350,6 +1351,51 @@ Aditya
 Founder, Prodily
 
 Manage Preferences · Unsubscribe: https://prodily.adityagangwani.me/settings?tab=notifications
+```
+
+---
+
+```
+================================================================================
+CAMPAIGN 15: ui_update_dec_2026
+================================================================================
+```
+
+### Campaign Metadata
+- **Campaign Name:** New Prodily UI re-engagement
+- **Campaign Identifier:** `ui_update_dec_2026`
+- **Script and Log:** `campaigns/ui_update_dec_2026/send.mjs` and `sent-log.jsonl` (kept outside the repo; the recipient list is not committed)
+- **Platform:** Brevo (first 290) and Resend (next 90)
+- **Audience:** the oldest 380 eligible users by `created_at ASC, id ASC`. Excluded: admins, `all_notifications`, `all_email` or `product_updates_email` set to false, active `email_suppressions`, duplicate addresses, test domains and `.con` typos. `marketing_email` (opt-in, default off) was deliberately not required because this is a product update.
+- **Date Sent:** December 20, 2026
+- **Sender:** `Aditya from Prodily <hello@mail.prodily.app>`
+- **Reply-To:** `prodilypm@gmail.com` (owner's choice; the Sept 25 formula advises against a Gmail reply-to)
+- **Subject:** `{First name}, Prodily looks different now` (`Prodily looks different now` when no usable first name)
+- **CTA:** text link "See the new Prodily" to `https://dashboard.prodily.app/dashboard` with `utm_source=email&utm_medium=broadcast&utm_campaign=ui_update_dec_2026`
+- **Layout:** canonical 560px card, text link instead of a button, no hidden preheader
+- **Results (Dec 22):** 380 sent, 0 failed. Brevo: 290 of 292 requests delivered (includes one test), 2 soft bounces, 98 unique opens, 11 unique clickers, 1 unsubscribe, 0 spam reports. Resend: 91 of 91 delivered (includes one test). Brevo click tracking was active.
+
+#### Exact Email Content (Plain Text)
+
+```text
+Hi ${firstName},
+
+If your last memory of Prodily is a wall of text and a diagram you had to scroll sideways to read, please look again. We rebuilt the parts you use most.
+
+- Your next step is on top. Open the dashboard and your next lesson is right there, with what is due today.
+- Lessons are easier to read. Most diagrams are redrawn to fit your screen, phone included, and they build up as you go.
+- You can see your progress. Your streak, weekly goal and place on the PM career ladder sit in one view.
+
+You do not need a free evening for this. Open it, finish one lesson, and see how it feels.
+
+See the new Prodily: ${ctaUrl}
+
+Aditya
+Founder, Prodily
+
+P.S. Something still hard to follow? Reply and tell me. I read the replies.
+
+Manage Preferences · Unsubscribe: https://dashboard.prodily.app/settings?tab=notifications
 ```
 
 ---

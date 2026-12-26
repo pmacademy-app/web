@@ -12,6 +12,7 @@ import { globalProviderRegistry, sendEmailWithFailover } from '../providers'
 import type { ProviderSendResult } from '../providers/types'
 import { sanitizeStructuredPayload, maskEmailAddress } from '@/lib/monitoring/redaction'
 import { renderEmailTemplate } from '../../../emails'
+import { tagEmailLinks } from '../email-links'
 import { isCancelled, isOnHold, type BroadcastState } from '@/lib/broadcasts/broadcast-state'
 import { createServiceRoleClient } from '@/lib/supabase'
 import { EmailAutomationsService } from '../automations/service'
@@ -1103,7 +1104,8 @@ async function processSingleBatch(
       let renderedText = ''
       let subject = ''
       try {
-        const rendered = await renderEmailTemplate(templateKey, templateVariables)
+        let rendered = await renderEmailTemplate(templateKey, templateVariables)
+        if (!isCritical) rendered = tagEmailLinks(rendered, queueId)
         renderedHtml = rendered.html
         renderedText = rendered.text
         subject = rendered.subject

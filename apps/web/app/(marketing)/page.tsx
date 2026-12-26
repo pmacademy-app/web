@@ -4,12 +4,11 @@ import { PageAnalytics } from '@/components/marketing/page-analytics'
 import { SectionViewTracker } from '@/components/marketing/section-view-tracker'
 import { HeroSection } from '@/components/marketing/sections/hero'
 import { PortfolioSection } from '@/components/marketing/sections/portfolio'
-import { WhatYouLeaveWithSection } from '@/components/marketing/sections/what-you-leave-with'
-import { SkillRadarSection } from '@/components/marketing/sections/skill-radar-section'
-import { SampleLessonSection } from '@/components/marketing/sections/sample-lesson'
-import { HowItWorksSection } from '@/components/marketing/sections/how-it-works'
 import { CurriculumSection } from '@/components/marketing/sections/curriculum'
-import { WhySection } from '@/components/marketing/sections/why'
+import { ExampleSection } from '@/components/marketing/sections/example'
+import { FellowSection } from '@/components/marketing/sections/fellow'
+import { FounderSection } from '@/components/marketing/sections/founder'
+import { HowItWorksSection } from '@/components/marketing/sections/how-it-works'
 import { PublishedTestimonialsSection } from '@/components/marketing/sections/published-testimonials'
 import { HomeFaqSection } from '@/components/marketing/sections/home-faq'
 import { FinalCTASection } from '@/components/marketing/sections/final-cta'
@@ -24,22 +23,15 @@ export const metadata: Metadata = {
 }
 
 /**
- * Marketing landing page.
+ * Marketing landing page. Nine sections: the hero with its product window, how it
+ * works, a finished example document, the path, the portfolio, PM Fellow, the founder, the
+ * questions and the closing sky. `PublishedTestimonialsSection` renders only
+ * when at least three real approved rows exist.
  *
- * The page leads with proof and closes on one deep band. In order: the hero, the proof
- * wall of capstone work, what you leave with, the skill radar, a sample lesson, the
- * learning loop (read, recall, apply, retain), the curriculum, the comparison, published
- * testimonials, the FAQ (which carries the "check it yourself" links), and the closing
- * call to action, which also carries the brand tagline.
- * Every section is a server component; the only client code is the analytics islands
- * and a few small interactive pieces inside sections (toggles, the learning-loop step
- * tracker, the pointer spotlight). Each section marks itself with a `data-home-section`
- * attribute, and the single `SectionViewTracker` reports a view event once per section.
- *
- * `PublishedTestimonialsSection` renders only when at least three real approved rows
- * exist, and `SampleLessonSection` renders nothing if its data is unavailable, so the
- * page closes up rather than showing empty shells. The learning loop reads a real public
- * lesson and falls back to static visuals if it cannot.
+ * Sections are server components. The client code is the analytics islands, the product
+ * window's tabs and the module picker. Each section marks itself with a
+ * `data-home-section` attribute, and the single `SectionViewTracker` reports a view event
+ * once per section.
  *
  * The homepage FAQ is visible content only and carries no FAQPage JSON-LD: `/faq`
  * already marks up the same questions, and duplicate FAQPage markup across URLs is
@@ -57,13 +49,12 @@ export default function MarketingPage() {
       <SectionViewTracker />
 
       <HeroSection />
-      <PortfolioSection />
-      <WhatYouLeaveWithSection />
-      <SkillRadarSection />
-      <SampleLessonSection />
       <HowItWorksSection />
+      <ExampleSection />
       <CurriculumSection />
-      <WhySection />
+      <PortfolioSection />
+      <FellowSection />
+      <FounderSection />
       <PublishedTestimonialsSection />
       <HomeFaqSection />
       <FinalCTASection />

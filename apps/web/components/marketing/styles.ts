@@ -1,223 +1,146 @@
 /**
- * Shared class recipes for the public marketing pages.
+ * Shared class recipes for the public website.
  *
- * ## Why this exists
+ * Plain strings, not components, so server sections can use them without crossing a
+ * client boundary. Anything that varies per call site (spacing, alignment) stays there.
+ * Server components for the framed sky, page heads, closing card, split section and
+ * FAQ row are in components/marketing/site/page-parts.tsx.
  *
- * The homepage sections were written across several batches and had drifted: five
- * different h2 scales, four card radii, three primary-button shapes, and secondary copy
- * set in `text-locked`, which measures about 3.8:1 against the page background and fails
- * WCAG AA for body text.
+ * ## The system (redesign of 25 December 2026)
  *
- * These are plain strings, not components, so server sections can use them without
- * crossing a client boundary and without adding a line of JavaScript to the page.
- * Anything that varies per call site (spacing, alignment) stays at the call site.
+ * - White page, navy ink, hairlines. No cream, dot grid or clay art.
+ * - Colour tokens are overridden under `.site-root` (app/globals.css), so the ordinary
+ *   utilities (`text-primary`, `border-border`, `bg-surface-muted`) give the website look.
+ *   `brand` green is for decoration and icons; readable green text is `primary`.
+ * - Structure comes from space, hairline rows (split sections) and tint panels, with the
+ *   cloud sky only at the main moments. White sheets carry documents on sky or tint.
+ * - Main buttons are navy. On the sky: BUTTON_WHITE first, BUTTON_GLASS second.
+ * - Headings are Wix Madefor Display 700, body is Wix Madefor Text (app/site-fonts.ts).
+ * - Motion is transform and opacity only, and off under prefers-reduced-motion.
  *
- * ## Shape, depth and type rules (homepage round 2)
- *
- * - Interactive controls are pills (`rounded-full`). Plain cards stay flat (CARD).
- * - Major artefacts (mocks, bento tiles, the hero visual) use the double bezel:
- *   an outer SHELL (tinted tray, hairline ring, p-1.5, 1.5rem radius) holding a
- *   SHELL_CORE (own surface, concentric smaller radius, tinted shadow).
- * - Shadows are tinted from --color-primary (SHADOW_TINTED / SHADOW_TINTED_LG), never
- *   black and never a glow. In dark mode they sink toward green-black instead.
- * - One typeface: Inter throughout. Headlines get weight and tight tracking.
- * - Sections are separated by alternating background bands (BAND_PLAIN / BAND_MUTED);
- *   the closing band is BAND_DEEP.
- * - Motion is CSS only, transform/opacity only (Tailwind v4 translate-/scale-
- *   utilities set the `translate`/`scale` properties, so transitions list those, not
- *   `transform`), and every recipe that moves is off
- *   under prefers-reduced-motion (in the recipe or in app/globals.css).
- * - The effect recipes (SPOTLIGHT, GLARE, CONIC_BORDER, DOT_GRID, BAND_DEEP) each own
- *   a pseudo-element; see the "Marketing depth" block in app/globals.css before
- *   stacking two on one element.
- *
- * `faq`, `frameworks` and `reviews` pages import BUTTON_PRIMARY and BUTTON_SECONDARY,
- * so those names and their roles must stay stable.
+ * Export names are shared by many pages, so they stay stable.
  */
 
-/** Horizontal page container shared by every marketing section. */
-export const CONTAINER = 'max-w-[1120px] mx-auto px-5 lg:px-8'
+/** Horizontal container for page copy: 1200px of content. */
+export const CONTAINER = 'mx-auto w-full max-w-[1280px] px-5 md:px-10'
 
-/** Vertical rhythm for a standard section. Tightened in round 2 so screens carry content, not air. */
-export const SECTION_Y = 'py-16 sm:py-20 lg:py-24'
+/** Horizontal container for a BOX: narrower gutters, because the box has its own padding. */
+export const BOX_WRAP = 'mx-auto w-full max-w-[1224px] px-2 sm:px-3'
 
-/** Full-bleed section background bands. Alternate these between sections. */
-export const BAND_PLAIN = 'bg-background'
-export const BAND_MUTED = 'bg-surface-muted'
+/** Space above each section of a page. */
+export const SECTION_GAP = 'pt-20 md:pt-[clamp(5rem,8vw,7.5rem)]'
 
-/** Small uppercase eyebrow label (Inter) above a section heading. Use on at most two homepage sections. */
-export const EYEBROW =
-  'inline-flex items-center gap-2 text-xs font-sans font-semibold uppercase tracking-[0.14em] text-primary'
+/** Space under the last section, before the closing card or footer. */
+export const SECTION_END = 'pb-24 md:pb-[clamp(6rem,10vw,9.375rem)]'
 
-/** Small leading rule that precedes eyebrow text. */
-export const EYEBROW_RULE = 'h-px w-5 bg-primary/50'
+/** Offset for in-page links, so a heading never lands under the fixed header. */
+export const SCROLL_OFFSET = 'scroll-mt-[calc(var(--launch-banner-h,0px)+1.5rem)]'
 
-/**
- * Largest type on the page: hero H1 and the belief band. About 44px on a phone,
- * 88px on a wide desktop. Two lines at most; size the copy, not the clamp.
- */
+/** White bordered box that holds a section. Prefer space and hairlines on new pages. */
+export const BOX = 'overflow-hidden rounded-[1.375rem] border border-border bg-surface sm:rounded-3xl'
+
+/** Header row of a BOX: label and heading left, one optional action right. */
+export const BOX_HEAD = 'flex flex-wrap items-end justify-between gap-x-14 gap-y-4 p-6 sm:p-8 lg:p-12'
+
+/** Hairline grid of cells under a BOX_HEAD. */
+export const CELL_GRID = 'grid gap-px border-t border-border bg-border sm:grid-cols-2 lg:grid-cols-3'
+
+/** One cell of CELL_GRID. */
+export const CELL = 'min-w-0 bg-surface p-5 sm:p-6 lg:p-8'
+
+/** Small quiet label above a heading. */
+export const EYEBROW = 'text-[0.875rem] font-medium leading-snug text-ink-muted'
+
+/** Homepage hero and other centred openings. */
 export const DISPLAY_TITLE =
-  'font-display text-[clamp(2.75rem,6vw,5.5rem)] font-semibold text-foreground tracking-[-0.04em] leading-[1.02] text-balance'
+  'font-display text-[clamp(2.375rem,5vw,4.5rem)] font-bold leading-[1.06] tracking-[-0.035em] text-foreground text-balance'
 
-/** Section h2. One scale for every section on the page: 32px to 56px. */
+/** H1 of every page except the homepage. */
+export const PAGE_TITLE = DISPLAY_TITLE
+
+/** Section h2. */
 export const SECTION_TITLE =
-  'font-display text-[clamp(2rem,4vw,3.5rem)] font-semibold text-foreground tracking-[-0.035em] leading-[1.06] text-balance'
+  'font-display text-[clamp(2.125rem,3.9vw,3.5rem)] font-bold leading-[1.08] tracking-[-0.035em] text-foreground text-balance'
 
-/** Lead paragraph under a section heading. Keep it to one line of thought. */
-export const SECTION_LEAD =
-  'text-body sm:text-body-lg text-ink-muted leading-relaxed text-pretty max-w-[60ch]'
+/** Smaller h2: the left column of a split section and headings in running pages. */
+export const SPLIT_TITLE =
+  'font-display text-[clamp(1.875rem,3vw,2.625rem)] font-bold leading-[1.1] tracking-[-0.035em] text-foreground text-balance'
 
-/** Lead under DISPLAY_TITLE (hero sub, belief band). One step larger than SECTION_LEAD. */
-export const DISPLAY_LEAD =
-  'text-body-lg sm:text-[1.25rem] text-ink-muted leading-relaxed text-pretty max-w-[52ch]'
+/** Card, row and cell headings (h3). */
+export const CARD_TITLE =
+  'font-display text-[clamp(1.3125rem,1.7vw,1.5rem)] font-bold leading-tight tracking-[-0.022em] text-foreground text-balance'
 
-/** Oversized step / ledger numeral ("01" to "09"). Pair with `aria-hidden` when the list is an <ol>. */
-export const NUMERAL =
-  'font-display tabular-nums text-[clamp(2.5rem,5vw,4rem)] font-semibold leading-none tracking-[-0.04em] text-primary'
+/** Lead paragraph. On the sky add `text-sky-ink`. */
+export const SECTION_LEAD = 'max-w-[34em] text-[1.09375rem] leading-[1.55] text-ink-muted text-pretty md:text-[1.1875rem]'
 
-/** Resting card surface for small, secondary cards. Flat: hairline border, no shadow. */
-export const CARD = 'rounded-lg bg-surface border border-border'
+/** White sheet: a document or card resting on the sky or a tint panel. */
+export const SHEET =
+  'rounded-2xl bg-surface text-foreground shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-foreground)_6%,transparent),0_30px_60px_-24px_color-mix(in_srgb,var(--color-sky)_35%,transparent)]'
 
-/**
- * Hover treatment for a card that is itself a link. Flat: the border darkens and the
- * surface shifts one step; nothing lifts and nothing glows.
- */
-export const CARD_INTERACTIVE = `
-  transition-[background-color,border-color] duration-200 ease-out-quint
-  hover:border-border-strong hover:bg-surface-muted
-  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background
-`
+/** Soft green-grey panel. */
+export const TINT_PANEL = 'rounded-[1.25rem] bg-surface-muted md:rounded-[1.625rem]'
 
-/** Primary call to action, a solid pill. Analytics-bearing links add their own tracking. */
-export const BUTTON_PRIMARY = `
-  group relative inline-flex items-center justify-center gap-2 h-12 px-6
-  bg-primary text-primary-foreground font-semibold text-sm rounded-full whitespace-nowrap
-  hover:bg-primary-hover
-  active:scale-[0.97]
-  transition-[background-color,scale] duration-200 ease-out-quint
-  motion-reduce:transition-colors motion-reduce:active:scale-100
-  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background
-`
+/** Resting card surface. */
+export const CARD = 'rounded-[1.25rem] border border-border bg-surface'
 
-/** Secondary call to action, an outlined pill paired with BUTTON_PRIMARY. */
-export const BUTTON_SECONDARY = `
-  group inline-flex items-center justify-center gap-2 h-12 px-6
-  bg-surface text-foreground font-semibold text-sm rounded-full whitespace-nowrap
-  border border-border
-  hover:border-border-strong hover:bg-surface-muted
-  active:scale-[0.97]
+const BUTTON_BASE = `
+  group inline-flex min-h-[3.25rem] cursor-pointer items-center justify-center gap-2 rounded-[0.875rem] border px-6
+  text-[1rem] font-semibold leading-none whitespace-nowrap
   transition-[background-color,border-color,scale] duration-200 ease-out-quint
-  motion-reduce:transition-colors motion-reduce:active:scale-100
+  active:scale-[0.98] motion-reduce:transition-colors motion-reduce:active:scale-100
   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background
 `
 
-/**
- * Quiet text link for secondary destinations ("Browse the curriculum", "See all
- * questions"). Underline on hover; at least 44px tall so it stays a comfortable target.
- */
+/** Primary call to action: navy, green on hover. */
+export const BUTTON_PRIMARY = `${BUTTON_BASE} border-foreground bg-foreground text-background hover:border-primary hover:bg-primary`
+
+/** Secondary call to action: white with a line. */
+export const BUTTON_SECONDARY = `${BUTTON_BASE} border-border-strong bg-surface text-foreground hover:border-foreground`
+
+/** Main action on the sky. */
+export const BUTTON_WHITE = `${BUTTON_BASE} border-surface bg-surface text-foreground hover:border-primary-soft hover:bg-primary-soft`
+
+/** Second action on the sky: navy glass. Never use it on a light background. */
+export const BUTTON_GLASS = `${BUTTON_BASE} border-surface/40 bg-foreground/30 text-surface hover:bg-foreground/50`
+
+/** Add to a button for the 44px version: cn(BUTTON_PRIMARY, BUTTON_SMALL). */
+export const BUTTON_SMALL = 'min-h-11 rounded-xl px-[1.125rem] text-[0.9375rem]'
+
+/** Quiet text link with a trailing arrow. At least 44px tall. */
 export const LINK_QUIET = `
-  group inline-flex items-center gap-1.5 min-h-11 text-sm font-semibold text-primary
-  underline-offset-4 decoration-primary/40 hover:underline
-  rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background
+  group inline-flex min-h-11 items-center gap-1.5 rounded-sm text-[1rem] font-semibold text-primary
+  transition-colors duration-200 hover:text-foreground
+  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background
 `
 
-/** Static label pill ("Public portfolio", "Streaks. A daily habit..."). Not interactive. */
-export const CHIP =
-  'inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-body-sm text-foreground'
-
-/**
- * Two-state toggle (Skill Radar, Why before/after). Wrap the buttons in SEGMENT_GROUP
- * and give each `@/components/ui/button` SEGMENT_OPTION plus `aria-pressed`; the
- * pressed state is styled from the attribute, so no extra class juggling is needed.
- */
-export const SEGMENT_GROUP =
-  'inline-flex items-center gap-1 rounded-full border border-border bg-surface-muted p-1'
-
-export const SEGMENT_OPTION = `
-  min-h-11 rounded-full px-4 text-sm font-semibold text-ink-muted bg-transparent shadow-none
-  hover:text-foreground hover:bg-transparent
-  aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:border aria-pressed:border-border
-  transition-colors duration-200 ease-out-quint
-  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background
+/** Underlined link inside running text. */
+export const LINK_TEXT = `
+  rounded-sm font-semibold text-primary underline decoration-1 underline-offset-[5px]
+  transition-colors duration-200 hover:text-foreground
+  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
 `
 
 /** Trailing arrow that nudges right on hover of its `group` parent. */
 export const ARROW_NUDGE =
   'transition-[translate] duration-200 ease-out-quint group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0'
 
-/* ─── Depth (double bezel) ─────────────────────────────────────────────────── */
-
-/**
- * Outer tray of the double bezel: a primary-tinted surface with a hairline ring and
- * 6px of padding. Put exactly one SHELL_CORE inside. `min-w-0` keeps it from forcing
- * grid/flex tracks wider than the viewport.
- */
-export const SHELL =
-  'min-w-0 rounded-[1.5rem] p-1.5 ring-1 ring-border bg-[color-mix(in_oklch,var(--color-primary)_6%,var(--color-surface-muted))]'
-
-/** Inner core of the double bezel: own surface, concentric radius (1.5rem - p-1.5), tinted shadow. */
-export const SHELL_CORE =
-  'min-w-0 rounded-[calc(1.5rem-0.375rem)] bg-surface border border-border/60 shadow-tinted overflow-hidden'
-
-/** Soft primary-tinted elevation for a single surface. */
-export const SHADOW_TINTED = 'shadow-tinted'
-
-/** Deeper tinted elevation for the top sheet of a layered composition (hero cascade). */
-export const SHADOW_TINTED_LG = 'shadow-tinted-lg'
-
-/**
- * Button-in-button trailing icon holder for BUTTON_PRIMARY (and the inverse button on
- * BAND_DEEP). Wrap the arrow icon in a span with this class as the last child of a
- * `group` button; it sits flush with the pill's right padding (`-mr-3.5` against
- * px-6 / h-12) and nudges up-right on hover.
- */
-export const ARROW_BUBBLE = `
-  -mr-3.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full
-  bg-primary-foreground/15
-  transition-[translate,scale] duration-300 ease-out-quint
-  group-hover:translate-x-0.5 group-hover:-translate-y-px group-hover:scale-105
-  motion-reduce:transition-none motion-reduce:group-hover:translate-x-0
-  motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:scale-100
+/** Form fields on public pages. Give each one a visible label (FIELD_LABEL). */
+export const FIELD = `
+  w-full min-h-[3.25rem] rounded-xl border border-border-strong bg-surface px-4 text-[1rem] text-foreground md:text-[1rem]
+  placeholder:text-ink-muted
+  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1 focus-visible:ring-offset-background
 `
 
-/** ARROW_BUBBLE for light-surface buttons (BUTTON_SECONDARY): a muted circle instead of a translucent one. */
-export const ARROW_BUBBLE_QUIET = `
-  -mr-3.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full
-  bg-surface-muted text-foreground
-  transition-[translate,scale] duration-300 ease-out-quint
-  group-hover:translate-x-0.5 group-hover:-translate-y-px group-hover:scale-105
-  motion-reduce:transition-none motion-reduce:group-hover:translate-x-0
-  motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:scale-100
-`
+/** Label above a field. */
+export const FIELD_LABEL = 'mb-1.5 block text-[0.875rem] font-medium text-foreground'
 
-/* ─── Surface effects (defined in app/globals.css) ─────────────────────────── */
+/** Soft shadow under a document or a floating picture. */
+export const SHADOW_PAPER = 'shadow-[0_30px_60px_-24px_color-mix(in_srgb,var(--color-sky)_35%,transparent)]'
 
-/**
- * Deep closing band: primary background, primary-foreground text, static grain.
- * Re-points colour tokens inside itself, so text-ink-muted, border-border,
- * bg-primary-foreground / text-primary (inverse button) and focus rings stay legible
- * in light and dark. Combine with SECTION_Y at the call site.
- */
-export const BAND_DEEP = 'band-deep'
+/** Inline style that exposes a skill's theme colour as `--skill`. */
+export function skillAccent(skill: string): Record<string, string> {
+  return { '--skill': `var(--color-skill-${skill})` }
+}
 
-/**
- * Pointer spotlight on a card. Add `data-spotlight` to the same element and wrap the
- * grid in <SpotlightGroup> (components/marketing/spotlight-group.tsx) so the glow
- * follows the pointer. Fine pointers only; off under reduced motion. Uses ::before.
- */
-export const SPOTLIGHT = 'spotlight'
-
-/** One diagonal light sweep on hover (images, sample lesson cards). Clips overflow. Uses ::after. */
-export const GLARE = 'glare'
-
-/**
- * Slowly rotating accent-to-primary ring (PM Fellow tile only). Static ring under
- * reduced motion. Give the host a border radius. Uses ::after.
- */
-export const CONIC_BORDER = 'conic-border'
-
-/** Static dot grid faded out from the upper middle. Safe on a whole section (paints on ::before). */
-export const DOT_GRID = 'bg-dot-grid'
-
-/** Highlight sweep through short label text (the hero pill only, never a heading). Plain text under reduced motion. */
-export const SHINY_TEXT = 'shiny-text'
+/** Hairline rows: every child ruled off, with a line under the last one. */
+export const HAIRLINE_ROWS = '[&>*]:border-t [&>*]:border-border [&>*:last-child]:border-b'

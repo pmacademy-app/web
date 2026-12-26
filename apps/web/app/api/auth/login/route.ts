@@ -4,6 +4,7 @@ import { withRoute } from '@/lib/api/with-route'
 import { SettingsService } from '@/lib/settings/system-settings-service'
 import { createServiceRoleClient } from '@/lib/supabase'
 import { escapeLike } from '@/lib/db/escape-like'
+import { recordEmailSignInAfter } from '@/lib/notifications/email-visit'
 import { ensureUserProfile } from '@/lib/auth'
 import { apiError, AUTH_SERVICE_UNAVAILABLE_MESSAGE } from '@/lib/errors/api-response'
 import { evaluatePersistentRateLimit } from '@/lib/rate-limit'
@@ -239,6 +240,7 @@ export const POST = withRoute(
       })
 
       setSessionCookies(response, authData.session)
+      recordEmailSignInAfter(authData.user.id)
 
       return response
     } catch (err) {

@@ -14,6 +14,11 @@
  * Nothing here is invented, and nothing is rounded. A window that does not appear
  * in L-11 means that table is not swept — absence is a decision, not an oversight.
  *
+ * The exception is the three measurement tables (email_visits, lesson_study,
+ * flashcard_reviews): 90 days, decided with the measurement work and stated on the
+ * privacy page. `email_rotation` (one row per learner, gone with the account) and
+ * `weekly_totals` (counts only, no names) are not swept.
+ *
  * ## What is deliberately never deleted
  *
  * `admin_audit_logs` — L-11 gives it 180 days, but B9-D's scope note is explicit
@@ -184,6 +189,37 @@ export const RETENTION_RULES: readonly RetentionRule[] = [
     // One non-PII summary row per day. L-11 allows aggregate analytics long-term;
     // the security digest decision caps it at a year.
     reason: 'L-11: aggregate non-PII analytics long-term (daily security digests, capped at 365d)',
+    supportsHold: false,
+    tableMayBeMissing: true,
+  },
+  // Measurement tables (held migration 20261226000001); none has a hold column.
+  {
+    id: 'email_visits',
+    table: 'email_visits',
+    timestampColumn: 'first_visit_at',
+    idColumn: 'email_queue_id',
+    days: 90,
+    reason: 'Measurement: email link visits kept 90d, then only weekly totals',
+    supportsHold: false,
+    tableMayBeMissing: true,
+  },
+  {
+    id: 'lesson_study',
+    table: 'lesson_study',
+    timestampColumn: 'study_date',
+    idColumn: 'id',
+    days: 90,
+    reason: 'Measurement: study time per lesson kept 90d, then only weekly totals',
+    supportsHold: false,
+    tableMayBeMissing: true,
+  },
+  {
+    id: 'flashcard_reviews',
+    table: 'flashcard_reviews',
+    timestampColumn: 'reviewed_at',
+    idColumn: 'id',
+    days: 90,
+    reason: 'Measurement: flashcard answers kept 90d, then only weekly totals',
     supportsHold: false,
     tableMayBeMissing: true,
   },

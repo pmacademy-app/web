@@ -10,6 +10,8 @@ const EXEMPT_PATHS = [
   '/api/auth/send-email-hook',
   '/api/email/webhooks',
   '/api/email/unsubscribe',
+  // The same: a link from an email, confirmed by a form whose token is the credential.
+  '/api/email/pace',
   // Server-to-server: the admin console's server, shared-secret bearer, no cookies.
   '/api/internal/revalidate',
 ]

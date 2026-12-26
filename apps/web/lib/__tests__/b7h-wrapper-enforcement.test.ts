@@ -220,9 +220,10 @@ describe('B7-H — the repository satisfies the rule it just adopted', () => {
   // 79 since the dashboard address added `auth/handoff/route.ts` (session handoff, on `withRoute`).
   // 80 since the Product Hunt launch bar added `launch-banner/route.ts` (public yes or no, on `withRoute`).
   // 79 since the Skill Radar reset went: the radar is computed from lesson progress alone.
-  it('accounts for all 79 routes', () => {
-    expect(files).toHaveLength(79)
-    expect(migrated).toHaveLength(76)
+  // 83 since measurement added `email/pace`, `email/visit`, `page-view` and `v2/lessons/[lessonId]/study`.
+  it('accounts for all 83 routes', () => {
+    expect(files).toHaveLength(83)
+    expect(migrated).toHaveLength(80)
   })
 
   it('allows a route.tsx handler only for the listed OG image routes', () => {

@@ -3,8 +3,10 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { Printer, Copy, Check, Share2, ExternalLink } from 'lucide-react'
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, BUTTON_SMALL, LINK_QUIET } from '@/components/marketing/styles'
 import { Button } from '@/components/ui/button'
 import { buildLinkedInCertificationUrl } from '@/lib/certificates/linkedin-url'
+import { cn } from '@/lib/utils'
 
 interface CertificateActionsProps {
   verificationUrl: string
@@ -76,17 +78,16 @@ export function CertificateActions({
   const hasNativeShare = typeof navigator !== 'undefined' && 'share' in navigator
 
   return (
-    <div className="no-print flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl border border-border bg-card/80 shadow-xs">
+    <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-[1.25rem] border border-border bg-surface p-4">
       {/* Left: Print & LinkedIn Add-to-Profile */}
       <div className="flex items-center gap-2.5 flex-wrap">
         <Button
           type="button"
-          size="sm"
           onClick={handlePrint}
-          className="rounded-xl font-bold gap-2"
+          className={cn(BUTTON_PRIMARY, BUTTON_SMALL)}
         >
           <Printer className="w-4 h-4" />
-          <span>Print / Download PDF</span>
+          <span>Print or download PDF</span>
         </Button>
 
         {/* Add to LinkedIn Profile Button */}
@@ -94,11 +95,11 @@ export function CertificateActions({
           href={linkedInUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-sky-600/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 font-bold text-xs transition-all active:scale-95 shadow-xs"
+          className={cn(BUTTON_SECONDARY, BUTTON_SMALL)}
           title="Add this official certificate directly to your LinkedIn profile"
         >
-          <LinkedInIcon className="w-4 h-4 text-sky-600" />
-          <span>Add to LinkedIn Profile</span>
+          <LinkedInIcon className="w-4 h-4" />
+          <span>Add to LinkedIn profile</span>
         </a>
       </div>
 
@@ -107,30 +108,28 @@ export function CertificateActions({
         <Button
           type="button"
           variant="outline"
-          size="sm"
           onClick={handleShare}
-          className="rounded-xl font-bold gap-1.5"
+          className={cn(BUTTON_SECONDARY, BUTTON_SMALL)}
         >
           <Share2 className="w-3.5 h-3.5 text-primary" />
-          <span>{hasNativeShare ? 'Share Certificate' : 'Share'}</span>
+          <span>{hasNativeShare ? 'Share certificate' : 'Share'}</span>
         </Button>
 
         <Button
           type="button"
           variant="ghost"
-          size="sm"
           onClick={handleCopyLink}
-          className="rounded-xl font-semibold text-muted-foreground hover:text-foreground gap-1.5"
+          className={cn(BUTTON_SMALL, 'gap-1.5 font-semibold text-ink-muted hover:text-foreground')}
         >
           {copied ? (
             <>
               <Check className="w-3.5 h-3.5 text-success" />
-              <span className="text-success font-bold">Link Copied!</span>
+              <span className="text-success font-bold">Link copied</span>
             </>
           ) : (
             <>
               <Copy className="w-3.5 h-3.5" />
-              <span>Copy Link</span>
+              <span>Copy link</span>
             </>
           )}
         </Button>
@@ -140,9 +139,9 @@ export function CertificateActions({
             href={portfolioUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline border-l border-border/80 pl-3"
+            className={cn(LINK_QUIET, 'text-[0.9375rem]')}
           >
-            <span>View Public Portfolio</span>
+            <span>View public portfolio</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </Link>
         )}

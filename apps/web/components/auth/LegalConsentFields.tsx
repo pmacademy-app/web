@@ -13,7 +13,7 @@ export interface LegalConsentFieldsProps {
 }
 
 const CHECKBOX_CLASS =
-  'mt-0.5 h-4 w-4 shrink-0 rounded border-border text-primary accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1'
+  'mt-0.5 size-5 shrink-0 rounded-md border-border-strong text-primary accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1'
 
 /**
  * The two legal acknowledgements required before an account can be created.
@@ -31,9 +31,9 @@ export function LegalConsentFields({
   disabled,
 }: LegalConsentFieldsProps) {
   return (
-    <div className="space-y-3 pt-1">
+    <div className="space-y-1 pt-1">
       <div>
-        <label htmlFor="signup-accept-terms" className="flex items-start gap-2.5 cursor-pointer">
+        <label htmlFor="signup-accept-terms" className="flex min-h-11 cursor-pointer items-start gap-3 py-2">
           <input
             id="signup-accept-terms"
             type="checkbox"
@@ -43,13 +43,13 @@ export function LegalConsentFields({
             className={CHECKBOX_CLASS}
             {...termsInputProps}
           />
-          <span className="text-xs leading-relaxed text-muted-foreground">
+          <span className="text-[0.9375rem] leading-snug text-foreground">
             I have read and agree to the{' '}
             <Link
               href="/terms"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-primary hover:underline"
+              className="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
             >
               Terms of Service
             </Link>{' '}
@@ -58,7 +58,7 @@ export function LegalConsentFields({
               href="/privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-primary hover:underline"
+              className="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
             >
               Privacy Policy
             </Link>
@@ -66,14 +66,14 @@ export function LegalConsentFields({
           </span>
         </label>
         {termsError && (
-          <p id="accept-terms-error" className="mt-1 text-xs text-destructive font-medium" role="alert">
+          <p id="accept-terms-error" className="mt-1 text-[0.8125rem] font-medium text-destructive" role="alert">
             {termsError}
           </p>
         )}
       </div>
 
       <div>
-        <label htmlFor="signup-confirm-age" className="flex items-start gap-2.5 cursor-pointer">
+        <label htmlFor="signup-confirm-age" className="flex min-h-11 cursor-pointer items-start gap-3 py-2">
           <input
             id="signup-confirm-age"
             type="checkbox"
@@ -83,12 +83,12 @@ export function LegalConsentFields({
             className={CHECKBOX_CLASS}
             {...ageInputProps}
           />
-          <span className="text-xs leading-relaxed text-muted-foreground">
+          <span className="text-[0.9375rem] leading-snug text-foreground">
             I confirm I am at least {MINIMUM_SIGNUP_AGE} years old.
           </span>
         </label>
         {ageError && (
-          <p id="confirm-age-error" className="mt-1 text-xs text-destructive font-medium" role="alert">
+          <p id="confirm-age-error" className="mt-1 text-[0.8125rem] font-medium text-destructive" role="alert">
             {ageError}
           </p>
         )}

@@ -1,19 +1,25 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getDedupedPublicPortfolioData, DEFAULT_PORTFOLIO_LAYOUT } from '@/lib/portfolio/portfolio-db'
 import { generateProfilePageJsonLd, formatPortfolioShareUrl } from '@/lib/portfolio/portfolio'
 import { portfolioOgCardPath } from '@/lib/og/card-paths'
 import { getPublicEarnedBadgeKeys } from '@/lib/badges/badges-db'
-import { PortfolioHero } from '@/components/portfolio/PortfolioHero'
+import { PortfolioHero, PortfolioTopBar } from '@/components/portfolio/PortfolioHero'
 import { PortfolioSkillRadar } from '@/components/portfolio/PortfolioSkillRadar'
 import { PortfolioProgress } from '@/components/portfolio/PortfolioProgress'
 import { PortfolioCapstones } from '@/components/portfolio/PortfolioCapstones'
 import { PortfolioAchievements } from '@/components/portfolio/PortfolioAchievements'
+import { LearnerMarkdown } from '@/components/portfolio/LearnerMarkdown'
 import { FeaturedCapstoneCard } from '@/components/portfolio/FeaturedCapstoneCard'
 import { PortfolioViewBeacon } from '@/components/portfolio/PortfolioViewBeacon'
-import { Lock, ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Lock } from 'lucide-react'
 import { BRAND } from '@/lib/brand'
+import { SITE_FONTS } from '@/app/site-fonts'
+import { CtaCard } from '@/components/marketing/site/page-parts'
+import { BUTTON_PRIMARY, BUTTON_WHITE } from '@/components/marketing/styles'
+import { Footer } from '@/components/layout/footer'
+import { cn } from '@/lib/utils'
 
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
 
@@ -40,6 +46,8 @@ const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL || BRAND.siteUrl
  * `generateStaticParams` returning [] with `dynamicParams` prerenders nothing at build and
  * caches each portfolio on its first request.
  */
+export const viewport: Viewport = { themeColor: 'white' }
+
 export const revalidate = 3600
 export const dynamicParams = true
 export async function generateStaticParams(): Promise<Array<{ username: string }>> {
@@ -118,24 +126,24 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
   // Private or non-existent profile state
   if (!portfolio) {
     return (
-      <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4">
-        <div className="max-w-md w-full rounded-2xl border border-border bg-card p-8 text-center space-y-4 shadow-sm">
-          <div className="p-3 rounded-2xl bg-amber-500/10 text-warning w-fit mx-auto">
-            <Lock className="w-8 h-8" />
+      <div className={cn(SITE_FONTS, 'bg-site relative min-h-[100dvh] text-foreground')}>
+        <main className="relative z-10 flex min-h-[100dvh] flex-col p-2 md:p-4">
+          <PortfolioTopBar />
+          <div className="m-auto w-full max-w-md rounded-[1.25rem] bg-surface-muted px-6 py-12 text-center md:rounded-[1.625rem] md:px-10">
+            <span className="mx-auto grid size-14 place-items-center rounded-full bg-surface text-brand">
+              <Lock aria-hidden="true" className="size-7" />
+            </span>
+            <h1 className="mt-5 font-display text-[1.75rem] font-bold leading-tight tracking-[-0.035em] text-foreground">
+              Portfolio unavailable or private
+            </h1>
+            <p className="mt-3 text-[1rem] leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
+              The profile <strong className="font-mono text-foreground">@{username}</strong> is either private, does not exist, or has been restricted by the author.
+            </p>
+            <Link href="/" className={cn(BUTTON_PRIMARY, 'mt-7')}>
+              <ArrowLeft aria-hidden="true" className="size-4" /> Back to {BRAND.product} home
+            </Link>
           </div>
-          <h1 className="text-xl font-bold font-serif text-foreground">
-            Portfolio Unavailable or Private
-          </h1>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            The profile <strong className="font-mono text-foreground">@{username}</strong> is either private, does not exist, or has been restricted by the author.
-          </p>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition-colors pt-2"
-          >
-            <ArrowLeft className="w-4 h-4" /> Back to {BRAND.product} Home
-          </Link>
-        </div>
+        </main>
       </div>
     )
   }
@@ -165,15 +173,9 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
       case 'progress':
         return <PortfolioProgress key="progress" progress={progress} />
       case 'capstones':
-        return <PortfolioCapstones key="capstones" capstones={capstones} username={username} />
+        return <PortfolioCapstones key="capstones" capstones={capstones} username={username} featuredId={featuredCapstone?.id ?? null} />
       case 'achievements':
-        return (
-          <PortfolioAchievements
-            key="achievements"
-            user={user}
-            earnedBadgeKeys={earnedBadgeKeys}
-          />
-        )
+        return <PortfolioAchievements key="achievements" user={user} earnedBadgeKeys={earnedBadgeKeys} />
       default:
         return null
     }
@@ -183,7 +185,7 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
   const dynamicSections = layout.filter((s) => s !== 'hero')
 
   return (
-    <div className="min-h-screen bg-background text-foreground py-8 md:py-12 px-4">
+    <div className={cn(SITE_FONTS, 'bg-site relative min-h-[100dvh] text-foreground')}>
       {/* Schema.org ProfilePage & Person Structured Data */}
       <script
         type="application/ld+json"
@@ -192,35 +194,34 @@ export default async function PublicPortfolioPage({ params }: PageProps) {
 
       <PortfolioViewBeacon username={user.username} />
 
-      <div className="max-w-5xl mx-auto space-y-8">
-        {/* Portfolio Hero */}
+      <main id="main-content" className="relative z-10">
         <PortfolioHero
           user={user}
+          address={formatPortfolioShareUrl(SITE_ORIGIN, user.username).replace(/^https?:\/\//, '')}
           avatarFrame={user.avatarFrame}
+          capstonesCount={capstones.length}
           hasFullCertificate={progress.totalLessonsCount > 0 && progress.completedLessonsCount >= progress.totalLessonsCount}
         />
 
-        {/* Featured Deliverable Spotlight Card (if set and public) */}
-        {featuredCapstone && (
-          <FeaturedCapstoneCard capstone={featuredCapstone} />
-        )}
-
-        {/* User-Configured Section Layout */}
-        {dynamicSections.map(renderSection)}
-
-        {/* Footer Branding */}
-        <div className="text-center pt-8 border-t border-border/60 text-xs text-muted-foreground space-y-1">
-          <p>
-            Product Management Learning Record powered by{' '}
-            <Link href="/" className="font-bold text-primary hover:underline">
-              {BRAND.product}
-            </Link>
-            .
-          </p>
-          <p className="text-[11px] text-muted-foreground/60">
-            90 lessons · 9 modules · 0 dark patterns · Static-first verified architecture.
-          </p>
+        {/* Featured capstone first, then the learner's own section order. */}
+        <div className="mx-auto max-w-[1200px] space-y-5 px-2 pt-5 md:px-10 md:pt-6">
+          {featuredCapstone && (
+            <FeaturedCapstoneCard capstone={featuredCapstone} username={username}>
+              <LearnerMarkdown content={featuredCapstone.content} topHeading={3} className="text-[1rem]" />
+            </FeaturedCapstoneCard>
+          )}
+          {dynamicSections.map(renderSection)}
         </div>
+
+        <CtaCard title="Build one like this" text="90 lessons and 9 capstones, free." headingId="portfolio-cta-heading">
+          <Link href="/signup" className={BUTTON_WHITE}>
+            Start your portfolio
+          </Link>
+        </CtaCard>
+      </main>
+
+      <div className="relative z-10">
+        <Footer />
       </div>
     </div>
   )

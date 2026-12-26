@@ -11,7 +11,7 @@ export const CATEGORIES = ['Interview prep', 'Careers', 'Templates', 'Comparison
 
 const FRAMEWORKS_FILE = path.join(ROOT, 'apps', 'web', 'config', 'frameworks.ts')
 const GLOSSARY_FILE = path.join(ROOT, 'content', 'master_glossary.json')
-const PLAIN_PAGES = ['/', '/curriculum', '/frameworks', '/glossary', '/faq', '/about', '/reviews', '/blog']
+const PLAIN_PAGES = ['/', '/curriculum', '/frameworks', '/glossary', '/faq', '/about', '/blog']
 const BANNED = [
   /\u2014/, /PM Academy/i, /\bdelve/i, /fast-paced/i, /game.chang/i, /\bunlock(s|ing)? (the|your)/i, /ever-evolving/i,
   /in conclusion/i, /\btestament to\b/i, /as an ai\b/i, /!{2,}/,

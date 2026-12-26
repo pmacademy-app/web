@@ -1,31 +1,24 @@
 'use client'
 
 import React, { useState } from 'react'
-import {
-  Award,
-  Calendar,
-  CheckCircle2,
-  MessageSquare,
-  ChevronDown,
-  ChevronUp,
-  FileText,
-  Target,
-  Clock,
-  Link2,
-  Check,
-} from 'lucide-react'
+import { ArrowRight, Award, Check, Link2 } from 'lucide-react'
 import Link from 'next/link'
 import type { PublicCapstoneItem } from '@/lib/portfolio/portfolio-db'
+import { markdownToPlainText } from '@/lib/markdown/plain-text'
 import { capstoneSharePath } from '@/lib/portfolio/portfolio'
+import { Button } from '@/components/ui/button'
+import { ARROW_NUDGE, SCROLL_OFFSET, SHEET, SPLIT_TITLE, TINT_PANEL } from '@/components/marketing/styles'
+import { cn } from '@/lib/utils'
 
 interface PortfolioCapstonesProps {
   capstones: PublicCapstoneItem[]
   /** The portfolio owner: each capstone links to its own page (Growth R5 B13a). */
   username?: string
+  /** A capstone already shown in the featured card; it is left out of this grid. */
+  featuredId?: string | null
 }
 
-export function PortfolioCapstones({ capstones, username }: PortfolioCapstonesProps) {
-  const [expandedId, setExpandedId] = useState<string | null>(null)
+export function PortfolioCapstones({ capstones, username, featuredId = null }: PortfolioCapstonesProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
   const handleCopyLink = (capstoneId: string, moduleSlug: string) => {
@@ -41,197 +34,111 @@ export function PortfolioCapstones({ capstones, username }: PortfolioCapstonesPr
 
   if (!capstones || capstones.length === 0) {
     return (
-      <div id="capstones" className="rounded-2xl border border-border bg-card p-8 text-center space-y-3 shadow-sm scroll-mt-8">
-        <Award className="w-10 h-10 text-muted-foreground/50 mx-auto" />
-        <h3 className="text-base font-bold font-serif text-foreground">
-          No Public Capstones Published Yet
+      <div id="capstones" className={cn(SCROLL_OFFSET, TINT_PANEL, 'px-6 py-12 text-center sm:py-16')}>
+        <span className="mx-auto grid size-14 place-items-center rounded-full bg-surface text-brand">
+          <Award aria-hidden="true" className="size-7" />
+        </span>
+        <h3 className="mt-5 font-display text-[1.375rem] font-bold tracking-[-0.03em] text-foreground">
+          No public capstones published yet
         </h3>
-        <p className="text-xs text-muted-foreground max-w-md mx-auto">
+        <p className="mx-auto mt-2 max-w-[46ch] text-[1rem] leading-relaxed text-ink-muted">
           Capstones submitted in the workspace will appear here when completed and set to public view.
         </p>
       </div>
     )
   }
 
-  return (
-    <div id="capstones" className="rounded-2xl border border-border bg-card p-6 md:p-8 shadow-sm space-y-6 scroll-mt-8">
-      {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-5">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
-            <Award className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold font-serif text-foreground">
-              Applied Capstones &amp; Projects
-            </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Structured product management deliverables and case studies authored during curriculum milestones.
-            </p>
-          </div>
-        </div>
+  const others = capstones.filter((cap) => cap.id !== featuredId)
+  // Everything published is already in the featured card above.
+  if (others.length === 0) return null
 
-        <span className="text-xs font-bold text-primary px-3 py-1 rounded-lg bg-primary/10 border border-primary/20 w-fit">
-          {capstones.length} Applied Project{capstones.length === 1 ? '' : 's'}
-        </span>
+  return (
+    <div id="capstones" className={cn(SCROLL_OFFSET, 'pt-8 md:pt-14')}>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-2 px-3 md:px-0">
+        <h2 className={SPLIT_TITLE}>{featuredId ? 'More published work' : 'Applied capstones and projects'}</h2>
+        <p className="text-[1rem] font-semibold text-ink-muted">
+          {capstones.length} applied project{capstones.length === 1 ? '' : 's'}
+        </p>
       </div>
 
-      {/* Capstone Cards List */}
-      <div className="space-y-6">
-        {capstones.map((cap) => {
-          const isExpanded = expandedId === cap.id
+      <ul className="mt-6 grid gap-3 md:grid-cols-2 md:gap-5 md:[&>li:last-child:nth-child(odd)]:col-span-2">
+        {others.map((cap) => {
           const isCopied = copiedId === cap.id
-          const formattedDate = new Date(cap.submittedAt).toLocaleDateString(undefined, {
+          const formattedDate = new Date(cap.submittedAt).toLocaleDateString('en-US', {
             year: 'numeric',
             month: 'short',
             day: 'numeric',
+            timeZone: 'UTC',
           })
           const readTimeMinutes = Math.max(1, Math.ceil(cap.wordCount / 200))
 
           return (
-            <article
-              key={cap.id}
-              id={`project-${cap.id}`}
-              className="rounded-2xl border border-border bg-card/60 p-6 md:p-7 space-y-5 hover:border-primary/40 transition-all shadow-xs scroll-mt-24"
-            >
-              {/* Card Header & Badges */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/50 pb-3.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">
-                    Module {String(cap.moduleNumber).padStart(2, '0')}: {cap.moduleTitle}
-                  </span>
-                  {cap.competencyCluster && (
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-secondary text-secondary-foreground border border-border">
-                      {cap.competencyCluster}
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
-                    <Calendar className="w-3 h-3" /> {formattedDate}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-3 self-start sm:self-auto">
-                  {cap.status === 'reviewed' ? (
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/10 text-[11px] font-semibold text-success border border-emerald-500/20">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Reviewed by Prodily</span>
-                    </div>
-                  ) : (
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-muted/60 text-[11px] font-medium text-muted-foreground border border-border/50">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-muted-foreground/60" />
-                      <span>Submitted to Prodily</span>
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => handleCopyLink(cap.id, cap.moduleSlug)}
-                    aria-label={`Copy direct link to ${cap.title}`}
-                    title="Copy direct link to this project"
-                    className="min-h-10 min-w-10 justify-center px-2.5 sm:min-h-0 sm:min-w-0 sm:p-1.5 rounded-lg border border-border hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors cursor-pointer inline-flex items-center gap-1 text-[11px]"
-                  >
-                    {isCopied ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-success" />
-                        <span className="text-success font-bold hidden sm:inline">Copied!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Link2 className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Share</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Title & Deliverable Metadata */}
-              <div className="space-y-2">
-                <h3 className="text-lg md:text-xl font-bold font-serif text-foreground leading-snug [overflow-wrap:anywhere]">
-                  {username ? (
-                    <Link
-                      href={capstoneSharePath(username, cap.moduleSlug)}
-                      className="hover:underline rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    >
-                      {cap.title}
-                    </Link>
-                  ) : (
-                    cap.title
-                  )}
-                </h3>
-                <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1 font-semibold text-foreground">
-                    <FileText className="w-3.5 h-3.5 text-primary" />
-                    <span>{cap.deliverableType}</span>
-                  </span>
-                  <span>•</span>
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px]">
-                    <Clock className="w-3 h-3 text-muted-foreground" />
-                    <span>~{readTimeMinutes} min read ({cap.wordCount} words)</span>
-                  </span>
-                </div>
-              </div>
-
-              {/* Learning Objectives / Skills Demonstrated */}
-              {cap.learningObjectives && cap.learningObjectives.length > 0 && (
-                <div className="space-y-1.5">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground block">
-                    Product Judgment Skills Demonstrated:
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {cap.learningObjectives.map((obj, i) => (
-                      <span
-                        key={i}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] bg-secondary/70 text-secondary-foreground border border-border/60 leading-tight"
-                      >
-                        <Target className="w-3 h-3 text-primary/80 shrink-0" />
-                        <span>{obj}</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Deliverable Content Presentation */}
-              <div className="space-y-2">
-                <div className="text-xs md:text-sm text-foreground/90 leading-relaxed font-serif bg-background/60 p-4 md:p-5 rounded-xl border border-border/60">
-                  {isExpanded ? (
-                    <div className="whitespace-pre-line [overflow-wrap:anywhere] space-y-3">{cap.content}</div>
-                  ) : (
-                    <div className="line-clamp-4 whitespace-pre-line [overflow-wrap:anywhere]">{cap.content}</div>
-                  )}
-                </div>
-
-                {/* Expand / Collapse Control */}
-                {cap.content.length > 220 && (
-                  <button
-                    type="button"
-                    onClick={() => setExpandedId(isExpanded ? null : cap.id)}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline pt-0.5 cursor-pointer"
-                  >
-                    <span>{isExpanded ? 'Collapse Deliverable' : `Read Full ${cap.deliverableType} (${cap.wordCount} words)`}</span>
-                    {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                  </button>
-                )}
-              </div>
-
-              {/* Attached Public Reflection */}
-              {cap.reflection && (
-                <div className="rounded-xl bg-primary/5 border border-primary/20 p-4 space-y-1.5 text-xs">
-                  <div className="flex items-center gap-2 font-bold text-primary">
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    <span>Candidate Reflection &amp; Learning Synthesis</span>
-                  </div>
-                  <p className="text-muted-foreground leading-relaxed italic [overflow-wrap:anywhere]">
-                    &ldquo;{cap.reflection.content}&rdquo;
+            <li key={cap.id} className="min-w-0">
+              <article
+                id={`project-${cap.id}`}
+                className={cn(TINT_PANEL, 'relative flex h-full scroll-mt-24 flex-col p-4 md:p-10')}
+              >
+                {/* The opening of the learner's own document. Plain text: React escapes it. */}
+                <div className={cn(SHEET, 'p-6 md:p-8')}>
+                  <p className="line-clamp-4 whitespace-pre-line text-[0.9375rem] leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
+                    {/* Only four lines show, so the opening is enough. */}
+                    {markdownToPlainText(cap.content.slice(0, 1500))}
                   </p>
                 </div>
-              )}
-            </article>
+
+                <div className="flex flex-1 flex-col px-2 pt-6 md:px-0">
+                  <p className="text-[0.875rem] text-ink-muted">
+                    Capstone {cap.moduleNumber}, {cap.moduleTitle}
+                  </p>
+                  <h3 className="mt-1.5 font-display text-[1.375rem] font-bold leading-tight tracking-[-0.022em] text-foreground text-balance [overflow-wrap:anywhere]">
+                    {username ? (
+                      <Link
+                        href={capstoneSharePath(username, cap.moduleSlug)}
+                        className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-focus"
+                      >
+                        {cap.title}
+                      </Link>
+                    ) : (
+                      cap.title
+                    )}
+                  </h3>
+                  <p className="mt-2 text-[0.875rem] leading-snug text-ink-muted">
+                    {cap.deliverableType}, {formattedDate}. ~{readTimeMinutes} min read.{' '}
+                    {cap.status === 'reviewed' ? 'Reviewed by Prodily.' : 'Submitted to Prodily.'}
+                  </p>
+
+                  <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+                    <span className="inline-flex min-h-11 items-center gap-1.5 text-[0.9375rem] font-semibold text-primary">
+                      Read it
+                      <ArrowRight aria-hidden="true" className={cn('size-4', ARROW_NUDGE)} />
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => handleCopyLink(cap.id, cap.moduleSlug)}
+                      aria-label={`Share: copy direct link to ${cap.title}`}
+                      title="Copy direct link to this project"
+                      className="relative z-10 h-11 min-w-11 gap-1.5 rounded-[0.75rem] px-3 text-[0.875rem] font-semibold text-ink-muted hover:bg-surface hover:text-foreground"
+                    >
+                      {isCopied ? (
+                        <>
+                          <Check aria-hidden="true" className="size-4 text-primary" />
+                          <span className="text-primary">Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Link2 aria-hidden="true" className="size-4" />
+                          <span className="max-sm:sr-only">Share</span>
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </article>
+            </li>
           )
         })}
-      </div>
+      </ul>
     </div>
   )
 }
-

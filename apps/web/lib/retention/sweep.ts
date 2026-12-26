@@ -75,6 +75,11 @@ export interface SweepResult {
  */
 const MISSING_TABLE_CODES = new Set(['PGRST205', '42P01'])
 
+/** True when the error says the table is not there (a held migration not applied yet). */
+export function isMissingTable(error: { code?: string }): boolean {
+  return Boolean(error.code && MISSING_TABLE_CODES.has(error.code))
+}
+
 class MissingTableError extends Error {}
 
 /** Applies a rule's filters to a select or delete builder. */
@@ -143,7 +148,7 @@ export async function sweepRule(
       }
 
       const { data, error } = await selectQuery.limit(DELETE_BATCH_SIZE)
-      if (error && rule.tableMayBeMissing && error.code && MISSING_TABLE_CODES.has(error.code)) {
+      if (error && rule.tableMayBeMissing && isMissingTable(error)) {
         throw new MissingTableError(error.message)
       }
       if (error) throw new Error(error.message)

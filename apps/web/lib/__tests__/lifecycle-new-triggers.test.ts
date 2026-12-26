@@ -30,6 +30,8 @@ vi.mock('@/lib/notifications/automations/service', () => ({
   },
 }))
 
+import { isWeeklyEmail } from '@/lib/growth/weekly-emails'
+import { LIFECYCLE_SEQUENCE_KEYS } from '@/lib/notifications/lifecycle/segments'
 import * as supabaseModule from '@/lib/supabase'
 import { SupabaseFake } from './helpers/supabase-fake'
 import { runLifecycle } from '@/lib/growth/lifecycle-run'
@@ -88,8 +90,8 @@ beforeEach(() => {
 
 describe('first lesson emails at day 7, 14 and 30', () => {
   it('sends the one whose 7 day window the signup age is in, and nothing outside', async () => {
-    // The 37 day old account is also quiet enough for the weekly digest.
-    mocks.off.add('lifecycle.weekly_digest')
+    // The 37 day old account is also quiet enough for the weekly emails.
+    for (const key of LIFECYCLE_SEQUENCE_KEYS.filter(isWeeklyEmail)) mocks.off.add(key)
     seed([6.5, 7, 13.9, 14, 20.9, 25, 30, 36.9, 37, 200].map((d, i) => signedUp(`u-${i}`, d)))
 
     await run(MORNING)

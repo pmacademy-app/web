@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { BRAND } from '@/lib/brand'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
@@ -8,8 +9,21 @@ import {
   groupGlossaryByLetter,
   ALPHABET,
   glossaryTermPath,
+  withFullStop,
 } from '@/lib/glossary'
-import { ArrowUpRight, BookOpen, Layers } from 'lucide-react'
+import { OpenHashModule } from '@/components/marketing/site/open-hash-module'
+import { GlossarySearch } from '@/components/marketing/glossary-search'
+import { CtaCard, PageHead } from '@/components/marketing/site/page-parts'
+import {
+  BUTTON_GLASS,
+  BUTTON_WHITE,
+  CONTAINER,
+  HAIRLINE_ROWS,
+  LINK_TEXT,
+  SECTION_END,
+} from '@/components/marketing/styles'
+import { COURSE_TOTALS } from '@/lib/curriculum/module-meta'
+import { cn } from '@/lib/utils'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 
@@ -44,6 +58,9 @@ export const metadata: Metadata = {
   },
 }
 
+/** Clears the pinned A to Z bar. */
+const UNDER_BAR = 'scroll-mt-[calc(var(--launch-banner-h,0px)+5rem)]'
+
 export default async function GlossaryPage() {
   const terms = await fetchGlossaryData()
   const grouped = groupGlossaryByLetter(terms)
@@ -58,183 +75,114 @@ export default async function GlossaryPage() {
   )
 
   return (
-    <div className="min-h-screen bg-transparent">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
-      />
+    <div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
 
-      <div className="container mx-auto px-5 lg:px-8 pt-24 pb-20 lg:pt-32 lg:pb-28 max-w-6xl space-y-12">
-        {/* Header */}
-        <header className="space-y-4 max-w-3xl">
-          <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-primary">
-            <BookOpen size={14} aria-hidden="true" />
-            <span>PRODUCT VOCABULARY &amp; CONCEPTS</span>
-          </div>
+      <PageHead
+        title="Product management glossary"
+        lead={`${terms.length} terms, metrics and failure patterns taught across the ${COURSE_TOTALS.lessons} lessons, each linked to the lesson that introduces it.`}
+      >
+        <GlossarySearch total={terms.length} />
+        <p className="mt-2 text-[0.9375rem] text-ink-muted">
+          Looking for structured decision models? Explore our{' '}
+          <Link href="/frameworks" className={LINK_TEXT}>
+            Frameworks &amp; Mental Models
+          </Link>{' '}
+          collection.
+        </p>
+      </PageHead>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-semibold text-foreground tracking-[-0.03em] leading-[1.12]">
-            Product Management Glossary
-          </h1>
-
-          <p className="text-base sm:text-lg text-ink-muted leading-relaxed">
-            A comprehensive reference of {terms.length} terms, mental models, discovery habits, metrics, and failure patterns taught across the Prodily 90-lesson curriculum.
-          </p>
-
-          <p className="text-sm text-ink-muted leading-relaxed">
-            Looking for structured decision models? Explore our{' '}
-            <Link href="/frameworks" className="text-primary font-medium hover:underline inline-flex items-center gap-1">
-              <span>Frameworks &amp; Mental Models</span>
-              <ArrowUpRight size={13} aria-hidden="true" />
-            </Link>{' '}
-            collection.
-          </p>
-        </header>
-
-        {/* Sticky A-Z Navigation */}
+      <div className={cn(CONTAINER, SECTION_END, 'pt-10')}>
+        {/* Letters start closed (all but A), so the page is a short list and every term
+            is still in the HTML. OpenHashModule opens the letter a link points to. */}
+        <OpenHashModule />
         <nav
           aria-label="Alphabetical index"
-          className="sticky top-16 z-20 py-3 px-4 rounded-xl border border-border bg-background/95 backdrop-blur-md shadow-xs"
+          className="sticky top-[var(--launch-banner-h,0px)] z-20 -mx-5 overflow-x-auto border-b border-border bg-background px-5 py-2 md:-mx-10 md:px-10"
         >
-          <div className="flex flex-wrap items-center justify-between gap-1 sm:gap-1.5 text-xs sm:text-sm font-mono">
+          <ul className="flex w-max min-w-full justify-between gap-0.5">
             {ALPHABET.map((letter) => {
               const count = grouped[letter]?.length ?? 0
-              if (count > 0) {
-                return (
-                  <a
-                    key={letter}
-                    href={`#letter-${letter}`}
-                    className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-md text-foreground font-semibold hover:bg-primary hover:text-primary-foreground transition-colors"
-                    title={`${letter}: ${count} terms`}
-                  >
-                    {letter}
-                  </a>
-                )
-              }
               return (
-                <span
-                  key={letter}
-                  className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-md text-ink-muted/30 cursor-not-allowed select-none"
-                  aria-hidden="true"
-                >
-                  {letter}
-                </span>
+                <li key={letter}>
+                  {count > 0 ? (
+                    <a
+                      href={`#letter-${letter}`}
+                      title={`${letter}: ${count} terms`}
+                      className="flex size-11 items-center justify-center rounded-[0.6875rem] font-semibold text-ink-body hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                    >
+                      {letter}
+                    </a>
+                  ) : (
+                    <span aria-hidden="true" className="flex size-11 select-none items-center justify-center font-semibold text-ink-muted/40">
+                      {letter}
+                    </span>
+                  )}
+                </li>
               )
             })}
-          </div>
+          </ul>
         </nav>
 
-        {/* Glossary Terms List */}
-        <div className="space-y-16">
-          {ALPHABET.map((letter) => {
-            const letterTerms = grouped[letter] ?? []
-            if (letterTerms.length === 0) return null
+        {ALPHABET.map((letter) => {
+          const letterTerms = grouped[letter] ?? []
+          if (letterTerms.length === 0) return null
 
-            return (
-              <section
-                key={letter}
-                id={`letter-${letter}`}
-                className="space-y-6 scroll-mt-36"
-                aria-labelledby={`heading-letter-${letter}`}
-              >
-                <div className="flex items-baseline justify-between border-b border-border pb-3">
-                  <h2
-                    id={`heading-letter-${letter}`}
-                    className="text-2xl sm:text-3xl font-bold font-mono text-primary tracking-tight"
-                  >
+          return (
+            <section key={letter} id={`letter-${letter}`} data-letter aria-labelledby={`heading-letter-${letter}`} className={cn(UNDER_BAR, 'border-b border-border')}>
+              <details open={letter === 'A'} className="group/letter">
+                <summary className="flex min-h-[4.5rem] cursor-pointer list-none items-center gap-4 rounded-xl hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus [&::-webkit-details-marker]:hidden">
+                  <h2 id={`heading-letter-${letter}`} className="font-display text-[2rem] font-bold leading-none tracking-[-0.035em]">
                     {letter}
                   </h2>
-                  <span className="text-xs font-mono text-ink-muted">
+                  <span className="ml-auto text-ink-muted">
                     {letterTerms.length} {letterTerms.length === 1 ? 'term' : 'terms'}
                   </span>
-                </div>
+                  <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-ink-muted transition-transform duration-200 ease-out-quint group-open/letter:rotate-180 motion-reduce:transition-none" />
+                </summary>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className={HAIRLINE_ROWS}>
                   {letterTerms.map((item) => (
                     <article
                       key={item.slug}
                       id={item.slug}
-                      className="p-5 rounded-xl border border-border bg-surface/60 hover:border-primary/40 transition-colors flex flex-col justify-between space-y-3 scroll-mt-36"
+                      data-term
+                      className={cn(UNDER_BAR, 'grid gap-x-8 gap-y-1.5 py-[1.375rem] md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)_5rem] md:items-baseline')}
                     >
-                      <div className="space-y-2">
-                        <div className="flex items-start justify-between gap-3">
-                          <h3 className="text-base font-semibold text-foreground tracking-tight leading-snug">
-                            <Link
-                              href={glossaryTermPath(item.slug)}
-                              className="hover:text-primary transition-colors focus:outline-none focus:ring-1 focus:ring-primary rounded-sm"
-                            >
-                              {item.name}
-                            </Link>
-                          </h3>
-
-                          {item.badge && (
-                            <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-muted text-ink-muted border border-border">
-                              {item.badge}
-                            </span>
-                          )}
-                        </div>
-
-                        <p className="text-sm text-ink-muted leading-relaxed">
-                          {item.definition}
-                        </p>
-                      </div>
-
-                      <div className="pt-3 border-t border-border/40 flex items-center justify-between text-xs text-ink-muted">
+                      <h3 className="font-display text-[1.1875rem] font-semibold leading-snug tracking-[-0.022em] text-foreground">
                         <Link
-                          href={`/lessons/${item.lessonSlug}`}
-                          className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                          href={glossaryTermPath(item.slug)}
+                          className="relative rounded-sm after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         >
-                          <span>Lesson {item.firstTaughtLesson}</span>
-                          <ArrowUpRight size={13} aria-hidden="true" />
+                          {item.name}
                         </Link>
-
-                        {item.related && (
-                          <span
-                            className="text-[11px] text-ink-muted truncate max-w-[200px]"
-                            title={`Related: ${item.related}`}
-                          >
-                            Related: {item.related}
-                          </span>
-                        )}
-                      </div>
+                        {item.badge && <span className="block font-sans text-[0.875rem] font-normal tracking-normal text-ink-muted">{item.badge}</span>}
+                      </h3>
+                      <p className="text-[1rem] text-ink-muted text-pretty">{withFullStop(item.definition)}</p>
+                      <Link
+                        href={`/lessons/${item.lessonSlug}`}
+                        prefetch={false}
+                        className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center justify-self-start whitespace-nowrap text-[0.9375rem] no-underline md:justify-self-end')}
+                      >
+                        Lesson {item.firstTaughtLesson}
+                      </Link>
                     </article>
                   ))}
                 </div>
-              </section>
-            )
-          })}
-        </div>
-
-        {/* Footer Callout */}
-        <section className="rounded-2xl border border-border bg-surface p-8 sm:p-10 shadow-xs space-y-4">
-          <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-primary">
-            <Layers size={14} aria-hidden="true" />
-            <span>LEARN IN DEPTH</span>
-          </div>
-
-          <h2 className="text-2xl sm:text-3xl font-semibold text-foreground tracking-tight">
-            Put vocabulary into structured practice.
-          </h2>
-
-          <p className="text-sm sm:text-base text-ink-muted max-w-2xl leading-relaxed">
-            Every glossary term connects directly to our hands-on curriculum with interactive quizzes, mental models, and real-world product assignments.
-          </p>
-
-          <div className="pt-2 flex flex-wrap gap-4">
-            <Link
-              href="/curriculum"
-              className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-            >
-              Explore the 90 Lessons
-            </Link>
-            <Link
-              href="/frameworks"
-              className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg text-sm font-semibold border border-border bg-surface hover:bg-muted text-foreground transition-colors"
-            >
-              Explore Frameworks
-            </Link>
-          </div>
-        </section>
+              </details>
+            </section>
+          )
+        })}
       </div>
+
+      <CtaCard title="Put vocabulary into structured practice" text="Every glossary term connects directly to our hands-on curriculum with interactive quizzes, mental models, and real-world product assignments.">
+        <Link href="/curriculum" className={BUTTON_WHITE}>
+          Explore the {COURSE_TOTALS.lessons} lessons
+        </Link>
+        <Link href="/frameworks" className={BUTTON_GLASS}>
+          Explore frameworks
+        </Link>
+      </CtaCard>
     </div>
   )
 }

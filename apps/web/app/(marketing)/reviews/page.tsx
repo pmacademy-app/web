@@ -1,8 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { BUTTON_PRIMARY, BUTTON_SECONDARY } from '@/components/marketing/styles'
+import { notFound } from 'next/navigation'
+import { CtaCard, PageHead } from '@/components/marketing/site/page-parts'
+import { ARROW_NUDGE, BUTTON_GLASS, BUTTON_WHITE } from '@/components/marketing/styles'
 import { BRAND } from '@/lib/brand'
 import { ReviewsExplorer, type PublishedTestimonial } from '@/components/marketing/reviews-explorer'
+import { PUBLIC_TESTIMONIALS_ENABLED } from '@/config/testimonials'
 import { TestimonialsService } from '@/lib/feedback/published-testimonials'
 import { ArrowRight } from 'lucide-react'
 
@@ -52,6 +55,8 @@ export const metadata: Metadata = {
 export const revalidate = 1800
 
 export default async function ReviewsPage() {
+  if (!PUBLIC_TESTIMONIALS_ENABLED) notFound()
+
   let initialReviews: PublishedTestimonial[] = []
   try {
     initialReviews = await TestimonialsService.getPublishedTestimonials()
@@ -71,58 +76,26 @@ export default async function ReviewsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
+    <div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
+
+      <PageHead
+        title="What learners say about Prodily"
+        lead="Real feedback from people using Prodily to build their product management skills and experience."
       />
 
-      <div className="container mx-auto px-5 lg:px-8 pt-24 pb-20 lg:pt-32 lg:pb-28 max-w-6xl space-y-12">
-        
-        {/* ── Page Header ───────────────────────────────────────────────── */}
-        <header className="space-y-4 max-w-3xl">
-          <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-primary">
-            <span>COMMUNITY FEEDBACK</span>
-          </div>
+      <ReviewsExplorer initialReviews={initialReviews} />
 
-          <h1 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-semibold text-foreground tracking-[-0.03em] leading-[1.12]">
-            What learners say about Prodily.
-          </h1>
-
-          <p className="text-base sm:text-lg text-ink-muted leading-relaxed">
-            Real feedback from people using Prodily to build their product management skills and experience.
-          </p>
-        </header>
-
-        {/* ── Dynamic Reviews Explorer ──────────────────────────────────── */}
-        <ReviewsExplorer initialReviews={initialReviews} />
-
-        {/* ── Bottom CTA ────────────────────────────────────────────────── */}
-        <section className="rounded-2xl border border-border bg-surface p-8 sm:p-12 shadow-xs space-y-6">
-          <div className="max-w-2xl space-y-3">
-            <h2 className="text-2xl sm:text-3xl font-semibold text-foreground tracking-tight">
-              Ready to build your own product experience?
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3.5 pt-2">
-            <SignupLink
-              className={BUTTON_PRIMARY}
-            >
-              <span>Start Learning Free</span>
-              <ArrowRight size={16} aria-hidden="true" />
-            </SignupLink>
-
-            <Link
-              href="/curriculum"
-              className={BUTTON_SECONDARY}
-            >
-              Explore Curriculum
-            </Link>
-          </div>
-        </section>
-
-      </div>
+      <CtaCard title="Ready to build your own product experience?">
+        <SignupLink className={BUTTON_WHITE}>
+          Start learning free
+          <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
+        </SignupLink>
+        <Link href="/curriculum" className={BUTTON_GLASS}>
+          Explore the curriculum
+          <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
+        </Link>
+      </CtaCard>
     </div>
   )
 }
