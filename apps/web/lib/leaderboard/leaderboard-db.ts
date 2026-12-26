@@ -585,6 +585,11 @@ function listedFor(
   return rawMetrics.filter((m) => m.userId === userId || !optedOutUserIds.has(m.userId))
 }
 
+/** The rows sent to a browser: the top 50, plus the learner's own row wherever it is. */
+export function topAndOwnRow(entries: LeaderboardEntry[]): LeaderboardEntry[] {
+  return entries.filter((entry, index) => index < 50 || entry.isCurrentUser)
+}
+
 /**
  * Fetches weekly consistency rankings for opted-in users (global scope).
  *

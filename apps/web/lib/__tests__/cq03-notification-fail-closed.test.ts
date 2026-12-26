@@ -249,6 +249,7 @@ function usersBuilder(usersArr: Array<Record<string, unknown>>, gtCalls: string[
     }
     return b
   }
+  b.in = async (_col: string, ids: string[]) => ({ data: usersArr.filter((u) => ids.includes(String(u.id))), error: null })
   b.order = () => b
   b.limit = async (n: number) => {
     const filtered = cursor ? usersArr.filter((u) => String(u.id) > cursor!) : usersArr
@@ -419,7 +420,8 @@ describe('CQ-03 a skipped page still advances the keyset cursor', () => {
       new Request('http://localhost/api/cron/weekly-recap?force=true', { method: 'POST', headers: CRON_HEADERS })
     )
     const body = await res.json()
-    expect(stats.usersQueries).toBe(2)
+    // Two pages of ids, and one profile read for each.
+    expect(stats.usersQueries).toBe(4)
     expect(stats.gtCalls).toEqual(['u-0100'])
     expect(inserts).toHaveLength(1)
     expect(inserts[0].user_id).toBe('u-0101')

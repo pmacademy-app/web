@@ -78,7 +78,6 @@ export const POST = withRoute(
 
     const supabase = createServiceRoleClient()
     let recapsQueued = 0
-    let recapsSkippedTimezone = 0
     let recapsSkippedNoActivity = 0
     let recapsSkippedAlreadyQueued = 0
     let recapsSkippedFrequencyCapped = 0
@@ -94,15 +93,23 @@ export const POST = withRoute(
     // response is a 500 and withCronHeartbeat records the run as failed (audit #3).
     let failure: string | null = null
 
+    // Learners cannot choose a recap day or time, so the admin schedule (UTC) decides for all.
+    // ENG-01: level-triggered window, due from that hour on that day, or on a later day of the
+    // same ISO week if every run was missed (bypassed with force=true). The per-ISO-week key
+    // keeps it to one recap.
+    const now = getUserLocalTime('UTC')
+    const isDue =
+      isForced || isInWeeklySendWindow(now, weeklySched.dayOfWeek, weeklySched.hourUtc)
+
     // Set when this run reached the last user, so the saved cursor is cleared.
-    let reachedEnd = false
+    let reachedEnd = !isDue
     let lastSeenId: string | null = null
 
     try {
       // Carry on from where the previous run stopped (see lib/notifications/run-cursor).
       lastSeenId = await readRunCursor(supabase, 'weekly-recap')
 
-      for (let page = 0; page < MAX_PAGES; page++) {
+      for (let page = 0; isDue && page < MAX_PAGES; page++) {
         // Enforce execution budget to guarantee return before serverless deadline
         if (Date.now() - startTime > MAX_EXECUTION_MS) {
           console.warn('[cron/weekly-recap] Reached execution deadline, stopping pagination')
@@ -111,16 +118,15 @@ export const POST = withRoute(
 
         let queryBuilder = supabase
           .from('users')
-          // '*', not a column list: the weekly goal columns come from a held migration
-          // (20261113000006), and naming a missing column fails the whole read.
-          .select('*')
+          // Ids only: this runs every hour, and most learners get no recap.
+          .select('id')
           .not('email', 'is', null)
 
         if (lastSeenId) {
           queryBuilder = queryBuilder.gt('id', lastSeenId)
         }
 
-        const { data: rawUsers, error: queryErr } = await queryBuilder
+        const { data: idRows, error: queryErr } = await queryBuilder
           .order('id', { ascending: true })
           .limit(BATCH_SIZE)
 
@@ -136,13 +142,13 @@ export const POST = withRoute(
           break
         }
 
-        const users = (rawUsers || []) as Array<{ id: string; email: string; name?: string; total_xp?: number; current_streak?: number; timezone?: string | null }>
-        if (users.length === 0) {
+        const userIds = (idRows || []).map((u) => u.id)
+        if (userIds.length === 0) {
           reachedEnd = true
           break
         }
-
-        const userIds = users.map((u) => u.id)
+        const pageLastId = userIds[userIds.length - 1]
+        const isLastPage = userIds.length < BATCH_SIZE
 
         // A failed paged read resolves to `{ data: null, error }` instead of throwing.
         const settle = <T,>(read: Promise<T[]>) =>
@@ -151,9 +157,9 @@ export const POST = withRoute(
             (error: unknown) => ({ data: null, error }),
           )
 
-        // Batch fetch in parallel: weekly XP events, weekly completed lessons, and notification preferences.
+        // Batch fetch in parallel: weekly XP events and weekly completed lessons.
         // Both activity reads are paged: a week of rows for a whole page of learners can pass the 1000-row cap.
-        const [xpRes, lessonRes, prefRead] = await Promise.all([
+        const [xpRes, lessonRes] = await Promise.all([
           settle(fetchAllRows<{ user_id: string | null; xp_amount: number; created_at: string }>((lo, hi) =>
             supabase
               .from('xp_events')
@@ -174,33 +180,7 @@ export const POST = withRoute(
               .order('lesson_id')
               .range(lo, hi),
           )),
-          // Strict: a failed read must not stand in as "everyone opted in" (see the skip below).
-          getBatchUserNotificationPreferences(supabase, userIds, { strict: true }).then(
-            (map) => ({ map, error: null }),
-            (error: unknown) => ({ map: null, error }),
-          ),
         ])
-
-        // With defaults standing in for a failed read, a learner who opted out would be
-        // mailed, so a failed read skips the page until the next run (CQ-03).
-        if (!prefRead.map) {
-          skippedPages++
-          const { logSystemError } = await import('@/lib/monitoring/logger')
-          const reason = prefRead.error instanceof Error ? prefRead.error.message : String(prefRead.error)
-          void logSystemError({
-            severity: 'error',
-            category: 'cron',
-            operation: 'cron_weekly_recap_preferences',
-            message: `Notification preferences read failed in /api/cron/weekly-recap; page skipped: ${reason}`,
-          })
-          lastSeenId = users[users.length - 1].id
-          if (users.length < BATCH_SIZE) {
-            reachedEnd = true
-            break
-          }
-          continue
-        }
-        const prefMap = prefRead.map
 
         // A failed XP or lesson read would mail "0 XP" or "0 lessons", or drop the recap, so it
         // also skips the page until the next run (audit #5).
@@ -215,8 +195,8 @@ export const POST = withRoute(
             operation: 'cron_weekly_recap_activity',
             message: `Weekly activity read failed in /api/cron/weekly-recap; page skipped: ${reason}`,
           })
-          lastSeenId = users[users.length - 1].id
-          if (users.length < BATCH_SIZE) {
+          lastSeenId = pageLastId
+          if (isLastPage) {
             reachedEnd = true
             break
           }
@@ -241,18 +221,9 @@ export const POST = withRoute(
           lessonMap.set(row.user_id, (lessonMap.get(row.user_id) || 0) + 1)
         }
 
-        // Learners cannot choose a recap day or time, so the admin schedule (UTC) decides for all.
-        // ENG-01: level-triggered window, due from that hour on that day, or on a later day of the
-        // same ISO week if every run was missed (bypassed with force=true). The per-ISO-week key
-        // keeps it to one recap.
-        const now = getUserLocalTime('UTC')
-        const isDue =
-          isForced || isInWeeklySendWindow(now, weeklySched.dayOfWeek, weeklySched.hourUtc)
-
         // Learners due a recap this run, collected first so their proof state loads in one batch.
         const due: Array<{
-          user: (typeof users)[number]
-          userPref: ReturnType<typeof prefMap.get>
+          userId: string
           idempotencyKey: string
           /** The pre-ENG-01 key (`weekly-recap-<user>-<anchor date>`), checked so the
            *  switch to per-week keys cannot send a second recap in the week it deploys. */
@@ -261,48 +232,97 @@ export const POST = withRoute(
           lessonsCompletedCount: number
         }> = []
 
-        for (const user of users) {
-          if (!user.email) continue
-          if (!isDue) {
-            recapsSkippedTimezone++
-            continue
-          }
-
-          const userPref = prefMap.get(user.id)
-
-          const xpEarnedThisWeek = xpMap.get(user.id) || 0
-          const lessonsCompletedCount = lessonMap.get(user.id) || 0
+        for (const userId of userIds) {
+          const xpEarnedThisWeek = xpMap.get(userId) || 0
+          const lessonsCompletedCount = lessonMap.get(userId) || 0
 
           // Phase 1.4 — suppress zero-value recaps. A "0 lessons, 0 XP this week"
           // summary is noise that trains learners to ignore the channel and inflates
           // unsubscribe/complaint rates. Only mail a recap when there is meaningful
-          // activity to report. (Timezone gating above already ran, so this does not
-          // affect delivery timing for active learners.)
+          // activity to report.
           if (xpEarnedThisWeek <= 0 && lessonsCompletedCount <= 0) {
             recapsSkippedNoActivity++
             continue
           }
 
           due.push({
-            user,
-            userPref,
-            idempotencyKey: `weekly-recap-${user.id}-${localIsoWeekKey(now.localDate)}`,
-            legacyKey: `weekly-recap-${user.id}-${weeklyAnchorLocalDate(now.localDate, now.localDayOfWeek, weeklySched.dayOfWeek)}`,
+            userId,
+            idempotencyKey: `weekly-recap-${userId}-${localIsoWeekKey(now.localDate)}`,
+            legacyKey: `weekly-recap-${userId}-${weeklyAnchorLocalDate(now.localDate, now.localDayOfWeek, weeklySched.dayOfWeek)}`,
             xpEarnedThisWeek,
             lessonsCompletedCount,
           })
         }
 
-        // Learners already queued this week are dropped in one read, before the proof-state load
-        // and the per-learner enqueue (whose duplicate path would write a skipped-event row).
+        // Learners already queued this week are dropped in one read, before their profile,
+        // preferences and proof state load, and before the per-learner enqueue (whose duplicate
+        // path would write a skipped-event row).
         const alreadyQueued = await findQueuedIdempotencyKeys(
           supabase,
           due.flatMap((d) => [d.idempotencyKey, d.legacyKey])
         )
-        const notQueued = due.filter((d) => {
+        const pending = due.filter((d) => {
           const queued = alreadyQueued.has(d.idempotencyKey) || alreadyQueued.has(d.legacyKey)
           if (queued) recapsSkippedAlreadyQueued++
           return !queued
+        })
+        if (pending.length === 0) {
+          lastSeenId = pageLastId
+          if (isLastPage) {
+            reachedEnd = true
+            break
+          }
+          continue
+        }
+
+        const pendingIds = pending.map((d) => d.userId)
+        const [profileRes, prefRead] = await Promise.all([
+          // '*', not a column list: the weekly goal columns come from a held migration
+          // (20261113000006), and naming a missing column fails the whole read.
+          supabase.from('users').select('*').in('id', pendingIds),
+          // Strict: a failed read must not stand in as "everyone opted in" (see the skip below).
+          getBatchUserNotificationPreferences(supabase, pendingIds, { strict: true }).then(
+            (map) => ({ map, error: null }),
+            (error: unknown) => ({ map: null, error }),
+          ),
+        ])
+        if (profileRes.error) {
+          const { logSystemError } = await import('@/lib/monitoring/logger')
+          void logSystemError({
+            severity: 'error',
+            category: 'cron',
+            operation: 'cron_weekly_recap_query',
+            message: `Database query failure in /api/cron/weekly-recap: ${profileRes.error.message}`,
+          })
+          failure = 'users query failed'
+          break
+        }
+
+        // With defaults standing in for a failed read, a learner who opted out would be
+        // mailed, so a failed read skips the page until the next run (CQ-03).
+        if (!prefRead.map) {
+          skippedPages++
+          const { logSystemError } = await import('@/lib/monitoring/logger')
+          const reason = prefRead.error instanceof Error ? prefRead.error.message : String(prefRead.error)
+          void logSystemError({
+            severity: 'error',
+            category: 'cron',
+            operation: 'cron_weekly_recap_preferences',
+            message: `Notification preferences read failed in /api/cron/weekly-recap; page skipped: ${reason}`,
+          })
+          lastSeenId = pageLastId
+          if (isLastPage) {
+            reachedEnd = true
+            break
+          }
+          continue
+        }
+        const prefMap = prefRead.map
+
+        const profiles = new Map((profileRes.data || []).map((u) => [u.id, u]))
+        const notQueued = pending.flatMap((d) => {
+          const user = profiles.get(d.userId)
+          return user?.email ? [{ ...d, user: { ...user, email: user.email }, userPref: prefMap.get(d.userId) }] : []
         })
 
         // One history read for the page. Unreadable: nothing is sent to this page. Capped
@@ -368,8 +388,8 @@ export const POST = withRoute(
           if (result.success) recapsQueued++
         }
 
-        lastSeenId = users[users.length - 1].id
-        if (users.length < BATCH_SIZE) {
+        lastSeenId = pageLastId
+        if (isLastPage) {
           reachedEnd = true
           break
         }
@@ -395,8 +415,6 @@ export const POST = withRoute(
       ...(failure ? { error: failure } : {}),
       timestamp: new Date().toISOString(),
       recapsQueued,
-      // Skipped because the admin day and hour have not arrived (name kept for the admin console).
-      recapsSkippedTimezone,
       recapsSkippedNoActivity,
       recapsSkippedAlreadyQueued,
       recapsSkippedFrequencyCapped,

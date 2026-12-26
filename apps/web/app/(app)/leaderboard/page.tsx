@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createServiceRoleClient } from '@/lib/supabase'
 import { getServerUser } from '@/lib/auth'
-import { getWeeklyLeaderboard, getFriendLeaderboard, getCohortsData } from '@/lib/leaderboard/leaderboard-db'
+import { getWeeklyLeaderboard, getFriendLeaderboard, getCohortsData, topAndOwnRow } from '@/lib/leaderboard/leaderboard-db'
 import { LeaderboardHeader } from '@/components/leaderboard/LeaderboardHeader'
 import { LeaderboardScopeSwitcher } from '@/components/leaderboard/LeaderboardScopeSwitcher'
 import { Trophy } from 'lucide-react'
@@ -53,7 +53,7 @@ export default async function LeaderboardPage() {
         </div>
 
         <LeaderboardScopeSwitcher
-          globalEntries={entries}
+          globalEntries={topAndOwnRow(entries)}
           globalPersonalEntry={personalEntry}
           weekStart={weeklyPayload.weekStart}
           joinedCohorts={cohortsList.filter((c) => c.isMember)}

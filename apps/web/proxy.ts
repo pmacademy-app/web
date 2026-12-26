@@ -11,7 +11,7 @@ import { recordSecurityEvent } from '@/lib/security/security-events'
 // PROD-09: the one open-redirect guard for `next`. Its only runtime dependency is
 // `node:crypto`, which the proxy's Node.js runtime provides.
 import { sanitizeNextPath } from '@/lib/auth/oauth-intent'
-import { adminSiteUrlFor, isAdminConsolePath } from '@/lib/admin-site'
+import { isAdminConsolePath } from '@/lib/admin-site'
 import { routeByHost } from '@/lib/proxy/host-routing'
 // Phase 6: pure, dependency-light access resolver (types only — safe in the edge proxy bundle).
 import { resolveLessonAccess } from '@/lib/curriculum-access'
@@ -177,15 +177,10 @@ async function routeRequest(request: NextRequest, requestId: string): Promise<Ne
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://mock.supabase.co'
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'mock-anon-key'
 
-  // ── Admin console: moved to its own host ────────────────────────────────
-  // A stale /admin bookmark is sent to the same path on ADMIN_SITE_URL with a 308. With
-  // no admin host configured it passes through, and since this app has no /admin route
-  // Next answers with the not-found page and a 404. No session work happens either way.
-  if (isAdminConsolePath(path)) {
-    const target = adminSiteUrlFor(`${path}${request.nextUrl.search}`)
-    if (target) return NextResponse.redirect(target, 308)
-    return passThrough(request, requestId)
-  }
+  // ── Admin console: not part of this site ────────────────────────────────
+  // Passed straight through: this app has no /admin route, so Next answers with the
+  // not-found page and a 404. No redirect, session work or host move happens first.
+  if (isAdminConsolePath(path)) return passThrough(request, requestId)
 
   // ── Two addresses (lib/hosts.ts) ─────────────────────────────────────────
   // Once the learner app has its own address, each page is sent to the one it belongs
@@ -773,7 +768,7 @@ async function routeRequest(request: NextRequest, requestId: string): Promise<Ne
  * enforces it only on app pages and learner APIs, never on these public pages. Static
  * security headers (CSP and friends) come from next.config.ts, not from here.
  *
- * Everything else still matches unconditionally: app pages, /admin (redirected or 404),
+ * Everything else still matches unconditionally: app pages, /admin (404),
  * /curriculum/<module>,
  * auth pages, and every API route outside the exclusions above (SEC-12 origin check).
  */

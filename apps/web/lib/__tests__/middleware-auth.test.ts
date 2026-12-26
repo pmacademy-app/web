@@ -70,32 +70,22 @@ describe('Phase 2 Middleware & Auth Security Test Suite', () => {
     expect(res.headers.get('location')).toBe('https://prodily.app/dashboard')
   })
 
-  it('1b. Admin console moved: /admin passes through to a 404 when ADMIN_SITE_URL is unset', async () => {
-    vi.stubEnv('ADMIN_SITE_URL', '')
-    for (const path of ['/admin', '/admin/users', '/admin/login']) {
-      const res = await proxy(new NextRequest(`https://prodily.app${path}`, { headers: { cookie: 'sb-access-token=mock-user-token' } }))
-      // NextResponse.next(): no redirect to any login, and no route answers here, so Next 404s.
-      expect(res.status, path).toBe(200)
-      expect(res.headers.get('location'), path).toBeNull()
-      expect(res.headers.get('x-request-id'), path).toBeTruthy()
-    }
-  })
-
-  it('1c. Admin console moved: /admin 308s to ADMIN_SITE_URL with path and query kept', async () => {
-    vi.stubEnv('ADMIN_SITE_URL', 'https://admin.example.com/')
-    const res = await proxy(new NextRequest('https://prodily.app/admin/moderation?tab=capstones'))
-    expect(res.status).toBe(308)
-    expect(res.headers.get('location')).toBe('https://admin.example.com/admin/moderation?tab=capstones')
-
-    const root = await proxy(new NextRequest('https://prodily.app/admin'))
-    expect(root.status).toBe(308)
-    expect(root.headers.get('location')).toBe('https://admin.example.com/admin')
-  })
-
-  it('1d. Only the /admin segment is redirected, not lookalike paths', async () => {
+  it('1b. /admin is a plain not-found on both addresses, signed in or not, and names no admin host', async () => {
     vi.stubEnv('ADMIN_SITE_URL', 'https://admin.example.com')
-    const res = await proxy(new NextRequest('https://prodily.app/administrator'))
-    expect(res.status).not.toBe(308)
+    const paths = ['/admin', '/admin/', '/admin/users', '/admin/login', '/admin/moderation?tab=capstones', '/Admin', '/ADMIN/login']
+    for (const host of ['prodily.app', 'dashboard.prodily.app']) {
+      for (const cookie of ['', 'sb-access-token=mock-user-token; sb-refresh-token=r']) {
+        for (const path of paths) {
+          const label = `${host}${path} ${cookie ? 'signed in' : 'anonymous'}`
+          const res = await proxy(new NextRequest(`https://${host}${path}`, { headers: { host, cookie } }))
+          // Passed through: no route answers here, so Next serves the not-found page with 404.
+          expect(res.status, label).toBe(200)
+          expect(res.headers.get('location'), label).toBeNull()
+          expect(res.headers.get('set-cookie'), label).toBeNull()
+          expect(JSON.stringify([...res.headers]), label).not.toContain('admin.example.com')
+        }
+      }
+    }
   })
 
   it('2. Public Route Protection: Unauthenticated visitors can view /login', async () => {
@@ -111,13 +101,6 @@ describe('Phase 2 Middleware & Auth Security Test Suite', () => {
     expect(res).toBeDefined()
     expect(res.status).toBe(307)
     expect(res.headers.get('location')).toContain('/login')
-  })
-
-  it('4. Admin Login Route: /admin/login is not served by the learner host', async () => {
-    vi.stubEnv('ADMIN_SITE_URL', 'https://admin.example.com')
-    const res = await proxy(new NextRequest('https://prodily.app/admin/login'))
-    expect(res.status).toBe(308)
-    expect(res.headers.get('location')).toBe('https://admin.example.com/admin/login')
   })
 
   it('5. API Route Token Extractor: getAuthenticatedUserFromRequest returns null without token', async () => {

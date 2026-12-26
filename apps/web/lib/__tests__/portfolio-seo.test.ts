@@ -342,7 +342,7 @@ describe('Unit 3: Portfolio SEO & Discoverability Test Suite', () => {
   })
 
   describe('4. Robots.txt Crawlability & Admin Protection', () => {
-    it('allows public /p/ portfolio paths in robots.txt while disallowing internal & admin routes', () => {
+    it('allows public /p/ portfolio paths in robots.txt while disallowing internal routes', () => {
       const robotRules = robots()
       const rule = Array.isArray(robotRules.rules) ? robotRules.rules[0] : robotRules.rules
       const allows = Array.isArray(rule.allow) ? rule.allow : [rule.allow]
@@ -352,7 +352,7 @@ describe('Unit 3: Portfolio SEO & Discoverability Test Suite', () => {
       expect(allows).toContain('/lessons/')
       expect(allows).toContain('/curriculum')
 
-      expect(disallows).toContain('/admin')
+      expect(disallows).not.toContain('/admin')
       expect(disallows).toContain('/dashboard')
       expect(disallows).toContain('/settings')
       expect(disallows).toContain('/review$')

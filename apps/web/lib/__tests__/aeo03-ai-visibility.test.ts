@@ -33,7 +33,7 @@ describe('AEO-03: Authority & AI Visibility Suite', () => {
 
       // Crucial: Private routes must never be exposed
       expect(disallowList).toContain('/dashboard')
-      expect(disallowList).toContain('/admin')
+      expect(disallowList).not.toContain('/admin')
       expect(disallowList).toContain('/api/')
       expect(disallowList).toContain('/academy/')
       expect(disallowList).toContain('/settings')

@@ -17,6 +17,11 @@ vi.mock('../monitoring/logger', async (importOriginal) => {
   return { ...actual, logErrorReport }
 })
 
+// Direct sends read the saved EMAIL_ENABLED switch; without a database that read is itself reported.
+vi.mock('@/lib/notifications/feature-flags/service', () => ({
+  globalFeatureFlagService: { isEnabled: vi.fn(() => true), isEnabledAsync: vi.fn(async () => true), ensureHydrated: vi.fn(async () => undefined) },
+}))
+
 import { sendEmail } from '@/lib/email'
 import { sendEmailWithFailover, globalProviderRegistry } from '../notifications/providers'
 

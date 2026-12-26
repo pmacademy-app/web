@@ -127,7 +127,7 @@ function fakeSupabase(opts: {
         return { data: null, error: null }
       }
       b.then = (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) => {
-        const entry = opts.tables?.[table]
+        const entry = opts.tables?.[table] ?? (table === 'users' ? { data: opts.users ?? [], error: null } : undefined)
         const result = typeof entry === 'function' ? entry(...range) : (entry ?? { data: [], error: null })
         return Promise.resolve(result).then(resolve, reject)
       }
@@ -223,7 +223,10 @@ describe('audit #3: a failed run answers 500 so the heartbeat records failed', (
   it('a skipped page on a failed preferences read stays a 200 (deliberate skip)', async () => {
     const heartbeats: Array<{ key: string; value: { status: string } }> = []
     vi.mocked(getBatchUserNotificationPreferences).mockRejectedValue(new Error('prefs down'))
-    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fakeSupabase({ users: [learner(1)], heartbeats }) as never)
+    // The recap reads preferences only for learners with activity to report.
+    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(
+      fakeSupabase({ users: [learner(1)], tables: { user_lesson_progress: { data: [{ user_id: 'u-0001' }], error: null } }, heartbeats }) as never
+    )
     const weekly = await handleWeeklyRecap(req('weekly-recap'))
     const daily = await handleDailyReminder(req('daily-reminder'))
     expect(weekly.status).toBe(200)
@@ -304,7 +307,11 @@ describe('weekly-recap follows the admin schedule', () => {
   // The weekly goal columns come from a held migration: naming them would fail the whole read.
   it('reads users without naming the held weekly goal columns', async () => {
     const selected: string[] = []
-    const fake = fakeSupabase({ users: [], heartbeats: [] })
+    const fake = fakeSupabase({
+      users: [learner(1)],
+      tables: { user_lesson_progress: { data: [{ user_id: 'u-0001' }], error: null } },
+      heartbeats: [],
+    })
     vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue({
       from: (table: string) => {
         const builder = fake.from(table)
@@ -315,7 +322,31 @@ describe('weekly-recap follows the admin schedule', () => {
 
     await handleWeeklyRecap(req('weekly-recap'))
 
-    expect(selected).toEqual(['*'])
+    expect(selected.slice(0, 2)).toEqual(['id', '*'])
+  })
+
+  // Hourly job: whole profiles and preferences are read only for learners who get a recap.
+  it.each([
+    ['nobody was active', new Set<string>(), []],
+    ['the recap is already queued', new Set(['weekly-recap-u-0001-2026-W52']), [{ user_id: 'u-0001' }]],
+  ])('reads ids only when %s', async (_label, queued, lessons) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-23T07:30:00Z'))
+    vi.mocked(findQueuedIdempotencyKeys).mockResolvedValue(queued)
+    const selected: string[] = []
+    const fake = fakeSupabase({ users: [learner(1)], tables: { user_lesson_progress: { data: lessons, error: null } }, heartbeats: [] })
+    vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue({
+      from: (table: string) => {
+        const builder = fake.from(table)
+        if (table === 'users') builder.select = (columns: string) => (selected.push(columns), builder)
+        return builder
+      },
+    } as never)
+
+    await handleWeeklyRecap(req('weekly-recap'))
+
+    expect(selected).toEqual(['id'])
+    expect(getBatchUserNotificationPreferences).not.toHaveBeenCalled()
   })
 
   // 2026-12-23 is a Wednesday.

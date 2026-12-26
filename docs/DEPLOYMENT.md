@@ -41,7 +41,7 @@
 | `TURNSTILE_SECRET_KEY` | **Server Only** | Cloudflare Turnstile secret used for the server-side Siteverify call. Never prefix with `NEXT_PUBLIC_`; when missing in production the signup and resend-verification routes fail closed |
 | `INTERNAL_REVALIDATE_SECRET` | **Server Only** | Bearer secret the admin console (separate repository) sends to `POST /api/internal/revalidate` to drop learner caches after an admin write. Set the same value on both apps. Unset in production means the endpoint refuses every call |
 | `OWNER_SUMMARY_EMAIL` | **Server Only** | Optional. Where the owner's daily summary goes. Unset: no summary is sent |
-| `ADMIN_SITE_URL` | **Server Only** | Optional. Base URL of the admin console host (for example `https://admin.prodily.app`). `/admin` paths on the learner host 308 there, and admin alert links point there. Unset: `/admin` returns 404 |
+| `ADMIN_SITE_URL` | **Server Only** | Optional. Base URL of the admin console host (for example `https://admin.prodily.app`). Only the owner summary email and admin alerts link there. `/admin` on the learner hosts always returns 404 |
 | `DEV_TURNSTILE_BYPASS` | **Server Only** (local dev) | Optional. `true` skips Turnstile verification. Ignored whenever `NODE_ENV=production`, so it cannot weaken a deployed environment. Do **not** set it in Vercel |
 | `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED` | Public (Client + Server) | Google sign-in flag. Only the exact string `true` enables it; default `false`. **Inlined at build time**, so a change needs a redeploy, not a restart. While off, the button is hidden and `/api/auth/google` returns 404. See §5 |
 | `OAUTH_STATE_SECRET` | **Server Only** | At least 32 random characters (`openssl rand -base64 48`). HMAC key for the signed Google intent cookie. Never prefix with `NEXT_PUBLIC_`. With the flag on and this missing or short, Google sign-in fails closed (`/login?error=oauth_unavailable`). See §5 |
@@ -90,7 +90,8 @@ admin API. What connects the two:
   `Authorization: Bearer <INTERNAL_REVALIDATE_SECRET>` to invalidate learner caches. Only the
   tags `system_settings`, `leaderboard`, `testimonials` and the learner paths listed in
   `apps/web/lib/internal/revalidate-allowlist.ts` are accepted.
-- `ADMIN_SITE_URL` sends stale `/admin` bookmarks to the admin host.
+- `ADMIN_SITE_URL` is used for the links in the owner summary email and admin alerts. `/admin` on
+  this app returns 404 and never redirects.
 
 Both apps share the same Supabase project, so no migration is involved. The steps below that
 mention `/admin` happen on the admin host.

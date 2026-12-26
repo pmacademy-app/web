@@ -7,7 +7,7 @@
 
 ## 1. Admin Access
 
-This app has no admin pages or admin API: the admin console is a separate repository on its own host (`/admin` here only redirects there or returns 404).
+This app has no admin pages or admin API: the admin console is a separate repository on its own host (`/admin` here returns 404).
 
 - Admin status is only `public.users.is_admin`. There is no email allowlist, and `ADMIN_EMAILS` is not read.
 - Only the service role or `postgres` can change it (the `guard_privileged_user_columns` trigger). An admin grants or removes it in the admin console.

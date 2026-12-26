@@ -32,10 +32,12 @@ import { GET as handoff } from '../../app/api/auth/handoff/route'
 
 const ORIGIN = 'https://dashboard.prodily.app'
 
-function call(sealed?: string) {
+const NONCE = 'this-browser'
+
+function call(sealed?: string, cookie: string | null = NONCE) {
   const url = new URL('/api/auth/handoff', ORIGIN)
   if (sealed !== undefined) url.searchParams.set('h', sealed)
-  return handoff(new NextRequest(url, { headers: { host: 'dashboard.prodily.app' } }), { params: Promise.resolve({}) } as never)
+  return handoff(new NextRequest(url, { headers: { host: 'dashboard.prodily.app', ...(cookie ? { cookie: `prodily_handoff_${cookie}=1` } : {}) } }), { params: Promise.resolve({}) } as never)
 }
 
 beforeEach(() => {
@@ -59,7 +61,7 @@ describe('GET /api/auth/handoff', () => {
       data: { session: { access_token: 'new-at', refresh_token: 'new-rt', expires_in: 3600 }, user: { id: 'u1' } },
       error: null,
     }
-    const res = (await call(await sealHandoff('old-rt', '/progress/metrics'))) as NextResponse
+    const res = (await call(await sealHandoff('old-rt', '/progress/metrics', NONCE))) as NextResponse
 
     expect(refreshState.calls).toEqual(['old-rt'])
     expect(res.status).toBeGreaterThanOrEqual(300)
@@ -72,7 +74,7 @@ describe('GET /api/auth/handoff', () => {
   })
 
   it('sends a missing, tampered or expired handoff to sign in, keeping the destination', async () => {
-    for (const sealed of [undefined, 'garbage', await sealHandoff('old-rt', '/review', Date.now() - 120_000)]) {
+    for (const sealed of [undefined, 'garbage', await sealHandoff('old-rt', '/review', NONCE, Date.now() - 120_000)]) {
       const res = (await call(sealed)) as NextResponse
       const location = new URL(res.headers.get('location')!)
       expect(location.origin + location.pathname).toBe(`${ORIGIN}/login`)
@@ -81,9 +83,22 @@ describe('GET /api/auth/handoff', () => {
     expect(refreshState.calls).toEqual([])
   })
 
+  it('does not sign in a browser the handoff was not made for', async () => {
+    refreshState.result = {
+      data: { session: { access_token: 'a', refresh_token: 'r', expires_in: 3600 }, user: { id: 'u1' } },
+      error: null,
+    }
+    for (const cookie of [null, 'another-browser']) {
+      const res = (await call(await sealHandoff('their-rt', '/dashboard', NONCE), cookie)) as NextResponse
+      expect(new URL(res.headers.get('location')!).pathname).toBe('/login')
+      expect(res.cookies.get('sb-access-token')).toBeUndefined()
+    }
+    expect(refreshState.calls).toEqual([])
+  })
+
   it('sends a refresh failure (token already used) to sign in', async () => {
     refreshState.result = { data: { session: null, user: null }, error: { status: 400, message: 'Invalid Refresh Token' } }
-    const res = (await call(await sealHandoff('used-rt', '/dashboard'))) as NextResponse
+    const res = (await call(await sealHandoff('used-rt', '/dashboard', NONCE))) as NextResponse
     const location = new URL(res.headers.get('location')!)
     expect(location.pathname).toBe('/login')
     expect(location.searchParams.get('next')).toBe('/dashboard')
@@ -94,7 +109,7 @@ describe('GET /api/auth/handoff', () => {
       data: { session: { access_token: 'a', refresh_token: 'r', expires_in: 3600 }, user: { id: 'u1' } },
       error: null,
     }
-    const res = (await call(await sealHandoff('rt', '//evil.example/steal'))) as NextResponse
+    const res = (await call(await sealHandoff('rt', '//evil.example/steal', NONCE))) as NextResponse
     expect(res.headers.get('location')).toBe(`${ORIGIN}/dashboard`)
   })
 })

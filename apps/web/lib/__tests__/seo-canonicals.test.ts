@@ -70,7 +70,6 @@ describe('Phase 1 Technical SEO Foundation Unit Test Suite', () => {
       '/progress',
       '/settings',
       '/leaderboard',
-      '/admin',
       '/onboarding',
       '/capstones',
       '/badges',
@@ -81,6 +80,9 @@ describe('Phase 1 Technical SEO Foundation Unit Test Suite', () => {
     for (const path of expectedDisallows) {
       expect(disallowList.includes(path)).toBe(true)
     }
+
+    // Listing the admin path would advertise it and stop crawlers seeing its 404.
+    expect(disallowList.includes('/admin')).toBe(false)
 
     // An unanchored '/review' prefix would also block the public /reviews page.
     expect(disallowList.includes('/review')).toBe(false)

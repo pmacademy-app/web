@@ -243,6 +243,14 @@ export async function loadCapstoneSubmission(
   }
 }
 
+/** The row changed state between the read and the write, so nothing was written. */
+function capstoneChangedElsewhere() {
+  return new PublicError(
+    'This capstone changed in another tab, so this text was not saved to your account. Copy anything you want to keep, then reload.',
+    { status: 409, code: 'INVALID_STATE' }
+  )
+}
+
 /**
  * Saves or updates a draft capstone submission. On a reviewed capstone the text goes to
  * `revision_content`, so the reviewed (or approved) version stays as it is until the learner sends
@@ -306,11 +314,13 @@ export async function saveDraftAction(
       .from('capstone_submissions')
       .update({ revision_content: content })
       .eq('id', existing.id)
+      .eq('status', existing.status)
       .select()
-      .single()
+      .maybeSingle()
 
     if (revisionError) throw revisionError
-    return { success: true, submission: revised! }
+    if (!revised) throw capstoneChangedElsewhere()
+    return { success: true, submission: revised }
   }
 
   // Validate state transition
@@ -332,11 +342,14 @@ export async function saveDraftAction(
         brief_version: briefVersionForText(moduleSlug, existing, content),
       })
       .eq('id', existing.id)
+      // Still a draft: a submit that landed after the read above must not be undone.
+      .eq('status', existing.status)
       .select()
-      .single()
+      .maybeSingle()
 
     if (updateError) throw updateError
-    result = updated!
+    if (!updated) throw capstoneChangedElsewhere()
+    result = updated
   } else {
     const { data: inserted, error: insertError } = await supabase
       .from('capstone_submissions')
@@ -578,7 +591,8 @@ export async function submitCapstoneAction(
       updatePayload.revision_content = null
       const history: Json[] = Array.isArray(existing.review_history) ? [...existing.review_history] : []
       const alreadyInHistory = history.some(
-        (h) => (h as Record<string, unknown>)?.reviewed_at === existing.reviewed_at
+        // Compared as dates: the entry ends in Z, the column reads back with +00:00.
+        (h) => Date.parse(String((h as Record<string, unknown>)?.reviewed_at)) === Date.parse(String(existing.reviewed_at))
       )
       if (!alreadyInHistory && existing.reviewed_at) {
         history.push({
@@ -601,15 +615,22 @@ export async function submitCapstoneAction(
       updatePayload.reviewed_by = null
     }
 
-    const { data: updated, error: updateError } = await supabase
+    let write = supabase
       .from('capstone_submissions')
       .update(updatePayload)
       .eq('id', existing.id)
-      .select()
-      .single()
+      .eq('status', existing.status)
+    if (isResubmission) {
+      // A second review keeps the status and the date and only adds to the history, so the item
+      // after the last one read must still be missing.
+      const readCount = Array.isArray(existing.review_history) ? existing.review_history.length : 0
+      write = write.is(`review_history->${readCount}`, null)
+    }
+    const { data: updated, error: updateError } = await write.select().maybeSingle()
 
     if (updateError) throw updateError
-    result = updated!
+    if (!updated) throw capstoneChangedElsewhere()
+    result = updated
   } else {
     const { data: inserted, error: insertError } = await supabase
       .from('capstone_submissions')

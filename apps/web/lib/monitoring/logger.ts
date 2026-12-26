@@ -495,8 +495,7 @@ async function notifyAdminsOnce(
           category: 'security',
           title,
           body,
-          // The console lives on its own host. The relative fallback still works there
-          // (and the learner proxy 308s /admin/* to ADMIN_SITE_URL once it is set).
+          // The console lives on its own host; the relative fallback only resolves there.
           actionUrl: adminSiteUrlFor('/admin/system') ?? '/admin/system',
         }).catch(() => {})
       )

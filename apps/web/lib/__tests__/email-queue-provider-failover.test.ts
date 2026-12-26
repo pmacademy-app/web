@@ -82,7 +82,8 @@ function makeQueueRow(overrides: Partial<Record<string, unknown>> = {}) {
  */
 function buildFakeSupabase(opts: {
   claimedRows: Array<Record<string, unknown>>
-  onQueueUpdate?: (payload: Record<string, unknown>) => void
+  /** Return an error message to make this update fail. */
+  onQueueUpdate?: (payload: Record<string, unknown>) => string | void
 }) {
   const rpc = vi.fn(async (name: string) => {
     if (name === 'claim_email_queue_items') return { data: opts.claimedRows, error: null }
@@ -108,8 +109,8 @@ function buildFakeSupabase(opts: {
         ...readChain(),
         update: (payload: Record<string, unknown>) => ({
           eq: async () => {
-            opts.onQueueUpdate?.(payload)
-            return { data: null, error: null }
+            const message = opts.onQueueUpdate?.(payload)
+            return { data: null, error: message ? { message } : null }
           },
         }),
       }
@@ -217,7 +218,7 @@ describe('processEmailQueue: Resend/Brevo provider failover by lane', () => {
     const updates: Record<string, unknown>[] = []
     const fake = buildFakeSupabase({
       claimedRows: [makeQueueRow(rowOverrides)],
-      onQueueUpdate: (p) => updates.push(p),
+      onQueueUpdate: (p) => void updates.push(p),
     })
     vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fake)
 
@@ -289,6 +290,27 @@ describe('processEmailQueue: Resend/Brevo provider failover by lane', () => {
       const { result, calls } = await runOneItem({})
 
       expect(calls).toEqual(['resend'])
+      expect(result.delivered).toBe(1)
+    })
+  })
+
+  // Left as processing, the row would be claimed again later and mailed a second time.
+  describe('A sent email whose row cannot be saved as delivered', () => {
+    it.each([[1, 2], [5, 2]])('tries again once when %i save(s) fail, without a second send', async (failures, attempts) => {
+      let delivered = 0
+      const fake = buildFakeSupabase({
+        claimedRows: [makeQueueRow()],
+        onQueueUpdate: (p) => {
+          if (p.status === 'delivered' && ++delivered <= failures) return 'timeout'
+        },
+      })
+      vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fake)
+      const probe = stubProviderFetch({})
+
+      const result = await processEmailQueue(10)
+
+      expect(delivered).toBe(attempts)
+      expect(probe.calls).toHaveLength(1)
       expect(result.delivered).toBe(1)
     })
   })
