@@ -20,7 +20,7 @@ Code lives in `apps/web/`.
 | `/api/cron/daily-reminder` | `30 * * * *` | Review reminders, once per local day, from the learner's hour (9 AM by default; India time if no timezone was captured) |
 | `/api/cron/weekly-recap` | `30 * * * *` | Weekly recap to everybody at the day and hour set in the admin panel (Monday 03:00 UTC by default) |
 | `/api/cron/lifecycle` | `30 * * * *` | Owner summary (03:00 to 06:59 UTC), then lifecycle emails (comeback, follow-ups, weekly email to quiet learners, the 8 PM streak at risk and freeze emails), proof nudges and the freeze and weekly goal in-app notes. One lifecycle email per learner per run. `?dryRun=true` only counts |
-| `/api/cron/cleanup` | `30 20 * * *` (02:00 IST) | Retention sweep (`lib/retention/policy.ts`). Report-only: it deletes only if the caller posts `{"dryRun": false}` and `RETENTION_DELETE_ENABLED=true` |
+| `/api/cron/cleanup` | `30 20 * * *` (02:00 IST) | Retention sweep (`lib/retention/policy.ts`). It deletes when `RETENTION_DELETE_ENABLED=true`, unless the caller posts `{"dryRun": true}`. Otherwise it only reports |
 | `/api/cron/retry-failed` | manual only | One ordinary queue pass |
 
 Per-learner rules in the two jobs above (limits: `lib/notifications/frequency-cap.ts`):

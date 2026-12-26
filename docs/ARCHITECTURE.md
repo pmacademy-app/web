@@ -88,4 +88,4 @@ scripts/compiler/       # content compiler
 
 - **Custom session bridge instead of `@supabase/ssr`:** sessions use `sb-access-token` and `sb-refresh-token` cookies, `proxy.ts` and `AuthStateListener.tsx`. See [`ISSUES_KNOWN.md`](ISSUES_KNOWN.md).
 - **Email limits:** only the daily quota is enforced. Retry attempts are set per priority. See [`EMAIL_SYSTEM.md`](EMAIL_SYSTEM.md).
-- **Cleanup is report-only by default:** `/api/cron/cleanup` deletes only when the caller sends `dryRun: false` and `RETENTION_DELETE_ENABLED=true` is set. Rules are in `lib/retention/policy.ts`. See [`CRON_AND_SCHEDULING.md`](CRON_AND_SCHEDULING.md).
+- **Cleanup is report-only by default:** `/api/cron/cleanup` deletes only when `RETENTION_DELETE_ENABLED=true` is set and the caller does not send `dryRun: true`. Rules are in `lib/retention/policy.ts`. See [`CRON_AND_SCHEDULING.md`](CRON_AND_SCHEDULING.md).
