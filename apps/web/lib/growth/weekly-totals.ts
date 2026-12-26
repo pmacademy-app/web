@@ -123,6 +123,11 @@ export function emailWeeks(input: {
   return [...rows.values()]
 }
 
+/** Left out for a week that began before visits were recorded: a zero would be saved for good. */
+const FROM_VISITS = [
+  'clicked', 'clickedSignedInAlready', 'clickedThenSignedIn', 'clickedNeverSignedIn', 'signedInNoStudy', 'studiedWithoutClick',
+]
+
 /** `active(n)` is who earned XP in the week that starts at n. */
 export async function learnerWeek(
   week: number,
@@ -247,6 +252,10 @@ export async function saveWeeklyTotals(db: Client, now = new Date()): Promise<We
   }
 
   const since = thisWeek - (EMAIL_WEEKS - 1) * WEEK_MS
+  // Page views and email visits began together, and the first page view is kept for good.
+  const firstView = await db.from('page_views').select('view_date').order('view_date').limit(1).maybeSingle()
+  if (firstView.error) throw new Error(firstView.error.message)
+  const trackedFrom = firstView.data ? Date.parse(`${firstView.data.view_date}T00:00:00+05:30`) : Infinity
   const [sent, failed, visits, leavers, xp] = await Promise.all([
     all<SentEmail>((a, b) =>
       db.from('email_queue').select('id, user_id, to_email, template_key, delivered_at').eq('status', 'delivered')
@@ -274,7 +283,7 @@ export async function saveWeeklyTotals(db: Client, now = new Date()): Promise<We
     if (user_id) study.set(user_id, [...(study.get(user_id) ?? []), Date.parse(created_at)])
   }
   for (const { week, key, totals } of emailWeeks({ sent, failed, visits, leavers, study, now: now.getTime() })) {
-    add(week, `email:${key}`, totals)
+    add(week, `email:${key}`, week > trackedFrom ? totals : Object.fromEntries(Object.entries(totals).filter(([field]) => !FROM_VISITS.includes(field))))
   }
 
   const { error } = await db.from('weekly_totals').upsert(rows, { onConflict: 'week_start,name' })

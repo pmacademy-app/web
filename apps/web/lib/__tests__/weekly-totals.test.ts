@@ -93,7 +93,9 @@ describe('saveWeeklyTotals', () => {
     ])
     db.seed('lesson_study', [{ id: 's', user_id: id, active_seconds: 300, study_date: '2026-12-22' }])
     db.seed('flashcard_reviews', [{ id: 'f', days_since: 7, remembered: true, reviewed_at: '2026-12-22T06:00:00.000Z' }])
+    db.seed('page_views', [{ view_date: '2026-12-17', path: '/', source: 'direct' }])
     db.seed('email_queue', [
+      { id: 'old', user_id: id, to_email: 'a@example.com', template_key: 'k', status: 'delivered', delivered_at: '2026-12-15T06:00:00.000Z' },
       { id: 'q', user_id: id, to_email: 'a@example.com', template_key: 'k', status: 'delivered', delivered_at: '2026-12-22T06:00:00.000Z' },
     ])
     db.seed('email_visits', [
@@ -103,13 +105,16 @@ describe('saveWeeklyTotals', () => {
     db.seed('capstone_submissions', [])
     db.seed('xp_events', [{ id: 'x', user_id: id, source_type: 'theory_read', created_at: '2026-12-23T06:00:00.000Z' }])
 
-    // Twelve weeks less the one already saved, plus one email row.
-    expect(await saveWeeklyTotals(db as never, new Date('2026-12-26T10:00:00Z'))).toEqual({ status: 'saved', rows: 12 })
+    // Twelve weeks less the one already saved, plus two email rows.
+    expect(await saveWeeklyTotals(db as never, new Date('2026-12-26T10:00:00Z'))).toEqual({ status: 'saved', rows: 13 })
     const rows = db.getTableRows('weekly_totals')
     const of = (week: string, name: string) => rows.find((row) => row.week_start === week && row.name === name)?.totals
     expect(of('2026-12-21', 'learning')).toMatchObject({ active: 1, stayed: 1, passed: 1, studyMinutes: 5, cardsWeekRemembered: 1 })
     expect(of('2026-12-14', 'learning')).not.toHaveProperty('studyMinutes')
     expect(of('2026-12-21', 'email:k')).toMatchObject({ delivered: 1, clicked: 1, clickedNeverSignedIn: 1, studied3: 1 })
+    // That week began before visits were recorded.
+    expect(of('2026-12-14', 'email:k')).toMatchObject({ delivered: 1, judged3: 1 })
+    expect(of('2026-12-14', 'email:k')).not.toHaveProperty('clicked')
     expect(of('2026-11-30', 'learning')).toEqual({ active: 99 })
     expect(JSON.stringify(rows)).not.toContain(id)
   })
