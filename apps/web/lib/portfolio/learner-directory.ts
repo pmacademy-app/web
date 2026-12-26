@@ -109,6 +109,14 @@ async function loadDirectory(db: Db): Promise<DirectoryLearner[]> {
 }
 
 /**
+ * The list for a build that cannot read the database. The production build runs on GitHub without
+ * the service-role key, so its pages start with no learners. The one-minute limit caps the whole
+ * page's, so the server, which has the key, fills the list right after a deploy.
+ */
+const emptyBuildList = () =>
+  unstable_cache(async (): Promise<DirectoryLearner[]> => [], ['learner-directory', 'build'], { revalidate: 60 })()
+
+/**
  * Every listed learner, best progress first. Cached for an hour under the leaderboard's tag: the
  * writes that purge that tag (name, avatar, portfolio settings, account deletion) are the ones
  * that change this list too.
@@ -117,7 +125,10 @@ async function loadDirectory(db: Db): Promise<DirectoryLearner[]> {
  * fails for it.
  */
 export async function getDirectoryLearners(): Promise<DirectoryLearner[]> {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return []
+  const building = process.env.NEXT_PHASE === 'phase-production-build'
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return building ? emptyBuildList() : []
+  }
   try {
     return await unstable_cache(() => loadDirectory(createServiceRoleClient()), ['learner-directory', 'v1'], {
       tags: [LEADERBOARD_CACHE_TAG],
@@ -125,7 +136,7 @@ export async function getDirectoryLearners(): Promise<DirectoryLearner[]> {
     })()
   } catch (error) {
     log.warn('learner_directory.read_failed', { error: error instanceof Error ? error.message : String(error) })
-    if (process.env.NEXT_PHASE === 'phase-production-build') return []
+    if (building) return emptyBuildList()
     throw error
   }
 }

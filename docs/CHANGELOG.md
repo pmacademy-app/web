@@ -2,6 +2,12 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
+## [Learners list after a deploy] (2026-12-27, branch `fix/learners-after-deploy`)
+
+No SQL.
+
+- **Fixed:** `/learners` and its homepage section were empty for an hour after every deploy, because the production build has no database key. The empty list now lasts one minute, then the server fills it.
+
 ## [Public pages, step 1] (2026-12-27, branch `feat/public-pages-step1`)
 
 No SQL.
