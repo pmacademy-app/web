@@ -16,7 +16,7 @@ No SQL.
 
 ## [Click counts and quick tour record] (2026-12-26, branch `feat/journey-and-clicks`)
 
-SQL held: `20261227000001_clicks_and_tour.sql`. Nothing is recorded until it is applied.
+SQL `20261227000001_clicks_and_tour.sql` was applied by hand on 2026-12-27; clicks and tour results are recorded from then on.
 
 - **Clicks:** buttons and links are counted as daily totals per page, with no cookie and no user id. Pages are fixed addresses and labels lose numbers and email addresses.
 - **Quick tour:** whether a learner opened, skipped (at which step) or finished it is saved.
