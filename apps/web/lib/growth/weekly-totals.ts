@@ -241,7 +241,8 @@ export async function saveWeeklyTotals(db: Client, now = new Date()): Promise<We
     add(week, 'learning', {
       ...learners,
       passed: new Set([...lessons, ...capstones].map((row) => row.user_id)).size,
-      ...studyWeek(study, cards),
+      // Nothing recorded means not measured yet: a zero would be saved for good.
+      ...(study.length + cards.length > 0 ? studyWeek(study, cards) : {}),
     })
   }
 

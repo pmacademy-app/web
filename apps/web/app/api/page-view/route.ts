@@ -2,12 +2,14 @@
  * POST /api/page-view
  *
  * Counts one view of a public page. No cookie, no visitor id, no address stored: only a daily
- * count per page and source. Always the same empty answer.
+ * count per page and source. Always the same empty answer. The limit is kept in memory because the
+ * shared limiter would save the visitor's address.
  */
 import { z } from 'zod'
 
 import { withRoute } from '@/lib/api/with-route'
 import { countedPage, viewSource } from '@/lib/page-views'
+import { evaluateInMemoryRateLimit } from '@/lib/rate-limit'
 import { getClientIpBucket } from '@/lib/security/client-ip'
 import { createServiceRoleClient } from '@/lib/supabase'
 
@@ -21,12 +23,10 @@ export const POST = withRoute(
       referrerHost: z.string().max(200),
       utmSource: z.string().max(64),
     }).strict(),
-    rateLimit: [
-      { key: ({ request }) => `page_view_${getClientIpBucket(request)}`, limit: 60, windowMs: 60 * 1000 },
-    ],
   },
-  async ({ body }) => {
-    const path = await countedPage(body.path)
+  async ({ request, body }) => {
+    const { success } = evaluateInMemoryRateLimit(`page_view_${getClientIpBucket(request)}`, { limit: 60 })
+    const path = success ? await countedPage(body.path) : null
     if (path) {
       const { source, landing } = viewSource(body.referrerHost, body.utmSource)
       const { error } = await createServiceRoleClient().rpc('add_page_view', {

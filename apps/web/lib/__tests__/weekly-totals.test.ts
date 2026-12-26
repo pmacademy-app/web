@@ -108,6 +108,7 @@ describe('saveWeeklyTotals', () => {
     const rows = db.getTableRows('weekly_totals')
     const of = (week: string, name: string) => rows.find((row) => row.week_start === week && row.name === name)?.totals
     expect(of('2026-12-21', 'learning')).toMatchObject({ active: 1, stayed: 1, passed: 1, studyMinutes: 5, cardsWeekRemembered: 1 })
+    expect(of('2026-12-14', 'learning')).not.toHaveProperty('studyMinutes')
     expect(of('2026-12-21', 'email:k')).toMatchObject({ delivered: 1, clicked: 1, clickedNeverSignedIn: 1, studied3: 1 })
     expect(of('2026-11-30', 'learning')).toEqual({ active: 99 })
     expect(JSON.stringify(rows)).not.toContain(id)

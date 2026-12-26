@@ -648,10 +648,10 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
           preloadedPreferences: userPref,
           preloadedHistory: nudgeCandidate.history,
           // Evening emails are worthless once the learner's day is over. A follow-up held back
-          // for longer than two days may no longer be true (passed, sent back, started).
+          // for longer than two days may no longer be true (passed, sent back, started, stopped).
           expiresAt: endsTonight
             ? localDayStart(shiftLocalDate(due.localDate, 1), due.timezone)
-            : EXPIRING_FOLLOW_UPS.includes(sequenceKey)
+            : EXPIRING_FOLLOW_UPS.includes(sequenceKey) || isWeeklyEmail(sequenceKey)
               ? new Date(nowUtc.getTime() + 2 * 24 * 60 * 60 * 1000)
               : undefined,
         })

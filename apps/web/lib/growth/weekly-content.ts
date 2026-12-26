@@ -59,12 +59,17 @@ export function postLinks(posts: BlogPost[]) {
   }))
 }
 
-/** The first lesson from the learner's seat that `read` finds something usable in. */
+/**
+ * The first lesson from the learner's seat that `read` finds something usable in. Only lessons that
+ * are open to them: a link to a locked one would break the promise in the email.
+ */
 async function fromLessons<T>(context: WeeklyContext, read: (lesson: CompiledLesson) => T | null) {
   const lessons = (context.run.lessons ??= new Map())
-  const start = seat(context, LESSONS.length)
-  for (let i = 0; i < LESSONS.length; i++) {
-    const at = LESSONS[(start + i) % LESSONS.length]
+  const next = LESSONS.find((lesson) => !context.done.has(lesson.id))
+  const open = LESSONS.filter((lesson) => lesson === next || context.done.has(lesson.id) || context.started.includes(lesson.id))
+  const start = seat(context, open.length)
+  for (let i = 0; i < open.length; i++) {
+    const at = open[(start + i) % open.length]
     if (!lessons.has(at.id)) lessons.set(at.id, fetchCompiledLesson(at.id))
     const lesson = await lessons.get(at.id)!
     const found = lesson ? read(lesson) : null
