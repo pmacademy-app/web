@@ -27,12 +27,12 @@ export function FounderSection() {
           Why I built Prodily
         </h2>
         <div className={cn(SECTION_LEAD, 'mt-6 space-y-4 text-ink-body')}>
-          <p>Free product management content has no order, and bootcamps cost too much. So I built one path, from your first lesson to work you can show.</p>
+          <p>There was no structured way to prepare for product management. Free content has no order, and bootcamps cost too much.</p>
+          <p>So I built one path, from your first lesson to work you can show, and made it free for everyone.</p>
           <p>I built the 90 lessons and the site, and I keep improving both with what learners tell me.</p>
-          <p>It is free because you should be able to find out whether product is right for you before you pay anyone.</p>
         </div>
         <p className="mt-7 font-display text-[1.25rem] font-bold tracking-[-0.02em]">Aditya Gangwani</p>
-        <p className="text-ink-muted">Associate Product Manager and founder of Prodily</p>
+        <p className="text-ink-muted">Founder of Prodily</p>
         <a href="https://adityagangwani.me" target="_blank" rel="noopener noreferrer" className={cn(LINK_TEXT, 'mt-1 inline-flex min-h-11 items-center')}>
           adityagangwani.me
         </a>
