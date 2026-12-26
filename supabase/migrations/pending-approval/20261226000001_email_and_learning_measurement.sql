@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS public.flashcard_reviews (
 CREATE INDEX IF NOT EXISTS flashcard_reviews_reviewed_at_idx ON public.flashcard_reviews (reviewed_at);
 CREATE INDEX IF NOT EXISTS flashcard_reviews_user_id_idx ON public.flashcard_reviews (user_id);
 
--- Counts per ISO week (Monday, UTC), kept for good. name is 'learning' or 'email:<template key>'.
+-- Counts per week (Monday, India time, as in the admin panel), kept for good. name is 'learning' or 'email:<template key>'.
 CREATE TABLE IF NOT EXISTS public.weekly_totals (
   week_start date        NOT NULL,
   name       text        NOT NULL CHECK (char_length(name) <= 100),

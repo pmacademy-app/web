@@ -2166,6 +2166,10 @@ export type Database = {
         Args: { p_path: string; p_source: string; p_landing: boolean }
         Returns: undefined
       }
+      admin_active_users: {
+        Args: { p_from: string; p_to: string }
+        Returns: { user_id: string; active_before: boolean }[]
+      }
       calculate_user_level:{ Args: { p_xp: number }; Returns: number }
       get_database_size_bytes: {
         Args: Record<PropertyKey, never>

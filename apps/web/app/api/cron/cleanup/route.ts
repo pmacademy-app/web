@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 
 import { withRoute } from '@/lib/api/with-route'
 import { AvatarService, type StorageCleanupResult } from '@/lib/avatar/avatar-service'
+import { saveWeeklyTotals, type WeeklyTotalsResult } from '@/lib/growth/weekly-totals'
 import { withCronHeartbeat } from '@/lib/monitoring/cron-heartbeat'
 import { log } from '@/lib/monitoring/log'
 import { runRetentionSweep } from '@/lib/retention/sweep'
@@ -85,6 +86,17 @@ export const POST = withRoute(
     }
 
     const supabase = createServiceRoleClient()
+
+    // Before the sweep: these totals are counted from the rows it removes. A failure must not
+    // stop the sweep; tomorrow's run saves the same weeks again.
+    let weeklyTotals: WeeklyTotalsResult | { status: 'failed' }
+    try {
+      weeklyTotals = await saveWeeklyTotals(supabase)
+    } catch (err) {
+      log.warnException('weekly_totals.save_failed', err)
+      weeklyTotals = { status: 'failed' }
+    }
+
     const sweep = await runRetentionSweep(supabase, { dryRun })
 
     // Orphaned avatar storage rides the same execution budget and the same
@@ -111,6 +123,7 @@ export const POST = withRoute(
         : 'Retention sweep executed. Deleted rows are recoverable only from backup.',
       retention: sweep,
       avatars,
+      weeklyTotals,
       timestamp: new Date().toISOString(),
       // Kept for the scheduler and any dashboard that read the old shape.
       cleanedRows: sweep.totalDeleted,
