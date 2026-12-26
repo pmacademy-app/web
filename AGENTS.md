@@ -39,8 +39,8 @@ Always-on project guide for any coding agent (Antigravity, Claude Code, others).
 
 ## Design skills
 Three UI skills are installed for every project on this computer. The rules in this file and in `.agents/rules/copy-style.md` win over all of them.
-- `unslop`: use it to polish an existing screen in `apps/web`. It audits first and proposes a direction before it edits. Its fixes stay inside the Astryx rules; keep shadcn and Base UI components, and colors from `apps/web/app/globals.css` and `apps/web/theme/tokens.ts`.
-- `hallmark`: do not use inside `apps/web`. It writes its own `:root` tokens and CSS, which the Astryx rules and the no-hex rule ban.
-- `astryx`: installed in `apps/web` (0.7.17). Follow the Astryx block in `apps/web/AGENTS.md`. It allows Tailwind utilities backed by tokens, so it can sit beside the existing Tailwind and shadcn code. On an existing screen, add Astryx components inside its sections and keep what is there; do not rewrite shadcn screens to Astryx unless asked. Its stylesheets and theme are not wired yet: do that first (`npx astryx doctor` shows what is missing), light theme only. `astryx init` and `astryx upgrade` rewrite the Astryx block with em-dashes: replace them afterwards, or `check-guards.mjs` fails.
+- `unslop`: use it to polish an existing screen in `apps/web`. It audits first and proposes a direction before it edits. Keep shadcn and Base UI components, and colors from `apps/web/app/globals.css` and `apps/web/theme/tokens.ts`.
+- `hallmark`: do not use inside `apps/web`. It writes its own `:root` tokens and CSS, which the no-hex rule bans.
+- `astryx`: do not add its packages to `apps/web`. Nothing used them and they failed the CI security gate, so they were removed on 2026-12-26.
 - Zero budget: never generate a paid image (fal, Replicate, OpenAI images, Higgsfield). No dark mode, even if a skill proposes one. No em-dashes in anything a skill writes.
 - No invented metrics, testimonials or learner counts in skill output (docs/RULES.md section 1).
