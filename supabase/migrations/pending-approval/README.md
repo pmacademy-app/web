@@ -496,16 +496,15 @@ four did on 2026-12-26. The second query counts who is listed.
 
 Undo: `rollback/20261226000002_users_show_in_directory.down.sql` (it deletes every learner's choice, export first).
 
-### `20261227000001_clicks_and_tour.sql` (click counts and quick tour, waiting for approval)
+### `20261227000001_clicks_and_tour.sql` (click counts and quick tour, applied by hand 2026-12-27, never moved)
 
 Adds the service-role table `click_counts` (daily totals per page, button or link; no user id, kept
 for good), the function `add_clicks` and three nullable columns on `users` (`tour_status`,
-`tour_step`, `tour_at`). Additive only. The app runs with or without it; until it is applied no
-click or tour is recorded.
+`tour_step`, `tour_at`). Additive only. Clicks and tour
+results are recorded from 2026-12-27.
 
-1. The owner reads the new privacy policy text first: it describes what is recorded.
-2. Run the file in the SQL editor, then
-   `validation/20261227000001_clicks_and_tour_validation.sql`: every row must show `ok = true`.
+Check: `validation/20261227000001_clicks_and_tour_validation.sql`. Every row must show `ok = true`, and all three did
+on 2026-12-27.
 
 Undo: `rollback/20261227000001_clicks_and_tour.down.sql` (export `click_counts` and the tour columns first).
 
