@@ -108,6 +108,17 @@ function applyReview(row: Record<string, unknown>, action: 'request_changes' | '
 }
 
 describe('capstone resubmission loop (audit #2)', () => {
+  it('keeps one history entry per review, though the column and the entry write the date differently', async () => {
+    const { client, row } = createDb({
+      id: 'cap-1', user_id: 'learner-1', module_slug: 'foundations', status: 'reviewed', content: 'v1',
+      reviewed_at: '2026-12-01T10:00:00.123+00:00', review_history: [{ action: 'request_changes', reviewed_at: '2026-12-01T10:00:00.123Z' }],
+    })
+
+    await submitCapstoneAction(client, 'learner-1', 'foundations', CONTENT)
+
+    expect(row.review_history).toHaveLength(1)
+  })
+
   it('does not overwrite a second review that lands during the resubmit', async () => {
     const { client, row } = createDb({
       id: 'cap-1', user_id: 'learner-1', module_slug: 'foundations', status: 'reviewed', content: 'v1',

@@ -591,7 +591,8 @@ export async function submitCapstoneAction(
       updatePayload.revision_content = null
       const history: Json[] = Array.isArray(existing.review_history) ? [...existing.review_history] : []
       const alreadyInHistory = history.some(
-        (h) => (h as Record<string, unknown>)?.reviewed_at === existing.reviewed_at
+        // Compared as dates: the entry ends in Z, the column reads back with +00:00.
+        (h) => Date.parse(String((h as Record<string, unknown>)?.reviewed_at)) === Date.parse(String(existing.reviewed_at))
       )
       if (!alreadyInHistory && existing.reviewed_at) {
         history.push({
