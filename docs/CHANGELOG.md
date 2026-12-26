@@ -4,7 +4,7 @@ All notable changes to **Prodily** (`prodily-monorepo`) are documented in this f
 
 ## [Review fixes and admin address] (2026-12-27, branch `fix/review-findings`)
 
-SQL `20261227000003_quiz_submit_lock.sql` is held. The code works before and after it.
+SQL `20261227000003_quiz_submit_lock.sql` was applied by hand on 2026-12-27: two quiz submits of the same lesson at the same moment run one after the other.
 
 - **Changed:** `/admin` on prodily.app and dashboard.prodily.app now shows the normal "page not found" page.
 - **Streaks:** one study day counts once when the timezone changes.
