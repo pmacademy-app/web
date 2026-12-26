@@ -416,7 +416,9 @@ function PortfolioSettingsFormContent({
             </label>
             <input
               id="setting-linkedin"
-              type="url"
+              type="text"
+              inputMode="url"
+              autoCapitalize="none"
               autoComplete="url"
               value={formData.linkedinUrl}
               onChange={(e) => handleChange('linkedinUrl', e.target.value)}
@@ -432,7 +434,9 @@ function PortfolioSettingsFormContent({
             </label>
             <input
               id="setting-github"
-              type="url"
+              type="text"
+              inputMode="url"
+              autoCapitalize="none"
               autoComplete="url"
               value={formData.githubUrl}
               onChange={(e) => handleChange('githubUrl', e.target.value)}
@@ -448,7 +452,9 @@ function PortfolioSettingsFormContent({
             </label>
             <input
               id="setting-website"
-              type="url"
+              type="text"
+              inputMode="url"
+              autoCapitalize="none"
               autoComplete="url"
               value={formData.websiteUrl}
               onChange={(e) => handleChange('websiteUrl', e.target.value)}

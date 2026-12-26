@@ -67,12 +67,15 @@ function ProfileFormContent({
     setSuccessMessage(false)
     setErrorMessage(null)
 
+    // Links are sent only when edited, so an old one the server would refuse never blocks the save.
+    const edited = (key: 'linkedinUrl' | 'githubUrl' | 'websiteUrl') =>
+      formData[key] === persistedData[key] ? undefined : formData[key]
     const payload = {
       name: formData.name,
       bio: formData.bio,
-      linkedin_url: formData.linkedinUrl,
-      github_url: formData.githubUrl,
-      website_url: formData.websiteUrl,
+      linkedin_url: edited('linkedinUrl'),
+      github_url: edited('githubUrl'),
+      website_url: edited('websiteUrl'),
     }
 
     try {
@@ -182,7 +185,9 @@ function ProfileFormContent({
               </label>
               <input
                 id="profile-settings-linkedin"
-                type="url"
+                type="text"
+                inputMode="url"
+                autoCapitalize="none"
                 autoComplete="url"
                 value={formData.linkedinUrl}
                 onChange={(e) => setFormData({ ...formData, linkedinUrl: e.target.value })}
@@ -197,7 +202,9 @@ function ProfileFormContent({
               </label>
               <input
                 id="profile-settings-github"
-                type="url"
+                type="text"
+                inputMode="url"
+                autoCapitalize="none"
                 autoComplete="url"
                 value={formData.githubUrl}
                 onChange={(e) => setFormData({ ...formData, githubUrl: e.target.value })}
@@ -212,7 +219,9 @@ function ProfileFormContent({
               </label>
               <input
                 id="profile-settings-website"
-                type="url"
+                type="text"
+                inputMode="url"
+                autoCapitalize="none"
                 autoComplete="url"
                 value={formData.websiteUrl}
                 onChange={(e) => setFormData({ ...formData, websiteUrl: e.target.value })}
