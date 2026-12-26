@@ -82,6 +82,15 @@ export function validateWritableUrl(url?: string | null): boolean {
 }
 
 /**
+ * Adds https:// to a link typed without it ("www.linkedin.com/in/ada"). Anything that is not a
+ * plain web address comes back trimmed, for `validateWritableUrl` to refuse.
+ */
+export function withHttps(url: string): string {
+  const trimmed = url.trim()
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#]\S*)?$/i.test(trimmed) ? `https://${trimmed}` : trimmed
+}
+
+/**
  * Generates schema.org Person JSON-LD for public portfolio SEO.
  */
 export function generatePersonJsonLd({

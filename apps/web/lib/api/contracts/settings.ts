@@ -6,13 +6,14 @@
  * service-role client, notifications queue, DB models) into the browser bundle.
  */
 import { z } from 'zod'
-import { validateWritableUrl } from '@/lib/portfolio/portfolio'
+import { validateWritableUrl, withHttps } from '@/lib/portfolio/portfolio'
 
 const urlField = (label: string) =>
   z
     .string()
     .max(500, `${label} must be 500 characters or fewer.`)
-    .refine((url) => !url || validateWritableUrl(url), {
+    .transform(withHttps)
+    .refine(validateWritableUrl, {
       message: `${label} must start with https://`,
     })
     .optional()

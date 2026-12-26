@@ -11,20 +11,23 @@ import { createRoot, type Root } from 'react-dom/client'
 
 const query = vi.fn()
 const apiPatch = vi.fn()
+const apiPost = vi.fn()
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => '/settings',
 }))
 vi.mock('@/lib/api/hooks', () => ({ useApiQuery: () => query(), mutate: vi.fn() }))
-vi.mock('@/lib/api/client', () => ({ apiPost: vi.fn(), apiPatch: (...a: unknown[]) => apiPatch(...a) }))
+vi.mock('@/lib/api/client', () => ({ apiPost: (...a: unknown[]) => apiPost(...a), apiPatch: (...a: unknown[]) => apiPatch(...a) }))
 vi.mock('@/lib/analytics', () => ({ trackPortfolioLayoutUpdated: vi.fn(), trackPortfolioFeaturedCapstoneSet: vi.fn() }))
 vi.mock('@/lib/events/client-event-bus', () => ({ showClientToast: vi.fn() }))
 vi.mock('@/components/settings/FellowRequestCard', () => ({ FellowRequestCard: () => null }))
+vi.mock('@/components/quick-start/QuickStartContext', () => ({ useQuickStart: () => ({ openQuickStart: vi.fn() }) }))
 vi.mock('@/components/profile/AvatarUpload', () => ({ AvatarUpload: () => null }))
 
 import { DangerZoneTab } from '@/components/settings/DangerZoneTab'
 import { NotificationPreferencesTab } from '@/components/notifications/NotificationPreferencesTab'
+import { ProfileSettingsTab } from '@/components/settings/ProfileSettingsTab'
 import { PortfolioSettingsForm } from '@/components/settings/PortfolioSettingsForm'
 
 let root: Root | null = null
@@ -136,5 +139,40 @@ describe('Learners page switch', () => {
     load({})
     render(<PortfolioSettingsForm />)
     expect(toggle()).toBeNull()
+  })
+})
+
+describe('An old link that is not a valid address', () => {
+  it('does not stop the learners page switch from saving', async () => {
+    apiPost.mockReset().mockResolvedValue({ ok: true, data: { success: true } })
+    query.mockReturnValue({
+      data: {
+        settings: { username: 'ada', name: 'Ada', isPortfolioPublic: true, showInDirectory: true, linkedinUrl: 'www.linkedin.com/in/ada' },
+        submittedCapstones: [],
+      },
+      isLoading: false,
+      mutate: vi.fn(),
+    })
+    render(<PortfolioSettingsForm />)
+    await click(el.querySelector('#setting-directory-toggle')!)
+    await click(buttonNamed('Save Portfolio Settings'))
+    expect(apiPost.mock.calls[0]?.[1]).toMatchObject({ showInDirectory: false })
+  })
+
+  it('is not sent by the Profile tab when it was not edited', async () => {
+    apiPost.mockReset().mockResolvedValue({ ok: true, data: { success: true } })
+    query.mockReturnValue({
+      data: { profile: { name: 'Ada', bio: '', avatar_url: null, linkedin_url: null, github_url: 'ada@example.com', website_url: null } },
+      isLoading: false,
+      mutate: vi.fn(),
+    })
+    render(<ProfileSettingsTab />)
+    const bio = el.querySelector('textarea')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(bio, 'Learning PM')
+      bio.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await click(buttonNamed('Save Profile'))
+    expect(apiPost.mock.calls[0]?.[1]).toMatchObject({ bio: 'Learning PM', github_url: undefined })
   })
 })
