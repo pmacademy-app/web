@@ -2,6 +2,12 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
+## [Admin address] (2026-12-27, branch `fix/review-findings`)
+
+No SQL.
+
+- **Changed:** `/admin` on prodily.app and dashboard.prodily.app now shows the normal "page not found" page.
+
 ## [Learners list after a deploy] (2026-12-27, branch `fix/learners-after-deploy`)
 
 No SQL.

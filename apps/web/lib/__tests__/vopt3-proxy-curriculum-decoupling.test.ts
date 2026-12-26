@@ -169,7 +169,7 @@ describe('V-OPT-3: V-OPT-1 proxy exclusions and auth routing are intact', () => 
   })
 
   it('the admin area is no longer served here: no login redirect for /admin', async () => {
-    // The admin console moved to its own host; without ADMIN_SITE_URL the path 404s.
+    // The admin console moved to its own host; here the path 404s.
     const res = await run('https://prodily.app/admin/users')
     expect(res.headers.get('location')).toBeNull()
   })

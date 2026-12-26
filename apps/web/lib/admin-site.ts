@@ -3,11 +3,11 @@
  *
  * The admin console moved out of this repository into its own app on its own host.
  * `ADMIN_SITE_URL` is that host's base URL (for example `https://admin.example.com`).
- * The learner proxy uses it to send stale `/admin` bookmarks across with a 308, and the
- * error logger uses it for the "open the system page" link in admin alerts.
+ * Only private messages to the owner use it (the daily summary email and admin alerts).
+ * The public site never links or redirects to the admin host.
  *
  * Unset, empty, or not an http(s) URL means "no known admin host": callers then fall
- * back (the proxy lets `/admin` answer 404, the logger omits the absolute link).
+ * back (the summary omits its links, the alert keeps a relative path).
  */
 export function getAdminSiteUrl(): string | null {
   const raw = process.env.ADMIN_SITE_URL?.trim()
@@ -32,9 +32,8 @@ export function adminSiteUrlFor(pathAndQuery: string): string | null {
 }
 
 /**
- * True for /admin and anything under it. The learner host serves none of it: the proxy
- * redirects these paths to ADMIN_SITE_URL or lets them 404. `/administrator` and similar
- * are not admin paths.
+ * True for /admin and anything under it. The learner host serves none of it: these paths
+ * answer 404. `/administrator` and similar are not admin paths.
  */
 export function isAdminConsolePath(path: string): boolean {
   return path === '/admin' || path.startsWith('/admin/')

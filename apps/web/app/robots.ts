@@ -28,7 +28,6 @@ export const PRIVATE_DISALLOW_PATHS = [
   '/progress',
   '/settings',
   '/leaderboard',
-  '/admin',
   '/onboarding',
   '/capstones',
   '/badges',
