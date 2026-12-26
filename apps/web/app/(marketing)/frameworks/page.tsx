@@ -8,6 +8,7 @@ import { FRAMEWORK_DETAILS } from '@/config/frameworks'
 import { FrameworksExplorer } from '@/components/marketing/frameworks-explorer'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
 import { SignupLink } from '@/hooks/use-session-cta'
+import { COURSE_TOTALS } from '@/lib/curriculum/module-meta'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 
@@ -75,7 +76,7 @@ export default function FrameworksPage() {
       <CtaCard title="Use a framework on real work" text="Each module ends in a document you write yourself. The course is free.">
         <SignupLink className={BUTTON_WHITE}>Create a free account</SignupLink>
         <Link href="/curriculum" className={BUTTON_GLASS}>
-          See all 90 lessons
+          See all {COURSE_TOTALS.lessons} lessons
         </Link>
       </CtaCard>
     </div>

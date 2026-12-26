@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
 
 import { ExampleFunnel } from '@/components/marketing/sections/hero-panes'
 import { BOX_WRAP, LINK_TEXT, SCROLL_OFFSET, SECTION_LEAD, SECTION_TITLE, SHEET } from '@/components/marketing/styles'
@@ -48,27 +49,28 @@ export function ExampleSection() {
             </div>
           </Part>
           <details className="group mt-6">
-            <summary className={cn(LINK_TEXT, 'inline-flex min-h-11 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden')}>
+            <summary className={cn(LINK_TEXT, 'inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden')}>
               <span className="group-open:hidden">Read the rest</span>
               <span className="hidden group-open:inline">Show less</span>
+              <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform duration-200 ease-out-quint group-open:rotate-180 motion-reduce:transition-none" />
             </summary>
-          <p className="mt-4 text-[1.0625rem] leading-relaxed text-ink-body">{EXAMPLE_BRIEF.problemMore}</p>
-          <Part title={segment}>
-            <p>{EXAMPLE_BRIEF.segment}</p>
-          </Part>
-          <Part title={job}>
-            <p>{EXAMPLE_BRIEF.job}</p>
-          </Part>
-          <Part title={metrics}>
-            <dl className="space-y-4">
-              {EXAMPLE_BRIEF.metrics.map(([term, detail]) => (
-                <div key={term} className="grid gap-0.5 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-4">
-                  <dt className="font-semibold text-foreground">{term}</dt>
-                  <dd>{detail}</dd>
-                </div>
-              ))}
-            </dl>
-          </Part>
+            <p className="mt-4 text-[1.0625rem] leading-relaxed text-ink-body">{EXAMPLE_BRIEF.problemMore}</p>
+            <Part title={segment}>
+              <p>{EXAMPLE_BRIEF.segment}</p>
+            </Part>
+            <Part title={job}>
+              <p>{EXAMPLE_BRIEF.job}</p>
+            </Part>
+            <Part title={metrics}>
+              <dl className="space-y-4">
+                {EXAMPLE_BRIEF.metrics.map(([term, detail]) => (
+                  <div key={term} className="grid gap-0.5 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-4">
+                    <dt className="font-semibold text-foreground">{term}</dt>
+                    <dd>{detail}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Part>
           </details>
         </article>
       </div>

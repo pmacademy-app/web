@@ -41,7 +41,7 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
     slug: 'rice',
     title: 'RICE Prioritization Framework',
     summary:
-      'Ranks product ideas by four numbers: Reach, Impact, Confidence and Effort. Multiply the first three, divide by Effort, and compare the scores. It does not decide for you, but it shows what each person is assuming.',
+      'Ranks product ideas by four numbers: Reach, Impact, Confidence and Effort. Multiply the first three, divide by Effort, and compare the scores. The four numbers also show what each person is assuming.',
     whenToUse:
       'Use RICE when you have a list of ideas, everyone has a favourite, and you need one way to compare them.',
     workedExample: {
@@ -177,7 +177,7 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
       application:
         'North Star Metric: "Weekly Collaborating Workspaces" (workspaces where 2+ members edit in the same week). Inputs: new workspaces created, templates used per board, days active per person each week, and the share of invited people who join.',
       outcome:
-        'Each team owns one input it can change, and nobody reports sign-ups as success on their own.',
+        'Each team owns one input it can change, and sign-ups alone no longer count as success.',
     },
     citation: {
       author: 'Sean Ellis',
@@ -271,7 +271,7 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
     slug: 'opportunity-solution-tree',
     title: 'Opportunity Solution Tree',
     summary:
-      'A map with your goal at the top, the customer problems that affect it below, then possible solutions, then the tests that would prove them. It stops a team jumping from a goal straight to a feature.',
+      'A map with your goal at the top, the customer problems that affect it below, then possible solutions, then the tests that check them. It stops a team jumping from a goal straight to a feature.',
     whenToUse:
       'Use an Opportunity Solution Tree when you talk to customers often and need to turn what you hear into a few ideas worth testing.',
     workedExample: {
@@ -350,7 +350,7 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
       application:
         'Objective: new learners get going in their first hour. Key Result 1: first-day lesson completion goes from 28% to 45%. Key Result 2: the share of new learners who need support goes from 12% to under 4%. Key Result 3: they rate onboarding 4.6 out of 5.',
       outcome:
-        'The team can try a tour, a template or better hints. What counts is whether the numbers move.',
+        'The team is free to try a tour, a template or better hints, and checks the three numbers to see what worked.',
     },
     citation: {
       author: 'Andy Grove and John Doerr',

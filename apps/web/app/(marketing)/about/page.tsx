@@ -1,10 +1,12 @@
 import Image from 'next/image'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { BRAND } from '@/lib/brand'
 import { getAboutPageSchema } from '@/lib/schema'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
 import { CtaCard, PageHead, SplitSection } from '@/components/marketing/site/page-parts'
 import {
+  BUTTON_GLASS,
   BUTTON_WHITE,
   CARD_TITLE,
   CONTAINER,
@@ -151,7 +153,10 @@ export default function AboutPage() {
       </SplitSection>
 
       <CtaCard title="Read the first lesson, then decide" text="90 lessons and 9 capstones, free.">
-        <SignupLink className={BUTTON_WHITE}>Create a free account</SignupLink>
+        <Link href="/lessons/lesson-001" className={BUTTON_WHITE}>
+          Read lesson 1
+        </Link>
+        <SignupLink className={BUTTON_GLASS}>Create a free account</SignupLink>
       </CtaCard>
     </div>
   )

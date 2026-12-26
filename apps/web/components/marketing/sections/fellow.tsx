@@ -7,6 +7,7 @@
  */
 
 import Link from 'next/link'
+import { ChevronDown } from 'lucide-react'
 
 import { CONTAINER, LINK_TEXT, SCROLL_OFFSET, SPLIT_TITLE, TINT_PANEL } from '@/components/marketing/styles'
 import { appHref } from '@/lib/hosts'
@@ -25,8 +26,9 @@ export function FellowSection() {
             a distinction, not a job at Prodily.
           </p>
           <details className="group">
-            <summary className={cn(LINK_TEXT, 'inline-flex min-h-11 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden')}>
+            <summary className={cn(LINK_TEXT, 'inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden')}>
               How to apply
+              <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform duration-200 ease-out-quint group-open:rotate-180 motion-reduce:transition-none" />
             </summary>
             <ol className="list-decimal space-y-1.5 pb-2 pl-5 pt-1">
               <li>Publish at least one capstone.</li>

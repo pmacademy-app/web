@@ -64,7 +64,7 @@ export const BRAND = {
     bimiSvg: '/brand/prodily-bimi.svg',
     appleTouchIcon: '/apple-touch-icon.png',
     safariPinnedTab: '/brand/safari-pinned-tab.svg',
-    ogImage: '/brand/og-image.png',
+    ogImage: '/brand/og-image.jpg',
     logoFullDimensions: { width: 800, height: 200 },
     logoMarkDimensions: { width: 423, height: 498 },
     wordmarkDimensions: { width: 600, height: 200 },

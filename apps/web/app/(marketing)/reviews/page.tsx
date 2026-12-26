@@ -11,6 +11,7 @@ import { ArrowRight } from 'lucide-react'
 
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
 import { SignupLink } from '@/hooks/use-session-cta'
+import { COURSE_TOTALS } from '@/lib/curriculum/module-meta'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 
@@ -92,7 +93,7 @@ export default async function ReviewsPage() {
           <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
         </SignupLink>
         <Link href="/curriculum" className={BUTTON_GLASS}>
-          See all 90 lessons
+          See all {COURSE_TOTALS.lessons} lessons
           <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
         </Link>
       </CtaCard>

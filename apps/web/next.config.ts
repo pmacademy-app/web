@@ -141,6 +141,11 @@ const nextConfig = {
     '/sitemap.xml': ['../../content/blog/*.json', '../../content/dist/curriculum.json', '../../content/master_glossary.json'],
   },
 
+  // Link previews saved before the share image became a JPG still ask for the old file.
+  async redirects() {
+    return [{ source: '/brand/og-image.png', destination: '/brand/og-image.jpg', permanent: true }]
+  },
+
   // Security headers & static asset CORS rules
   async headers() {
     return [

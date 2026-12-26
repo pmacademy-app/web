@@ -1,10 +1,8 @@
-import { TOKENS } from '@/theme/tokens'
-
 // Shared by every share card route, so the cards match each other and the public site.
 
 /**
  * The public website's palette (.site-root in app/globals.css), written out because next/og
- * cannot read CSS variables. The Fellow amber is the app's own accent token.
+ * cannot read CSS variables.
  *
  * No custom font is loaded: the Wix files are only served as woff2, which next/og cannot read,
  * and fetching one per render would add an outside dependency to a public image.
@@ -17,7 +15,6 @@ export const OG = {
   foreground: '#011229',
   muted: '#4B5A66',
   primary: '#00704F',
-  accent: TOKENS.colors.accent, // the Fellow distinction only
   logoGreen: '#019E75', // exact logo-mark.svg color, used only for the logo graphic itself
 } as const
 

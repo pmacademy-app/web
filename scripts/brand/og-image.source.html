@@ -1,7 +1,8 @@
 <!doctype html>
-<!-- Source of apps/web/public/brand/og-image.png (1200x630): the homepage in one picture, white
+<!-- Source of apps/web/public/brand/og-image.jpg (1200x630, saved as JPG at quality 86): the homepage in one picture, white
      document on the cloud sky. Re-render with headless Edge or Chrome:
      msedge --headless=new --hide-scrollbars --allow-file-access-from-files --force-device-scale-factor=1 --window-size=1200,630 --virtual-time-budget=8000 --screenshot=og-image.png scripts/brand/og-image.source.html
+     then, from apps/web: node -e "require('sharp')('og-image.png').jpeg({ quality: 86, mozjpeg: true }).toFile('public/brand/og-image.jpg')"
      The document is the made-up example in apps/web/config/marketing.ts. No learner counts or outcomes.
      Lesson and blog cards are drawn by apps/web/lib/og/content-card.tsx. -->
 <html lang="en"><head><meta charset="utf-8"><title>Prodily share image</title>
@@ -32,7 +33,7 @@ p.t{margin-top:8px;font-size:18px;line-height:1.5;color:#2B3B4C}
   <p class="sub">A free course. 90 lessons, 9 capstones.</p>
 </div>
 <div class="sheet">
-  <div class="k">Opportunity Brief</div>
+  <div class="k">Opportunity Brief, a bill splitting app</div>
   <h2>Most groups add a bill but never mark it paid</h2>
   <h3>Problem statement</h3>
   <p class="t">3,400 groups added a bill last month. Only 1,190 marked one as paid.</p>

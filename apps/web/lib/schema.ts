@@ -8,6 +8,7 @@ import {
 } from '@/lib/curriculum/module-meta'
 import type { CompiledLesson } from '@/types'
 import type { BlogPost } from '@/lib/blog'
+import { contentOgCardPath } from './og/card-paths'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || BRAND.siteUrl
 
@@ -378,7 +379,7 @@ export function getBlogPostingSchema(post: BlogPost) {
     articleSection: post.category,
     url: pageUrl,
     mainEntityOfPage: pageUrl,
-    image: `${siteUrl}${BRAND.assets.ogImage}`,
+    image: `${siteUrl}${contentOgCardPath('blog', post.slug)}`,
     datePublished: post.publishAt,
     dateModified: post.updatedAt ?? post.publishAt,
     author: {
