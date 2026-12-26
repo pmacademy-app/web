@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { apiPost } from '@/lib/api/client'
 import type { TabType } from './lesson-tabs'
 
 /** Seconds without a touch, key or scroll after which the reader is taken to be away. */
@@ -32,15 +33,10 @@ export function useStudyTime(lessonId: string, tab: TabType) {
 
     const send = () => {
       if (seconds === 0 && stageRef.current <= sentStage) return
-      const body = JSON.stringify({ seconds, stage: stageRef.current })
+      const body = { seconds, stage: stageRef.current }
       seconds = 0
       sentStage = stageRef.current
-      void fetch(`/api/v2/lessons/${lessonId}/study`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body,
-        keepalive: true,
-      }).catch(() => undefined)
+      void apiPost(`/api/v2/lessons/${lessonId}/study`, body, { keepalive: true }).catch(() => undefined)
     }
     const active = () => {
       idle = 0
