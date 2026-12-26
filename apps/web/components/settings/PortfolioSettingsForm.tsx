@@ -316,6 +316,7 @@ function PortfolioSettingsFormContent({
                 {suggestedUsername && formData.username !== suggestedUsername && (
                   <button
                     type="button"
+                    data-track="Use suggested username"
                     onClick={() => handleChange('username', suggestedUsername)}
                     className="font-bold text-primary hover:underline cursor-pointer"
                   >

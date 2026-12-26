@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -92,4 +92,9 @@ describe('POST /api/clicks', () => {
     expect((await send(body)).status).toBe(400)
     expect(rpc).not.toHaveBeenCalled()
   })
+})
+
+it('gives the suggested username button a fixed label, because its text comes from the learner\'s name', () => {
+  const form = readFileSync(path.join(process.cwd(), 'components/settings/PortfolioSettingsForm.tsx'), 'utf8')
+  expect(form.match(/<button(?:(?!<\/button>)[^])*\{suggestedUsername\}/)?.[0]).toContain('data-track="Use suggested username"')
 })

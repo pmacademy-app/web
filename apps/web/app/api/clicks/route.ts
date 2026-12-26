@@ -30,7 +30,7 @@ export const POST = withRoute(
   },
   async ({ request, body }) => {
     // A busy page sends about 12 batches a minute.
-    const { success } = evaluateInMemoryRateLimit(`clicks_${getClientIpBucket(request)}`, { limit: 120 })
+    const { success } = evaluateInMemoryRateLimit(`clicks_${getClientIpBucket(request)}`, { limit: 60 })
     const clicks = success ? (await Promise.all(body.clicks.map(normalizeClick))).filter((click) => click !== null) : []
     if (clicks.length > 0) {
       const { error } = await createServiceRoleClient().rpc('add_clicks', { p_clicks: clicks })
