@@ -29,13 +29,16 @@ describe('sitemap portfolios', () => {
     expect(error).toHaveBeenCalledWith(expect.stringContaining('[sitemap] No public portfolios'))
   })
 
-  it('lists a portfolio and stays quiet when there is one', async () => {
-    mocks.entries.mockResolvedValue([{ username: 'Asha', createdAt: '2026-10-01T00:00:00Z', capstones: [] }])
+  it('lists only portfolios with finished work, and stays quiet when there is one', async () => {
+    mocks.entries.mockResolvedValue([
+      { username: 'Asha', createdAt: '2026-10-01T00:00:00Z', capstones: [{ moduleSlug: 'm1', submittedAt: '2026-10-02T00:00:00Z' }] },
+      { username: 'Empty', createdAt: '2026-10-01T00:00:00Z', capstones: [] },
+    ])
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const urls = (await sitemap()).map((e) => e.url)
 
-    expect(urls.some((url) => url.endsWith('/p/asha'))).toBe(true)
+    expect(urls.filter((url) => url.includes('/p/')).map((url) => url.split('/p/')[1])).toEqual(['asha', 'asha/capstones/m1'])
     expect(error).not.toHaveBeenCalled()
   })
 })

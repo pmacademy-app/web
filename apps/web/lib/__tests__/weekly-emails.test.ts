@@ -71,11 +71,11 @@ afterEach(() => vi.restoreAllMocks())
 describe('the rules', () => {
   const all = async () => 'yes'
 
-  it('has all ten alike: a switch that starts off, and the same priority', () => {
+  it('has all ten alike: a switch that starts on, and the same priority', () => {
     expect(WEEKLY_EMAIL_KEYS).toHaveLength(10)
     for (const key of WEEKLY_EMAIL_KEYS) {
       expect(AUTOMATION_METADATA.map((meta) => meta.key)).toContain(key)
-      expect(DEFAULT_AUTOMATION_TOGGLES[key]).toBe(false)
+      expect(DEFAULT_AUTOMATION_TOGGLES[key]).toBe(true)
       expect(regularPriority(key)).toBe(18)
     }
   })
