@@ -153,9 +153,9 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
         lessonNumber: 6,
       },
       {
-        slug: 'lesson-013',
-        title: 'User Research Synthesis',
-        lessonNumber: 13,
+        slug: 'lesson-018',
+        title: 'Customer Segmentation',
+        lessonNumber: 18,
       },
     ],
     updatedAt: '2026-11-15',
@@ -221,7 +221,7 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
       },
       {
         slug: 'lesson-044',
-        title: 'User Experience & Quality Metrics',
+        title: 'Cohort & Retention Analysis',
         lessonNumber: 44,
       },
     ],
@@ -350,7 +350,7 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
     relatedLessons: [
       {
         slug: 'lesson-010',
-        title: 'Product Strategy & Strategic Thinking',
+        title: 'Product Strategy Basics',
         lessonNumber: 10,
       },
       {

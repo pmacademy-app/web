@@ -246,21 +246,22 @@ export function resolveRecommendedEntryLesson(
 export interface StartLearningTarget {
   /** The lesson "Start Learning" should open. Always a real, currently-accessible lesson. */
   lesson: CurriculumEntry
-  /** True when we could honour the recommendation (its entry lesson is accessible now). */
+  /** True when the lesson is in the recommended module. */
   isRecommended: boolean
 }
 
 /**
  * Resolves where "Start Learning" should land the learner after onboarding.
  *
- * The recommended module's entry lesson is used when the learner can actually open it —
- * which, under the Phase 6 module-entry unlock treatment, is true for every module entry, so
+ * The first unfinished lesson of the recommended module is used when the learner can open it.
+ * For a new learner that is the entry lesson, which, under the Phase 6 module-entry unlock treatment, is true for every module entry, so
  * the recommendation becomes meaningful. When it is NOT accessible (e.g. the control arm, or a
  * mid-module recommendation the learner has not reached), we fall back deterministically to
  * the learner's first actionable lesson (Lesson 1 for a brand-new learner), so the CTA never
  * dumps the learner onto a lock wall or the collapsed /academy list.
  *
- * Returns null only when the curriculum itself is empty (caller then uses a static fallback).
+ * A finished lesson is never returned. Returns null when the curriculum is empty or every
+ * lesson is finished (the caller then uses its own fallback).
  */
 export function resolveStartLearningTarget(
   personalizedPath: Pick<PersonalizedPath, 'recommendedModuleSlug'>,
@@ -270,23 +271,26 @@ export function resolveStartLearningTarget(
   if (!curriculumLessons || curriculumLessons.length === 0) return null
 
   const recommendedEntry = resolveRecommendedEntryLesson(personalizedPath, curriculumLessons)
-  if (recommendedEntry) {
-    const info = resolveLessonAccess(recommendedEntry.id, {
+  const recommendedNext = curriculumLessons
+    .filter((l) => l.module === recommendedEntry?.module && !access.completedIds.has(l.id))
+    .sort((a, b) => a.order - b.order)[0]
+  if (recommendedNext) {
+    const info = resolveLessonAccess(recommendedNext.id, {
       curriculum: curriculumLessons,
       ...access,
     })
     if (info.isAccessible) {
-      return { lesson: recommendedEntry, isRecommended: true }
+      return { lesson: recommendedNext, isRecommended: true }
     }
   }
 
   // Fallback: the learner's first actionable lesson in the global sequence (always accessible).
   const curriculumIds = curriculumLessons.map((l) => l.id)
   const firstActionableIdx = getFirstActionableLessonIndex(access.completedIds, curriculumIds)
-  const fallbackLesson =
-    firstActionableIdx >= 0 ? curriculumLessons[firstActionableIdx] : curriculumLessons[0]
 
-  return fallbackLesson ? { lesson: fallbackLesson, isRecommended: false } : null
+  return firstActionableIdx >= 0
+    ? { lesson: curriculumLessons[firstActionableIdx], isRecommended: false }
+    : null
 }
 
 /** Builds the canonical Academy URL for a lesson. */

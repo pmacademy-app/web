@@ -2,6 +2,24 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
+## [Public page fixes] (2026-12-26, branch `fix/public-pages-polish`)
+
+Ships together with the dashboard next lesson fix below. SQL `20261226000002_users_show_in_directory.sql` is held in `pending-approval/`: until it runs, nobody is listed and the new setting is hidden.
+
+- **Learners page:** `/learners` lists learners with a public portfolio and at least one finished lesson, ranked by level, badges and lessons finished, ten at a time. The first five are on the homepage once three are listed. No capstones are shown.
+- **Setting:** "Show me on the learners page" under Portfolio in Settings. On for learners who already have a public portfolio, off for new accounts and for anyone who left the leaderboard.
+- **Cookie choice:** one answer now covers prodily.app and dashboard.prodily.app. The banner is shorter on phones and leaves room to scroll the sign-up form clear of it.
+- **Frameworks:** lesson names match the real lessons, and the label is "Related lessons" because no lesson teaches Kano or HEART by name.
+- **Wording:** About tells the same founder story as the homepage. Lesson pages use the short capstone name the curriculum uses.
+- **Removed:** the Vercel Web Analytics script, which never loaded. Google Analytics, our own page counts and Speed Insights stay.
+
+## [Dashboard next lesson] (2026-12-26, branch `fix/dashboard-next-lesson`)
+
+No new SQL. `20261226000001_email_and_learning_measurement.sql` was applied by hand on 2026-12-26.
+
+- **Fixed:** the dashboard kept offering the first lesson of the recommended module after it was finished. It now offers the next unfinished lesson, and says so when every lesson is done.
+- **Streak panel:** with no streak it says "Study today to start one", and one day reads "1 day".
+
 ## [Learner feedback fixes] (2026-12-26, branch `feat/learner-feedback-fixes`)
 
 No SQL. Built on `redesign/marketing-site` and merged together with it.

@@ -13,6 +13,7 @@ export const PUBLIC_ALLOW_PATHS = [
   '/frameworks',
   '/lessons/',
   '/glossary',
+  '/learners',
   '/reading-list',
   '/blog',
   '/p/',

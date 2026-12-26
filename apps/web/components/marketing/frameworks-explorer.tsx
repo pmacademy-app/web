@@ -93,7 +93,7 @@ export function FrameworksExplorer({ frameworks, details = [], header }: Framewo
                   <dd className="text-ink-body">{fw.workedExample.outcome}</dd>
                 </div>
                 <div className="grid gap-1 py-4 md:grid-cols-[7.5rem_minmax(0,1fr)] md:gap-4">
-                  <dt className="font-semibold text-primary">Taught in</dt>
+                  <dt className="font-semibold text-primary">Related lessons</dt>
                   <dd>
                     {fw.relatedLessons.map((lesson) => (
                       <Link key={lesson.slug} href={`/lessons/${lesson.slug}`} prefetch={false} className={cn(LINK_TEXT, 'block py-1 no-underline')}>

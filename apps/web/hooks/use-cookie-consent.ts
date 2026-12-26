@@ -7,9 +7,11 @@ import {
   buildCookieConsentRecord,
   hasDecidedCookieConsent,
   hasOptionalCookieConsent,
+  readLatestCookieConsent,
   serializeCookieConsent,
   type CookieConsentDecision,
 } from '@/lib/legal/cookie-consent'
+import { hintCookieDomain, isAppHost, isMarketingHost } from '@/lib/hosts'
 
 /**
  * Client-side access to the visitor's cookie-consent decision.
@@ -27,10 +29,7 @@ const CONSENT_REOPEN_EVENT = 'prodily:cookie-consent-reopen'
 
 function readRawConsent(): string | null {
   if (typeof document === 'undefined') return null
-  const match = document.cookie
-    .split('; ')
-    .find((entry) => entry.startsWith(`${COOKIE_CONSENT_COOKIE}=`))
-  return match ? decodeURIComponent(match.slice(COOKIE_CONSENT_COOKIE.length + 1)) : null
+  return readLatestCookieConsent(document.cookie)
 }
 
 /** GA4's own cookies. Cleared when consent is withdrawn. */
@@ -68,9 +67,15 @@ export function writeCookieConsent(decision: CookieConsentDecision): void {
   if (typeof document === 'undefined') return
   const value = serializeCookieConsent(buildCookieConsentRecord(decision))
   const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  // Shared by prodily.app and the dashboard, so one answer covers both. Preview hosts keep
+  // a host-only cookie: a browser refuses a cookie for a domain it is not on.
+  const { host } = window.location
+  const sharedDomain = isMarketingHost(host) || isAppHost(host) ? hintCookieDomain() : undefined
+  if (sharedDomain) document.cookie = `${COOKIE_CONSENT_COOKIE}=; Path=/; Max-Age=0`
   document.cookie =
     `${COOKIE_CONSENT_COOKIE}=${encodeURIComponent(value)}` +
-    `; Path=/; Max-Age=${COOKIE_CONSENT_MAX_AGE_SECONDS}; SameSite=Lax${secure}`
+    `; Path=/; Max-Age=${COOKIE_CONSENT_MAX_AGE_SECONDS}; SameSite=Lax${secure}` +
+    (sharedDomain ? `; Domain=${sharedDomain}` : '')
 
   // Unmounting the gate stops React rendering the tags, but a GA runtime already
   // injected into this document keeps running until the page is replaced. So a

@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { BRAND } from '../brand'
 import {
   FRAMEWORK_DETAILS,
@@ -35,6 +37,16 @@ describe('SEO-11 Product Framework Detail Pages Test Suite', () => {
     const rice = getFrameworkBySlug('rice')
     expect(rice).toBeDefined()
     expect(rice?.slug).toBe('rice')
+  })
+
+  it('names each related lesson exactly as the lesson file does', () => {
+    for (const framework of FRAMEWORK_DETAILS) {
+      for (const lesson of framework.relatedLessons) {
+        const source = readFileSync(path.join(process.cwd(), '../../content/lessons', `${lesson.slug}.md`), 'utf8')
+        const heading = source.match(/^# (.+?)\r?$/m)?.[1]
+        expect(heading, framework.slug).toBe(`Lesson ${lesson.lessonNumber}: ${lesson.title}`)
+      }
+    }
   })
 
   it('generateStaticParams provides all 10 slugs for static generation', async () => {

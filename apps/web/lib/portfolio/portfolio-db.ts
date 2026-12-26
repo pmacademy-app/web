@@ -111,6 +111,8 @@ export interface PortfolioSettingsData {
   githubUrl: string
   websiteUrl: string
   isPortfolioPublic: boolean
+  /** Listed on /learners while the portfolio is public. Absent until 20261226000002 is applied. */
+  showInDirectory?: boolean
   portfolioLayout?: PortfolioSectionId[]
   featuredCapstoneId?: string | null
   portfolioViewCount?: number
@@ -496,6 +498,16 @@ export class PortfolioValidationError extends Error {
 // Pure helpers, re-exported for existing callers; they live with the readiness model.
 export { portfolioFallbackUsername, portfolioReadinessInputFromUserRow } from '@/lib/portfolio/portfolio-readiness'
 
+/** Its own read, so Settings keeps working while the column is missing. */
+async function readShowInDirectory(supabase: SupabaseClient<Database>, userId: string): Promise<boolean | undefined> {
+  try {
+    const { data } = await supabase.from('users').select('show_in_directory').eq('id', userId).maybeSingle()
+    return data?.show_in_directory
+  } catch {
+    return undefined
+  }
+}
+
 export async function getPortfolioSettings(
   supabase: SupabaseClient<Database>,
   userId: string
@@ -511,6 +523,7 @@ export async function getPortfolioSettings(
   }
 
   const fallbackUsername = portfolioFallbackUsernameFor(user.name, userId)
+  const showInDirectory = await readShowInDirectory(supabase, userId)
 
   const rawLayout = user.portfolio_layout
   const portfolioLayout: PortfolioSectionId[] = Array.isArray(rawLayout) && rawLayout.length > 0
@@ -528,6 +541,7 @@ export async function getPortfolioSettings(
     githubUrl: user.github_url || '',
     websiteUrl: user.website_url || '',
     isPortfolioPublic: user.is_portfolio_public ?? true,
+    ...(typeof showInDirectory === 'boolean' ? { showInDirectory } : {}),
     portfolioLayout,
     featuredCapstoneId: user.featured_capstone_id || null,
     portfolioViewCount: Number(user.portfolio_view_count || 0),
@@ -597,6 +611,7 @@ export async function updatePortfolioSettings(
     github_url: settings.githubUrl.trim() || null,
     website_url: settings.websiteUrl.trim() || null,
     is_portfolio_public: Boolean(settings.isPortfolioPublic),
+    ...(typeof settings.showInDirectory === 'boolean' ? { show_in_directory: settings.showInDirectory } : {}),
   }
 
   if (Array.isArray(settings.portfolioLayout)) {
@@ -692,6 +707,7 @@ export async function updatePortfolioSettings(
       githubUrl: (updatePayload.github_url as string) || '',
       websiteUrl: (updatePayload.website_url as string) || '',
       isPortfolioPublic: Boolean(updatePayload.is_portfolio_public),
+      ...(typeof settings.showInDirectory === 'boolean' ? { showInDirectory: settings.showInDirectory } : {}),
       portfolioLayout: (updatePayload.portfolio_layout as PortfolioSectionId[]) || settings.portfolioLayout || DEFAULT_PORTFOLIO_LAYOUT,
       featuredCapstoneId: (updatePayload.featured_capstone_id as string | null) ?? settings.featuredCapstoneId ?? null,
       portfolioViewCount: settings.portfolioViewCount ?? 0,

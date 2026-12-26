@@ -110,8 +110,8 @@ export default function AboutPage() {
 
       <section aria-label="Why we built it" className={cn(CONTAINER, SECTION_GAP)}>
         <p className="max-w-[24em] font-display text-[clamp(1.625rem,3.1vw,2.75rem)] font-semibold leading-[1.22] tracking-[-0.03em] text-foreground text-balance">
-          Learning product management shouldn&apos;t require choosing between scattered free resources and an expensive program before you
-          even know whether product is the right path for you.
+          There was no structured way to prepare for product management. Free content has no order, and bootcamps cost too much.
+          Prodily is one path, from your first lesson to work you can show.
         </p>
       </section>
 
@@ -136,7 +136,7 @@ export default function AboutPage() {
           </div>
           <div className="space-y-[1.125rem]">
             <p className={SECTION_LEAD}>
-              Aditya is a product practitioner who founded Prodily to close the gap between abstract product concepts and doing the job.
+              Aditya is the founder of Prodily, built the 90 lessons and the site, and keeps improving both with what learners say.
             </p>
             <p className={SECTION_LEAD}>Prodily is an independent effort.</p>
             <a href="https://adityagangwani.me" target="_blank" rel="noopener noreferrer" className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center')}>

@@ -108,3 +108,33 @@ describe('Portfolio settings without a saved username', () => {
     expect(el.querySelector('a[href^="/p/"]')).toBeNull()
   })
 })
+
+describe('Learners page switch', () => {
+  const load = (settings: Record<string, unknown>) =>
+    query.mockReturnValue({
+      data: { settings: { username: 'ada', name: 'Ada', isPortfolioPublic: true, ...settings }, submittedCapstones: [] },
+      isLoading: false,
+      mutate: vi.fn(),
+    })
+  const toggle = () => el.querySelector('#setting-directory-toggle') as HTMLInputElement | null
+
+  it('shows the saved choice and turns off on click', async () => {
+    load({ showInDirectory: true })
+    render(<PortfolioSettingsForm />)
+    expect(toggle()!.checked).toBe(true)
+    await click(toggle()!)
+    expect(toggle()!.checked).toBe(false)
+  })
+
+  it('is off for a new account', () => {
+    load({ showInDirectory: false })
+    render(<PortfolioSettingsForm />)
+    expect(toggle()!.checked).toBe(false)
+  })
+
+  it('is hidden while the database has no such setting', () => {
+    load({})
+    render(<PortfolioSettingsForm />)
+    expect(toggle()).toBeNull()
+  })
+})

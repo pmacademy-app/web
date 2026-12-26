@@ -106,7 +106,7 @@ export default function PrivacyPage() {
               <strong className="text-foreground">Sign in with Google (optional):</strong> If you choose Continue with Google, Google shares your email address, your name, and your profile picture (avatar) with us so we can create and sign in to your account. We do not receive your Google password, and we do not access your contacts, Gmail, Drive, or any other Google data. Before the account can be used you confirm our Terms and the minimum age requirement, and you can delete the account at any time.
             </li>
             <li>
-              <strong className="text-foreground">Learner Profile:</strong> Your optional display name, handle (username), avatar image, bio, target role, target company, career stage, and professional links (LinkedIn, GitHub, Twitter). Your portfolio is <strong className="text-foreground">public by default</strong>. It gets a public address once you choose a username, and you can make it private in Settings.
+              <strong className="text-foreground">Learner Profile:</strong> Your optional display name, handle (username), avatar image, bio, target role, target company, career stage, and professional links (LinkedIn, GitHub, Twitter). Your portfolio is <strong className="text-foreground">public by default</strong>. It gets a public address once you choose a username, and you can make it private in Settings. A separate setting controls whether you are listed on our public learners page and homepage with your name, photo, level, badge count and finished lesson count. It is off for new accounts. It started switched on for learners who already had a public portfolio when the page launched, unless they had left the leaderboard. You can switch it off in Settings at any time.
             </li>
             <li>
               <strong className="text-foreground">Learning Activity & Progress:</strong> Completed lesson records, quiz attempt scores, total XP earned (recorded via an immutable progress ledger), active streaks, spaced-repetition (SRS) flashcard schedules, lesson bookmarks, and private self-reflection notes.
@@ -181,8 +181,8 @@ export default function PrivacyPage() {
               <p className="text-[1rem]">Stores user profiles and application state, and handles authentication sessions.</p>
             </div>
             <div className="p-3 rounded-xl bg-surface-muted space-y-1">
-              <span className="font-bold text-[1rem] text-foreground">Vercel Inc. (Hosting, Web Analytics and Speed Insights)</span>
-              <p className="text-[1rem]">Hosts and serves the website. Vercel Web Analytics and Speed Insights measure page views and page speed without cookies and without identifying you; they record no names, emails or learning data.</p>
+              <span className="font-bold text-[1rem] text-foreground">Vercel Inc. (Hosting and Speed Insights)</span>
+              <p className="text-[1rem]">Hosts and serves the website. Vercel Speed Insights measures page speed without cookies and without identifying you; it records no names, emails or learning data.</p>
             </div>
             <div className="p-3 rounded-xl bg-surface-muted space-y-1">
               <span className="font-bold text-[1rem] text-foreground">Google LLC (Optional Sign-In)</span>
