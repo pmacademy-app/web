@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { FirstSteps } from '@/components/dashboard/home/FirstSteps'
 import { NextLessonPanel } from '@/components/dashboard/home/NextLessonPanel'
+import { StreakGoalPanel } from '@/components/dashboard/home/StreakGoalPanel'
 import { calculateLevel } from '@/lib/xp/xp'
 
 const lesson = {
@@ -24,5 +25,23 @@ describe('first dashboard', () => {
     )
     expect(html).toContain('Finish 8 of the 10 lessons')
     expect(html).toContain('Opportunity Brief, 2 to 3 hours')
+  })
+})
+
+describe('streak panel wording', () => {
+  const streakPanel = (streak: number, best: number) =>
+    renderToStaticMarkup(
+      <StreakGoalPanel streak={streak} best={best} studiedToday={false} week={[]} freezes={0} maxFreezes={2} nextFreezeDay={7} weeklyGoal={null} lessonsThisWeek={0} />,
+    ).replace(/<[^>]+>/g, '')
+
+  it('asks a learner with no streak to start one', () => {
+    expect(streakPanel(0, 1)).toContain('Study today to start one')
+    expect(streakPanel(0, 1)).toContain('0days in a rowBest: 1 day')
+    expect(streakPanel(0, 1)).not.toContain('1 days')
+  })
+
+  it('asks a learner with a streak to keep it', () => {
+    expect(streakPanel(1, 5)).toContain('Study today to keep it')
+    expect(streakPanel(1, 5)).toContain('1day in a rowBest: 5 days')
   })
 })

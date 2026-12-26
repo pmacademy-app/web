@@ -2,6 +2,13 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
+## [Dashboard next lesson] (2026-12-26, branch `fix/dashboard-next-lesson`)
+
+No new SQL. `20261226000001_email_and_learning_measurement.sql` was applied by hand on 2026-12-26.
+
+- **Fixed:** the dashboard kept offering the first lesson of the recommended module after it was finished. It now offers the next unfinished lesson, and says so when every lesson is done.
+- **Streak panel:** with no streak it says "Study today to start one", and one day reads "1 day".
+
 ## [Learner feedback fixes] (2026-12-26, branch `feat/learner-feedback-fixes`)
 
 No SQL. Built on `redesign/marketing-site` and merged together with it.

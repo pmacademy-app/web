@@ -110,3 +110,29 @@ describe('resolveStartLearningTarget — grandfathering & edge cases', () => {
     expect(resolveStartLearningTarget(path, [], { completedIds: new Set(), treatment: true })).toBeNull()
   })
 })
+
+describe('resolveStartLearningTarget: finished lessons are never the next lesson', () => {
+  const beginner = resolvePersonalizedPath({ goal: 'become_pm', career_role: 'beginner' })
+  const experienced = resolvePersonalizedPath({ goal: 'grow_career', career_role: 'experienced' })
+  const done = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => id(from + i))
+
+  it.each([true, false])('moves past a finished recommended module (treatment %s)', (treatment) => {
+    const target = resolveStartLearningTarget(beginner, curriculum, { completedIds: new Set(done(1, 11)), treatment })
+    expect(target).toMatchObject({ lesson: { id: id(12) }, isRecommended: false })
+  })
+
+  it('continues inside the recommended module after its first lesson', () => {
+    const target = resolveStartLearningTarget(experienced, curriculum, { completedIds: new Set([id(71)]), treatment: true })
+    expect(target).toMatchObject({ lesson: { id: id(72) }, isRecommended: true })
+  })
+
+  it('falls back when the next recommended lesson is locked', () => {
+    const target = resolveStartLearningTarget(experienced, curriculum, { completedIds: new Set([id(71)]), treatment: false })
+    expect(target).toMatchObject({ lesson: { id: id(1) }, isRecommended: false })
+  })
+
+  it('returns null when every lesson is finished', () => {
+    const completedIds = new Set(curriculum.map((l) => l.id))
+    expect(resolveStartLearningTarget(beginner, curriculum, { completedIds, treatment: true })).toBeNull()
+  })
+})
