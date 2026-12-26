@@ -6,7 +6,7 @@ import { useEffect } from 'react'
 import { apiPost } from '@/lib/api/client'
 
 const PUBLIC_PAGE =
-  /^\/(?:$|(?:about|blog|contact|curriculum|faq|frameworks|glossary|lessons|login|p|privacy|reviews|signup|terms|verify|waitlist)(?:\/|$))/
+  /^\/(?:$|(?:about|blog|contact|curriculum|faq|frameworks|glossary|lessons|login|p|privacy|reading-list|reviews|signup|terms|verify|waitlist)(?:\/|$))/
 
 /** Only the first page of a visit has a referrer; the rest were opened from Prodily itself. */
 let arrived = false

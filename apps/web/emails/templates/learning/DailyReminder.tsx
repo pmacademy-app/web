@@ -3,6 +3,7 @@ import { EmailWrapper } from '../../components/EmailWrapper'
 import { Button } from '../../components/Button'
 import { BRAND } from '@/lib/brand'
 import { StatCard } from '../../components/StatCard'
+import { STREAK_RULES } from '@/lib/streaks/streaks'
 
 export interface DailyReminderProps {
   userName?: string
@@ -34,11 +35,17 @@ export const DailyReminder: React.FC<DailyReminderProps> = ({
       ? `Restart your streak on ${BRAND.shortName} today`
       : `Start your first streak on ${BRAND.shortName} today`
 
-  const intro = hasStreak
-    ? `Hi ${userName}, your flashcards are ready to review. A session today keeps your ${currentStreak}-day streak going.`
+  // The same rule as updateStreakAfterReview: five cards, or all of them when fewer are due.
+  const cards =
+    dueCount > 0 && dueCount < STREAK_RULES.FLASHCARDS_FOR_STREAK
+      ? dueCount === 1 ? 'your 1 due flashcard' : `your ${dueCount} due flashcards`
+      : `${STREAK_RULES.FLASHCARDS_FOR_STREAK} flashcards`
+  const effect = hasStreak
+    ? `keeps your ${currentStreak}-day streak going`
     : isRestart
-      ? `Hi ${userName}, your flashcards are ready to review. One session today starts a new streak.`
-      : `Hi ${userName}, your flashcards are ready to review. One session today starts your first streak.`
+      ? 'starts a new streak'
+      : 'starts your first streak'
+  const intro = `Hi ${userName}, your flashcards are ready when you want a quick revision. Reading a lesson, taking a quiz or reviewing ${cards} today ${effect}.`
 
   return (
     <EmailWrapper previewText={previewText} unsubscribeToken={unsubscribeToken}>

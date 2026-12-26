@@ -10,6 +10,7 @@ import {
 } from '@/lib/srs'
 import { awardXp } from '@/lib/xp/xp-service'
 import { getRuntimeXpValues } from '@/lib/xp/xp'
+import { STREAK_RULES } from '@/lib/streaks/streaks'
 import { updateUserStreak } from '@/lib/streaks/streaks-db'
 import { fetchCurriculumData, fetchCompiledLesson } from '@/lib/lesson-loader'
 import { startOfDay } from '@/lib/time'
@@ -113,6 +114,34 @@ async function countTodayFlashcardReviews(
     .gte('created_at', localDayStartUtcIso(timezone, now))
   if (error) throw readFailed('xp_events', error)
   return count ?? 0
+}
+
+/** A card never reviewed is due, like in the review queue. */
+function isDue(row: Pick<SrsRow, 'next_review_at'> | null | undefined): boolean {
+  return !row || Date.parse(row.next_review_at) <= Date.now()
+}
+
+/**
+ * Flashcards are revision, so one card is not a study day. Five different cards are, and so is
+ * reviewing the last due card when fewer are due (`wasDue`: a reviewed card was due). If the check fails the day counts, so an outage
+ * never costs a learner their streak.
+ */
+async function updateStreakAfterReview(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  wasDue: boolean
+): Promise<void> {
+  try {
+    const timezone = await readUserTimezone(supabase, userId)
+    const reviewed = await countTodayFlashcardReviews(supabase, userId, timezone, new Date())
+    if (
+      reviewed < STREAK_RULES.FLASHCARDS_FOR_STREAK &&
+      (!wasDue || (await getDueCardsCount(supabase, userId)) > 0)
+    ) return
+  } catch (err) {
+    console.error('[flashcards-service] Streak check failed, counting the day:', err)
+  }
+  await updateUserStreak(supabase, userId)
 }
 
 export interface ReviewQueueData {
@@ -423,7 +452,7 @@ export async function recordFlashcardReview(
   }
 
   // 5. Update user streak
-  await updateUserStreak(supabase, userId)
+  await updateStreakAfterReview(supabase, userId, isDue(srsData))
 
   return {
     nextReviewAt: nextState.nextReviewAt,
@@ -636,7 +665,7 @@ export async function recordBatchFlashcardReviews(
   }
 
   // 5. Update user streak once per batch
-  await updateUserStreak(supabase, userId)
+  await updateStreakAfterReview(supabase, userId, cardIds.some((id) => isDue(srsMap.get(id))))
 
   return results
 }

@@ -2,6 +2,8 @@ export const STREAK_RULES = {
   FREEZE_EARN_INTERVAL_DAYS: 7,
   MAX_FREEZES: 2,
   DAILY_STREAK_XP: 5,
+  /** Different flashcards to review in a day before the review counts as a study day. */
+  FLASHCARDS_FOR_STREAK: 5,
 } as const
 
 export interface StreakData {

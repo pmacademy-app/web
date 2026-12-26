@@ -45,20 +45,9 @@ export async function updateUserStreak(
       last_streak_date,
     } = userProfile
 
-    let lastActivityDate = last_streak_date || ''
-    if (!lastActivityDate) {
-      const { data: lastEvent } = await supabase
-        .from('xp_events')
-        .select('created_at')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle()
-
-      if (lastEvent?.created_at) {
-        lastActivityDate = getLocalDateString(timezone, new Date(lastEvent.created_at))
-      }
-    }
+    // Never read from xp_events here: the activity being counted has already earned its XP, so
+    // the newest event is today's and a first streak would never start.
+    const lastActivityDate = last_streak_date || ''
 
     const currentStreakData: StreakData = {
       currentStreak: current_streak,

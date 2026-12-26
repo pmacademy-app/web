@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Check, Flame, Shield } from 'lucide-react'
+import { STREAK_RULES } from '@/lib/streaks/streaks'
 import { cn } from '@/lib/utils'
 import type { WeekDay } from '@/lib/dashboard/home'
 
@@ -66,6 +67,10 @@ export function StreakGoalPanel(p: StreakGoalPanelProps) {
           </li>
         ))}
       </ol>
+
+      <p className="mt-3 text-xs leading-snug text-ink-muted">
+        A lesson, a quiz or {STREAK_RULES.FLASHCARDS_FOR_STREAK} flashcards counts as a study day.
+      </p>
 
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/70 pt-3.5">
         <div className="min-w-0">

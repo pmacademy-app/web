@@ -6,6 +6,9 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../supabase'
 
+const updateUserStreak = vi.hoisted(() => vi.fn())
+vi.mock('../streaks/streaks-db', () => ({ updateUserStreak }))
+
 // Mock lesson loader to provide realistic compiled curriculum data
 vi.mock('../lesson-loader', () => ({
   fetchCurriculumData: vi.fn().mockResolvedValue({
@@ -205,6 +208,50 @@ describe('Flashcard Completion & Review Persistence Test Suite', () => {
 
       const awards = mockStore.xpEvents.filter((e) => e.user_id === userId && e.source_type === 'flashcard')
       expect(awards.map((e) => e.source_id).sort()).toEqual(['fc-les_091713-1', 'fc-les_091713-2'])
+    })
+  })
+
+  describe('0b. Flashcards count as a study day only as a real revision', () => {
+    beforeEach(() => updateUserStreak.mockClear())
+    const review = (userId: string, card: string) => recordFlashcardReview(mockSupabase, userId, card, 4)
+    const earlierToday = (userId: string, n: number) => {
+      for (let i = 0; i < n; i++) {
+        mockStore.xpEvents.push({ user_id: userId, source_type: 'flashcard', source_id: `old-${i}`, created_at: new Date().toISOString() })
+      }
+    }
+    const startLesson = (userId: string) =>
+      mockStore.lessonProgress.push({ user_id: userId, lesson_id: 'les_091713', status: 'in_progress' })
+
+    it('does not count one card while more are due', async () => {
+      startLesson('usr_streak_one')
+      await review('usr_streak_one', 'fc-les_091713-1')
+      expect(updateUserStreak).not.toHaveBeenCalled()
+    })
+
+    it('counts the fifth card of the day', async () => {
+      startLesson('usr_streak_five')
+      earlierToday('usr_streak_five', 4)
+      await review('usr_streak_five', 'fc-les_091713-1')
+      expect(updateUserStreak).toHaveBeenCalledTimes(1)
+    })
+
+    it('counts a small queue once every due card is reviewed', async () => {
+      startLesson('usr_streak_all')
+      await review('usr_streak_all', 'fc-les_091713-1')
+      await review('usr_streak_all', 'fc-les_091713-2')
+      expect(updateUserStreak).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not count one extra card when nothing was due', async () => {
+      startLesson('usr_streak_extra')
+      for (const n of [1, 2]) {
+        mockStore.srs.push({
+          user_id: 'usr_streak_extra', lesson_id: 'les_091713', flashcard_id: `fc-les_091713-${n}`,
+          ease_factor: 2.5, interval_days: 6, repetitions: 2, next_review_at: new Date(Date.now() + 86400000).toISOString(),
+        })
+      }
+      await review('usr_streak_extra', 'fc-les_091713-1')
+      expect(updateUserStreak).not.toHaveBeenCalled()
     })
   })
 

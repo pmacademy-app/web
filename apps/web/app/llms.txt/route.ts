@@ -28,6 +28,7 @@ ${moduleLines}
 
 - [Glossary](${siteUrl}/glossary): Comprehensive dictionary of product management terminology, mental models, and industry concepts.
 - [Frameworks](${siteUrl}/frameworks): Interactive directory of essential product management frameworks for discovery, prioritization, execution, and strategy.
+- [Reading list](${siteUrl}/reading-list): The books, articles and guides behind the lessons, grouped by module.
 
 - [Blog](${siteUrl}/blog): Worked interview answers, filled-in templates, career guides and comparisons, with a new post every day.
 

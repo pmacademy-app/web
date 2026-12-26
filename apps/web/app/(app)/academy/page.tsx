@@ -33,7 +33,7 @@ import { formatLessonPosition, getLessonPosition } from '@/lib/curriculum/lesson
 import { CurriculumModuleIcon } from '@/components/curriculum/CurriculumModuleIcon'
 import { AcademyNavigationRetention } from '@/components/curriculum/AcademyNavigationRetention'
 import { lessonPath } from '@/lib/curriculum/lesson-url'
-import { appUrl } from '@/lib/hosts'
+import { appUrl, marketingUrl } from '@/lib/hosts'
 
 export const metadata: Metadata = {
   title: 'Curriculum',
@@ -574,6 +574,17 @@ export default async function AcademyPage() {
             )
           })}
         </div>
+
+        <p className="text-sm text-muted-foreground">
+          Want to go deeper? The{' '}
+          <a
+            href={marketingUrl('/reading-list')}
+            className="font-semibold text-primary underline underline-offset-4"
+          >
+            reading list
+          </a>{' '}
+          has the books and articles behind every module.
+        </p>
       </div>
     </>
   )

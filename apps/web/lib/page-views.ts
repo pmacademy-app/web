@@ -11,7 +11,7 @@ import { APP_HOSTNAME, MARKETING_ORIGIN } from '@/lib/hosts'
 
 const PAGES = new Set([
   '/', '/about', '/blog', '/contact', '/curriculum', '/faq', '/frameworks', '/glossary',
-  '/login', '/privacy', '/reviews', '/signup', '/terms', '/waitlist',
+  '/login', '/privacy', '/reading-list', '/reviews', '/signup', '/terms', '/waitlist',
 ])
 
 /** Blog posts already found, so the folder is not read again for each view. */
