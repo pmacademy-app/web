@@ -14,12 +14,16 @@ const PAGES = new Set([
   '/learners', '/login', '/privacy', '/reading-list', '/reviews', '/signup', '/terms', '/waitlist',
 ])
 
-/** Blog posts already found, so the folder is not read again for each view. */
-const knownPosts = new Set<string>()
+/** Blog posts, read at most once a minute so made-up addresses cannot keep the folder busy. */
+let posts: Promise<Set<string>> | undefined
+let postsReadAt = 0
 
 async function isPost(slug: string): Promise<boolean> {
-  if (!knownPosts.has(slug)) for (const post of await fetchBlogPosts()) knownPosts.add(post.slug)
-  return knownPosts.has(slug)
+  if (!posts || Date.now() - postsReadAt > 60_000) {
+    postsReadAt = Date.now()
+    posts = fetchBlogPosts().then((all) => new Set(all.map((post) => post.slug)))
+  }
+  return (await posts).has(slug)
 }
 
 /** The page to count a view for, or null when it is not a public page we have. */

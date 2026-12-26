@@ -156,7 +156,7 @@ describe('B13-A — the browser-session consumer sweep is complete', () => {
   it('quick-start completion is written by the server from the cookie actor', () => {
     const client = code(read('components/quick-start/QuickStartContext.tsx'))
     expect(client).not.toContain('auth.updateUser')
-    expect(client).toContain("apiPost('/api/user/quick-start')")
+    expect(client).toContain("apiPost('/api/user/quick-start', { status, step })")
 
     const route = code(read('app/api/user/quick-start/route.ts'))
     // The user id comes from the resolved actor, never from the body — otherwise the

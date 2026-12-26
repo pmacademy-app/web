@@ -46,6 +46,13 @@ interface QuickStartContextType {
  */
 const DEFERRED_LAUNCH_DELAY_MS = 300
 
+async function persistTour(status: 'opened' | 'skipped' | 'finished', step: number) {
+  const result = await apiPost('/api/user/quick-start', { status, step })
+  if (!result.ok) {
+    console.error('[QuickStart] Could not persist the tour:', result.error.code)
+  }
+}
+
 const QuickStartContext = createContext<QuickStartContextType | null>(null)
 
 interface QuickStartProviderProps {
@@ -91,6 +98,7 @@ export function QuickStartProvider({
         setOpenMode('auto')
         setCurrentStepIndex(0)
         trackQuickStartOpened('auto')
+        void persistTour('opened', 1)
         trackQuickStartStepViewed(1, QUICK_START_STEPS[0].title)
       })
       return () => cancelAnimationFrame(raf)
@@ -108,6 +116,7 @@ export function QuickStartProvider({
       trackQuickStartReopened()
     }
     trackQuickStartOpened(mode)
+    void persistTour('opened', 1)
     trackQuickStartStepViewed(1, QUICK_START_STEPS[0].title)
   }, [])
 
@@ -155,38 +164,23 @@ export function QuickStartProvider({
     setIsOpen(false)
   }, [])
 
-  /**
-   * B13-A: this used to call `supabase.auth.updateUser()` on the browser client and then
-   * `refreshSession()` to pull the new metadata into the local session. Both needed a
-   * session in browser JavaScript, which no longer exists — the server owns it.
-   *
-   * `POST /api/user/quick-start` does the write with the actor resolved from the
-   * httpOnly cookie, and the explicit `refreshSession()` is gone with it: the flag is
-   * read server-side in `app/(app)/layout.tsx`, so the next navigation sees it.
-   */
-  const persistCompletion = useCallback(async () => {
-    const result = await apiPost('/api/user/quick-start')
-    if (!result.ok) {
-      console.error('[QuickStart] Could not persist completion:', result.error.code)
-    }
-  }, [])
-
   const skipTour = useCallback(async () => {
     const atStep = currentStepIndex + 1
     completedThisSessionRef.current = true
     clearDeferredQuickStart()
     setIsOpen(false)
     trackQuickStartSkipped(atStep)
-    await persistCompletion()
-  }, [currentStepIndex, persistCompletion])
+    // B13-A: the server owns the session, so the write goes through a route.
+    await persistTour('skipped', atStep)
+  }, [currentStepIndex])
 
   const finishTour = useCallback(async () => {
     completedThisSessionRef.current = true
     clearDeferredQuickStart()
     setIsOpen(false)
     trackQuickStartCompleted()
-    await persistCompletion()
-  }, [persistCompletion])
+    await persistTour('finished', QUICK_START_STEPS.length)
+  }, [])
 
   const nextStep = useCallback(() => {
     setCurrentStepIndex((prev) => {

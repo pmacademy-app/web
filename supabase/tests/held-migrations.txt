@@ -22,3 +22,4 @@
 20261223000002_backfill_other_badges.sql
 20261225000001_capstone_workspace.sql
 20261226000002_users_show_in_directory.sql
+20261227000001_clicks_and_tour.sql

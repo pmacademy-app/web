@@ -208,6 +208,7 @@ export function FriendAccountabilitySection({
                       disabled={removingId === f.userId}
                       className="p-1 text-muted-foreground hover:text-rose-500 transition-colors rounded disabled:opacity-50"
                       title={`Remove ${displayName}`}
+                      data-track="Remove friend"
                     >
                       {removingId === f.userId ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />

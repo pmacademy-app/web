@@ -253,7 +253,9 @@ export async function saveWeeklyTotals(db: Client, now = new Date()): Promise<We
 
   const since = thisWeek - (EMAIL_WEEKS - 1) * WEEK_MS
   // Page views and email visits began together, and the first page view is kept for good.
-  const firstView = await db.from('page_views').select('view_date').order('view_date').limit(1).maybeSingle()
+  // Imported Google Analytics history predates email tracking, so it does not mark the start.
+  const firstView = await db.from('page_views').select('view_date').neq('source', 'google_analytics')
+    .order('view_date').limit(1).maybeSingle()
   if (firstView.error) throw new Error(firstView.error.message)
   const trackedFrom = firstView.data ? Date.parse(`${firstView.data.view_date}T00:00:00+05:30`) : Infinity
   const [sent, failed, visits, leavers, xp] = await Promise.all([
