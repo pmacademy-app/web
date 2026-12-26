@@ -518,6 +518,16 @@ on 2026-12-27.
 
 Undo: `rollback/20261227000002_click_rows_per_day.down.sql`.
 
+### `20261227000003_quiz_submit_lock.sql` (one quiz submit at a time, held)
+
+Replaces the function `record_lesson_quiz_completion` so two submits of the same lesson by the same
+learner run one after the other. Same rules and same result otherwise. No table and no saved row
+changes. The web code works before and after it. Needs `20261113000005_lesson_mastery.sql` first.
+
+Check: `validation/20261227000003_quiz_submit_lock_validation.sql`. Every row must show `ok = true`.
+
+Undo: `rollback/20261227000003_quiz_submit_lock.down.sql`.
+
 ### `validation/20261119_past_exposure_audit.sql` (read-only, run once)
 
 Twelve SELECT-only queries that look for use of the holes these and earlier migrations closed:

@@ -59,7 +59,9 @@ export async function updateUserStreak(
     const now = new Date()
     const result = recordActivityStreak(currentStreakData, timezone, now)
 
-    if (result.streakIncremented || lastActivityDate !== result.todayStr) {
+    // Only a new study day writes. A move to an earlier timezone must not pull the stored date back:
+    // the next activity would then count the same day again.
+    if (result.streakIncremented) {
       // Compare-and-swap on the stored last_streak_date. Two activities finishing at
       // once (theory read and quiz, say) both read the same row; without the guard the
       // later write could overwrite the earlier one's freeze or count. Only the request

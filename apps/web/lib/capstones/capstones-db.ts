@@ -243,6 +243,14 @@ export async function loadCapstoneSubmission(
   }
 }
 
+/** The row changed state between the read and the write, so nothing was written. */
+function capstoneChangedElsewhere() {
+  return new PublicError(
+    'This capstone changed in another tab, so this text was not saved to your account. Copy anything you want to keep, then reload.',
+    { status: 409, code: 'INVALID_STATE' }
+  )
+}
+
 /**
  * Saves or updates a draft capstone submission. On a reviewed capstone the text goes to
  * `revision_content`, so the reviewed (or approved) version stays as it is until the learner sends
@@ -306,11 +314,13 @@ export async function saveDraftAction(
       .from('capstone_submissions')
       .update({ revision_content: content })
       .eq('id', existing.id)
+      .eq('status', existing.status)
       .select()
-      .single()
+      .maybeSingle()
 
     if (revisionError) throw revisionError
-    return { success: true, submission: revised! }
+    if (!revised) throw capstoneChangedElsewhere()
+    return { success: true, submission: revised }
   }
 
   // Validate state transition
@@ -332,11 +342,14 @@ export async function saveDraftAction(
         brief_version: briefVersionForText(moduleSlug, existing, content),
       })
       .eq('id', existing.id)
+      // Still a draft: a submit that landed after the read above must not be undone.
+      .eq('status', existing.status)
       .select()
-      .single()
+      .maybeSingle()
 
     if (updateError) throw updateError
-    result = updated!
+    if (!updated) throw capstoneChangedElsewhere()
+    result = updated
   } else {
     const { data: inserted, error: insertError } = await supabase
       .from('capstone_submissions')
@@ -605,11 +618,13 @@ export async function submitCapstoneAction(
       .from('capstone_submissions')
       .update(updatePayload)
       .eq('id', existing.id)
+      .eq('status', existing.status)
       .select()
-      .single()
+      .maybeSingle()
 
     if (updateError) throw updateError
-    result = updated!
+    if (!updated) throw capstoneChangedElsewhere()
+    result = updated
   } else {
     const { data: inserted, error: insertError } = await supabase
       .from('capstone_submissions')

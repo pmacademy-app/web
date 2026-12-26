@@ -79,17 +79,17 @@ describe('which address a page belongs on', () => {
 
 describe('session handoff seal', () => {
   it('round-trips the refresh token and destination', async () => {
-    const sealed = await sealHandoff('rt-123', '/progress/metrics')
+    const sealed = await sealHandoff('rt-123', '/progress/metrics', 'n')
     expect(sealed).not.toContain('rt-123')
     expect(await openHandoff(sealed)).toMatchObject({ rt: 'rt-123', next: '/progress/metrics' })
   })
 
   it('refuses a tampered or expired value', async () => {
-    const sealed = await sealHandoff('rt-123', '/dashboard')
+    const sealed = await sealHandoff('rt-123', '/dashboard', 'n')
     const flipped = sealed.slice(0, -2) + (sealed.endsWith('A') ? 'B' : 'A') + sealed.slice(-1)
     expect(await openHandoff(flipped)).toBeNull()
     expect(await openHandoff('not-a-real-value')).toBeNull()
-    const old = await sealHandoff('rt-123', '/dashboard', Date.now() - 120_000)
+    const old = await sealHandoff('rt-123', '/dashboard', 'n', Date.now() - 120_000)
     expect(await openHandoff(old)).toBeNull()
   })
 })
@@ -120,6 +120,9 @@ describe('routing by address (switch forced on)', () => {
     expect(location.origin + location.pathname).toBe('https://dashboard.prodily.app/api/auth/handoff')
     const opened = await openHandoff(location.searchParams.get('h')!)
     expect(opened).toMatchObject({ rt: 'rt-9', next: '/progress' })
+    // The same browser must hold the matching value when it arrives.
+    const tie = res!.cookies.get('prodily_handoff')
+    expect(tie?.value).toBe(opened?.nonce)
     const cleared = res!.cookies.get('sb-refresh-token')
     expect(cleared?.value).toBe('')
     expect(fs.readFileSync(path.resolve(__dirname, '../proxy/host-routing.ts'), 'utf8')).toContain("response.cookies.set(name, '', { path: '/', maxAge: 0 })")

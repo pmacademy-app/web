@@ -1218,7 +1218,7 @@ async function processSingleBatch(
       }
 
       if (sendResult.success) {
-        await withProcessingStatusGuard(
+        const markDelivered = () => withProcessingStatusGuard(
           supabase.from('email_queue')
             .update({
               status: 'delivered',
@@ -1235,6 +1235,18 @@ async function processSingleBatch(
             })
             .eq('id', queueId)
         )
+        // A row left as processing is claimed again and mailed twice, so a failed write gets one retry.
+        let { error: markError } = await markDelivered()
+        if (markError) ({ error: markError } = await markDelivered())
+        if (markError) {
+          const { logSystemError } = await import('@/lib/monitoring/logger')
+          await logSystemError({
+            severity: 'error',
+            category: 'email',
+            operation: 'queue_mark_delivered',
+            message: `Email ${queueId} was sent but could not be marked delivered; it may be sent again: ${markError.message}`,
+          })
+        }
 
         return 'delivered'
       }

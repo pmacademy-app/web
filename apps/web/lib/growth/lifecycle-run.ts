@@ -246,54 +246,14 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
 
       const userIds = users.map((u) => u.id)
 
-      // Batch-resolve, for this page only: notification preferences, and the two
-      // learning-progress signals the segments need (has any progress row; has a
-      // completed lesson). Two lightweight queries per page — no N+1. The progress read is
-      // paged in a stable order (fetchAllRows): a page of learners can own more rows than one
-      // response holds (1000), and a cut-off read would make the late ones look never started.
-      const [prefRead, progressRes] = await Promise.all([
-        // Strict: a failed read must not stand in as "everyone opted in" (see the skip below).
-        getBatchUserNotificationPreferences(supabase, userIds, { strict: true }).then(
-          (map) => ({ map, error: null }),
-          (error: unknown) => ({ map: null, error }),
-        ),
-        fetchAllRows<ProgressRow>((lo, hi) =>
-          supabase
-            .from('user_lesson_progress')
-            .select('user_id, lesson_id, status, quiz_attempts, completed_at')
-            .in('user_id', userIds)
-            .order('user_id')
-            .order('lesson_id')
-            .range(lo, hi)
-        ).then(
-          (data) => ({ data, error: null as unknown }),
-          (error: unknown) => ({ data: [] as ProgressRow[], error }),
-        ),
-      ])
+      // Strict: a failed read must not stand in as "everyone opted in" (see the skip below).
+      const prefRead = await getBatchUserNotificationPreferences(supabase, userIds, { strict: true }).then(
+        (map) => ({ map, error: null }),
+        (error: unknown) => ({ map: null, error }),
+      )
 
-      // Without the progress rows everyone here would look never started and get the D+1
-      // email, so a failed read skips the page (lifecycle and nudges) until the next run.
-      if (progressRes.error) {
-        result.pagesSkipped++
-        result.proofNudges.pagesSkipped++
-        const { logSystemError } = await import('@/lib/monitoring/logger')
-        const reason = progressRes.error instanceof Error ? progressRes.error.message : String(progressRes.error)
-        await logSystemError({
-          severity: 'error',
-          category: 'cron',
-          operation: logOperation('progress_query'),
-          message: `Learning progress read failed in ${logOrigin}; page skipped: ${reason}`,
-        })
-        lastSeenId = users[users.length - 1].id
-        if (users.length < BATCH_SIZE) {
-          reachedEnd = true
-          break
-        }
-        continue
-      }
-
-      // Same for the preferences: with defaults standing in, a learner who opted out would be
-      // emailed and nudged, so a failed read also skips the page until the next run.
+      // With defaults standing in, a learner who opted out would be emailed and nudged, so a
+      // failed read skips the page until the next run.
       if (!prefRead.map) {
         result.pagesSkipped++
         result.proofNudges.pagesSkipped++
@@ -313,14 +273,6 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
         continue
       }
       const prefMap = prefRead.map
-
-      const hasAnyProgress = new Set<string>()
-      const hasCompletedLesson = new Set<string>()
-      for (const row of progressRes.data) {
-        if (!row.user_id) continue
-        hasAnyProgress.add(row.user_id)
-        if (row.status === 'completed') hasCompletedLesson.add(row.user_id)
-      }
 
       // Pass 1: who is in a send window right now, in their own time.
       const inWindow = []
@@ -396,6 +348,55 @@ export async function runLifecycle({ source, dryRun, force, now, deadlineMs }: L
         result.skippedFrequencyCapped++
         return false
       })
+
+      // The learning-progress signals the segments need, only for learners who can be emailed now:
+      // this runs every hour. The read is paged in a stable order (fetchAllRows): a page of
+      // learners can own more rows than one response holds (1000), and a cut-off read would make
+      // the late ones look never started.
+      const progressRes = await (eligible.length === 0
+        ? Promise.resolve<ProgressRow[]>([])
+        : fetchAllRows<ProgressRow>((lo, hi) =>
+            supabase
+              .from('user_lesson_progress')
+              .select('user_id, lesson_id, status, quiz_attempts, completed_at')
+              .in('user_id', eligible.map((c) => c.user.id))
+              .order('user_id')
+              .order('lesson_id')
+              .range(lo, hi)
+          )
+      ).then(
+        (data) => ({ data, error: null as unknown }),
+        (error: unknown) => ({ data: [] as ProgressRow[], error }),
+      )
+
+      // Without the progress rows everyone here would look never started and get the D+1
+      // email, so a failed read skips the page (lifecycle and nudges) until the next run.
+      if (progressRes.error) {
+        result.pagesSkipped++
+        result.proofNudges.pagesSkipped++
+        const { logSystemError } = await import('@/lib/monitoring/logger')
+        const reason = progressRes.error instanceof Error ? progressRes.error.message : String(progressRes.error)
+        await logSystemError({
+          severity: 'error',
+          category: 'cron',
+          operation: logOperation('progress_query'),
+          message: `Learning progress read failed in ${logOrigin}; page skipped: ${reason}`,
+        })
+        lastSeenId = users[users.length - 1].id
+        if (users.length < BATCH_SIZE) {
+          reachedEnd = true
+          break
+        }
+        continue
+      }
+
+      const hasAnyProgress = new Set<string>()
+      const hasCompletedLesson = new Set<string>()
+      for (const row of progressRes.data) {
+        if (!row.user_id) continue
+        hasAnyProgress.add(row.user_id)
+        if (row.status === 'completed') hasCompletedLesson.add(row.user_id)
+      }
 
       const followUps = await loadFollowUps(supabase, {
         candidates: eligible.filter((c) => c.daytime),

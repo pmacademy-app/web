@@ -107,6 +107,17 @@ describe('first lesson emails at day 7, 14 and 30', () => {
     expect(mocks.enqueue.mock.calls[0][0].idempotencyKey).toBe('lifecycle.d7_never_started-u-1')
   })
 
+  it('does not read lesson progress when nobody can be emailed now', async () => {
+    // 05:00 UTC is outside both send windows for a learner in UTC.
+    seed([signedUp('u-1', 8)])
+    const from = vi.spyOn(fake, 'from')
+
+    await runLifecycle({ source: 'cron', dryRun: false, force: false, now: new Date('2026-12-25T00:30:00Z') })
+
+    expect(from.mock.calls.map(([table]) => table)).toContain('users')
+    expect(from.mock.calls.map(([table]) => table)).not.toContain('user_lesson_progress')
+  })
+
   it('leaves out a learner who opened a lesson, and one who already got it', async () => {
     seed([signedUp('u-1', 8), signedUp('u-2', 8)], {
       user_lesson_progress: [{ user_id: 'u-1', lesson_id: 'l', status: 'in_progress' }],

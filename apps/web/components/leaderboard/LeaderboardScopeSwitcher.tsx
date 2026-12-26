@@ -197,7 +197,7 @@ export function LeaderboardScopeSwitcher({
       )}
 
       <p className="text-[10px] text-muted-foreground font-mono">
-        {scope === 'global' && `Global rankings — Week of ${weekStart}`}
+        {scope === 'global' && `Top 50 learners and your own rank. Week of ${weekStart}`}
         {scope === 'cohort' && activeCohort?.cohortName && `${activeCohort.cohortName} — Week of ${weekStart}`}
         {scope === 'friends' && `Friends rankings — Week of ${weekStart}`}
       </p>
