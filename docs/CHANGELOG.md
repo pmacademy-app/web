@@ -2,6 +2,15 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
+## [Click counts and quick tour record] (2026-12-26, branch `feat/journey-and-clicks`)
+
+SQL held: `20261227000001_clicks_and_tour.sql`. Nothing is recorded until it is applied.
+
+- **Clicks:** buttons and links are counted as daily totals per page, with no cookie and no user id. Pages are fixed addresses and labels lose numbers and email addresses.
+- **Quick tour:** whether a learner opened, skipped (at which step) or finished it is saved.
+- **Privacy:** both are described on the privacy page.
+- **Fixed:** imported Google Analytics rows do not move the day email click tracking began.
+
 ## [Learner feedback fixes] (2026-12-26, branch `feat/learner-feedback-fixes`)
 
 No SQL. Built on `redesign/marketing-site` and merged together with it.

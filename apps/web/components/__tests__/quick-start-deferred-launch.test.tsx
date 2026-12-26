@@ -288,7 +288,7 @@ describe('QuickStartProvider deferred launch', () => {
     await act(async () => {
       await ctx!.skipTour()
     })
-    expect(api.apiPost).toHaveBeenCalledWith('/api/user/quick-start')
+    expect(api.apiPost).toHaveBeenCalledWith('/api/user/quick-start', { status: 'skipped', step: 1 })
     analytics.trackQuickStartOpened.mockClear()
 
     act(() => ctx!.requestDeferredLaunch())
@@ -390,7 +390,8 @@ describe('QuickStartModal focus and dismissal', () => {
     act(() => backdrop().click())
     expect(ctx!.isOpen).toBe(false)
     expect(analytics.trackQuickStartSkipped).not.toHaveBeenCalled()
-    expect(api.apiPost).not.toHaveBeenCalled()
+    // Only the opening is recorded: nothing says it was skipped.
+    expect(api.apiPost.mock.calls).toEqual([['/api/user/quick-start', { status: 'opened', step: 1 }]])
   })
 
   it('Esc still skips a post_first_lesson tour', async () => {
@@ -405,7 +406,7 @@ describe('QuickStartModal focus and dismissal', () => {
     })
     expect(ctx!.isOpen).toBe(false)
     expect(analytics.trackQuickStartSkipped).toHaveBeenCalledWith(1)
-    expect(api.apiPost).toHaveBeenCalledWith('/api/user/quick-start')
+    expect(api.apiPost).toHaveBeenCalledWith('/api/user/quick-start', { status: 'skipped', step: 1 })
   })
 
   it('a backdrop click still skips a manually opened tour', async () => {
@@ -418,6 +419,6 @@ describe('QuickStartModal focus and dismissal', () => {
     })
     expect(ctx!.isOpen).toBe(false)
     expect(analytics.trackQuickStartSkipped).toHaveBeenCalledWith(1)
-    expect(api.apiPost).toHaveBeenCalledWith('/api/user/quick-start')
+    expect(api.apiPost).toHaveBeenCalledWith('/api/user/quick-start', { status: 'skipped', step: 1 })
   })
 })

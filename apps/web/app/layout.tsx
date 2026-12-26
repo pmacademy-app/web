@@ -3,6 +3,7 @@ import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { CookieConsentBanner } from '@/components/legal/CookieConsentBanner'
+import { ClickCounter } from '@/components/layout/ClickCounter'
 import { PageViewCounter } from '@/components/layout/PageViewCounter'
 import { EmailVisitBeacon } from '@/components/email/EmailVisitBeacon'
 import { ConsentGatedAnalytics } from '@/components/legal/ConsentGatedAnalytics'
@@ -160,6 +161,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
         {/* Our own daily view count per public page, cookieless, for the admin panel */}
         <PageViewCounter />
+        <ClickCounter />
 
         {/* Google Analytics 4 + Google Tag Manager — loaded only after consent */}
         <ConsentGatedAnalytics gaId={GA_ID} gtmId={GTM_ID} />

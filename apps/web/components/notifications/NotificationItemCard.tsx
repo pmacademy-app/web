@@ -184,6 +184,7 @@ export function NotificationItemCard({
       className={`block w-full cursor-pointer ${cardClassName}`}
       role="button"
       tabIndex={0}
+      data-track="Notification"
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           handleInteraction()

@@ -1078,6 +1078,30 @@ export type Database = {
         }
         Relationships: []
       }
+      click_counts: {
+        Row: {
+          click_date: string
+          clicks: number
+          kind: 'link' | 'button'
+          path: string
+          target: string
+        }
+        Insert: {
+          click_date: string
+          clicks?: number
+          kind: 'link' | 'button'
+          path: string
+          target: string
+        }
+        Update: {
+          click_date?: string
+          clicks?: number
+          kind?: 'link' | 'button'
+          path?: string
+          target?: string
+        }
+        Relationships: []
+      }
       page_views: {
         Row: {
           landings: number
@@ -1950,6 +1974,9 @@ export type Database = {
           terms_version: string | null
           timezone: string
           total_active_seconds: number
+          tour_at: string | null
+          tour_status: 'opened' | 'skipped' | 'finished' | null
+          tour_step: number | null
           total_xp: number
           username: string | null
           website_url: string | null
@@ -1999,6 +2026,9 @@ export type Database = {
           terms_version?: string | null
           timezone?: string
           total_active_seconds?: number
+          tour_at?: string | null
+          tour_status?: 'opened' | 'skipped' | 'finished' | null
+          tour_step?: number | null
           total_xp?: number
           username?: string | null
           website_url?: string | null
@@ -2048,6 +2078,9 @@ export type Database = {
           terms_version?: string | null
           timezone?: string
           total_active_seconds?: number
+          tour_at?: string | null
+          tour_status?: 'opened' | 'skipped' | 'finished' | null
+          tour_step?: number | null
           total_xp?: number
           username?: string | null
           website_url?: string | null
@@ -2158,6 +2191,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_clicks: {
+        Args: { p_clicks: Json }
+        Returns: undefined
+      }
       add_lesson_study: {
         Args: { p_user_id: string; p_lesson_id: string; p_seconds: number; p_stage: number }
         Returns: undefined

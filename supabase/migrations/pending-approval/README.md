@@ -487,6 +487,19 @@ memory of what each learner had.
 
 Undo: `rollback/20261226000001_email_and_learning_measurement.down.sql` (export `weekly_totals` and `page_views` first).
 
+### `20261227000001_clicks_and_tour.sql` (click counts and quick tour, waiting for approval)
+
+Adds the service-role table `click_counts` (daily totals per page, button or link; no user id, kept
+for good), the function `add_clicks` and three nullable columns on `users` (`tour_status`,
+`tour_step`, `tour_at`). Additive only. The app runs with or without it; until it is applied no
+click or tour is recorded.
+
+1. The owner reads the new privacy policy text first: it describes what is recorded.
+2. Run the file in the SQL editor, then
+   `validation/20261227000001_clicks_and_tour_validation.sql`: every row must show `ok = true`.
+
+Undo: `rollback/20261227000001_clicks_and_tour.down.sql` (export `click_counts` and the tour columns first).
+
 ### `validation/20261119_past_exposure_audit.sql` (read-only, run once)
 
 Twelve SELECT-only queries that look for use of the holes these and earlier migrations closed:

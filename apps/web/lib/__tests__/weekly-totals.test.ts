@@ -93,7 +93,11 @@ describe('saveWeeklyTotals', () => {
     ])
     db.seed('lesson_study', [{ id: 's', user_id: id, active_seconds: 300, study_date: '2026-12-22' }])
     db.seed('flashcard_reviews', [{ id: 'f', days_since: 7, remembered: true, reviewed_at: '2026-12-22T06:00:00.000Z' }])
-    db.seed('page_views', [{ view_date: '2026-12-17', path: '/', source: 'direct' }])
+    db.seed('page_views', [
+      // Imported history: must not move the day email tracking began.
+      { view_date: '2026-08-12', path: '/', source: 'google_analytics' },
+      { view_date: '2026-12-17', path: '/', source: 'direct' },
+    ])
     db.seed('email_queue', [
       { id: 'old', user_id: id, to_email: 'a@example.com', template_key: 'k', status: 'delivered', delivered_at: '2026-12-15T06:00:00.000Z' },
       { id: 'q', user_id: id, to_email: 'a@example.com', template_key: 'k', status: 'delivered', delivered_at: '2026-12-22T06:00:00.000Z' },

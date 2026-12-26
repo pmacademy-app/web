@@ -16,8 +16,8 @@
  *
  * The exception is the three measurement tables (email_visits, lesson_study,
  * flashcard_reviews): 90 days, decided with the measurement work and stated on the
- * privacy page. `email_rotation` (one row per learner, gone with the account) and
- * `weekly_totals` (counts only, no names) are not swept.
+ * privacy page. `email_rotation` (one row per learner, gone with the account),
+ * `weekly_totals`, `page_views` and `click_counts` (counts only, no names) are not swept.
  *
  * ## What is deliberately never deleted
  *
