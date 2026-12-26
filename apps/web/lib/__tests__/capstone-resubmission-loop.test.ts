@@ -100,8 +100,9 @@ const isAwaiting = (row: Record<string, unknown>) => row.status === 'submitted' 
 /** Stands in for an admin review (the review service lives in the admin console repository). */
 function applyReview(row: Record<string, unknown>, action: 'request_changes' | 'reject') {
   const reviewedAt = new Date().toISOString()
+  // As in the admin console: only the first review of a version stamps the date.
+  if (row.status !== 'reviewed') row.reviewed_at = reviewedAt
   row.status = 'reviewed'
-  row.reviewed_at = reviewedAt
   row.reviewed_by = 'admin-1'
   row.review_history = [...((row.review_history as unknown[]) ?? []), { action, reviewed_at: reviewedAt }]
 }
@@ -121,10 +122,16 @@ describe('capstone resubmission loop (audit #2)', () => {
         update: () => {
           applyReview(row, 'request_changes')
           const filters: Array<[string, unknown]> = []
+          // PostgREST reads `column->1` as the second item, null when there is none.
+          const read = (column: string) => {
+            const [name, index] = column.split('->')
+            return index === undefined ? row[name] : ((row[name] as unknown[])[Number(index)] ?? null)
+          }
           const write: any = {
             eq: (column: string, value: unknown) => (filters.push([column, value]), write),
+            is: (column: string, value: unknown) => (filters.push([column, value]), write),
             select: () => write,
-            maybeSingle: async () => ({ data: filters.every(([c, v]) => row[c] === v) ? { ...row } : null, error: null }),
+            maybeSingle: async () => ({ data: filters.every(([c, v]) => read(c) === v) ? { ...row } : null, error: null }),
           }
           return write
         },

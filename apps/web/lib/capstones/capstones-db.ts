@@ -619,8 +619,12 @@ export async function submitCapstoneAction(
       .update(updatePayload)
       .eq('id', existing.id)
       .eq('status', existing.status)
-    // A second review keeps the status and only moves reviewed_at.
-    if (existing.reviewed_at) write = write.eq('reviewed_at', existing.reviewed_at)
+    if (isResubmission) {
+      // A second review keeps the status and the date and only adds to the history, so the item
+      // after the last one read must still be missing.
+      const readCount = Array.isArray(existing.review_history) ? existing.review_history.length : 0
+      write = write.is(`review_history->${readCount}`, null)
+    }
     const { data: updated, error: updateError } = await write.select().maybeSingle()
 
     if (updateError) throw updateError
