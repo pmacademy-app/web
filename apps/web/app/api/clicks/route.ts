@@ -29,7 +29,7 @@ export const POST = withRoute(
     }).strict(),
   },
   async ({ request, body }) => {
-    // A busy page sends about 12 batches a minute.
+    // A busy page sends about 2 batches a minute; many people can share one address.
     const { success } = evaluateInMemoryRateLimit(`clicks_${getClientIpBucket(request)}`, { limit: 60 })
     const clicks = success ? (await Promise.all(body.clicks.map(normalizeClick))).filter((click) => click !== null) : []
     if (clicks.length > 0) {

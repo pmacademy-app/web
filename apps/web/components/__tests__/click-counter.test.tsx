@@ -46,11 +46,12 @@ afterEach(async () => {
 })
 
 describe('ClickCounter', () => {
-  it('queues clicks and sends them after five seconds', () => {
+  it('queues clicks and sends them after 30 seconds', () => {
     for (const id of ['#inner', '#anchor', '#tracked', '#plain', '#hidden', '#text']) click(id)
     click('#plain', false)
+    vi.advanceTimersByTime(29_000)
     expect(apiPost).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(5000)
+    vi.advanceTimersByTime(1000)
     expect(apiPost).toHaveBeenCalledWith('/api/clicks', expect.anything(), { keepalive: true })
     expect(sent()).toEqual([
       { path: '/dashboard', target: '/settings', kind: 'link' },
@@ -58,7 +59,7 @@ describe('ClickCounter', () => {
       { path: '/dashboard', target: 'Notification', kind: 'button' },
       { path: '/dashboard', target: 'Start', kind: 'button' },
     ])
-    vi.advanceTimersByTime(5000)
+    vi.advanceTimersByTime(30_000)
     expect(apiPost).toHaveBeenCalledOnce()
   })
 
@@ -66,7 +67,7 @@ describe('ClickCounter', () => {
     auxListener({ type: 'auxclick', isTrusted: true, button: 1, target: document.querySelector('#link') } as unknown as MouseEvent)
     auxListener({ type: 'auxclick', isTrusted: true, button: 1, target: document.querySelector('#plain') } as unknown as MouseEvent)
     auxListener({ type: 'auxclick', isTrusted: true, button: 2, target: document.querySelector('#link') } as unknown as MouseEvent)
-    vi.advanceTimersByTime(5000)
+    vi.advanceTimersByTime(30_000)
     expect(sent()).toEqual([{ path: '/dashboard', target: '/settings', kind: 'link' }])
   })
 
