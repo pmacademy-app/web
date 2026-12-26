@@ -13,7 +13,7 @@ SQL held: `20261227000001_clicks_and_tour.sql`. Nothing is recorded until it is 
 
 ## [Public page fixes] (2026-12-26, branch `fix/public-pages-polish`)
 
-Ships together with the dashboard next lesson fix below. SQL `20261226000002_users_show_in_directory.sql` is held in `pending-approval/`: until it runs, nobody is listed and the new setting is hidden.
+Ships together with the dashboard next lesson fix below. SQL `20261226000002_users_show_in_directory.sql` was applied by hand on 2026-12-26.
 
 - **Learners page:** `/learners` lists learners with a public portfolio and at least one finished lesson, ranked by level, badges and lessons finished, ten at a time. The first five are on the homepage once three are listed. No capstones are shown.
 - **Setting:** "Show me on the learners page" under Portfolio in Settings. On for learners who already have a public portfolio, off for new accounts and for anyone who left the leaderboard.

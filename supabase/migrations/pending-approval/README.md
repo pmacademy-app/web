@@ -485,14 +485,14 @@ Check: `validation/20261226000001_email_and_learning_measurement_validation.sql`
 
 Undo: `rollback/20261226000001_email_and_learning_measurement.down.sql` (export `weekly_totals` and `page_views` first).
 
-### `20261226000002_users_show_in_directory.sql` (learners page, ready)
+### `20261226000002_users_show_in_directory.sql` (learners page, applied by hand 2026-12-26, never moved)
 
 Adds `users.show_in_directory` (default off) for the switch in Settings > Portfolio. When the column is created it
 is set on for learners who have a public portfolio and a username, except those who left the leaderboard. Running
-it again never turns a learner's choice back on. Until it runs, `/learners` is empty and the switch is hidden.
+it again never turns a learner's choice back on. When applied it switched on 258 learners, 63 of them with a finished lesson.
 
-Check: `validation/20261226000002_users_show_in_directory_validation.sql`. Every row must show `ok = true`; the
-second query counts who will be listed. The page can take up to an hour to fill.
+Check: `validation/20261226000002_users_show_in_directory_validation.sql`. Every row must show `ok = true`, and all
+four did on 2026-12-26. The second query counts who is listed.
 
 Undo: `rollback/20261226000002_users_show_in_directory.down.sql` (it deletes every learner's choice, export first).
 
