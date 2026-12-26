@@ -232,7 +232,10 @@ async function routeRequest(request: NextRequest, requestId: string): Promise<Ne
     // ENG-11: the error-boundary beacon. It reads no session, so verifying one here
     // would cost an auth call per crash report, and the maintenance and consent gates
     // would drop the very reports that explain an outage.
-    path === '/api/client-errors'
+    path === '/api/client-errors' ||
+    // Click counts read no session either, and the gates would drop every click made on the
+    // maintenance and consent pages.
+    path === '/api/clicks'
   const isProtectedLearnerApi = isApiRoute && !isExemptApi
 
   // SEC-12: Enforce same-origin writes for cookie-authenticated API requests
