@@ -911,6 +911,173 @@ export type Database = {
         }
         Relationships: []
       }
+      email_rotation: {
+        Row: {
+          had: string[]
+          last_queue_id: string | null
+          last_sent_at: string | null
+          pace: string
+          round: number
+          unanswered: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          had?: string[]
+          last_queue_id?: string | null
+          last_sent_at?: string | null
+          pace?: string
+          round?: number
+          unanswered?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          had?: string[]
+          last_queue_id?: string | null
+          last_sent_at?: string | null
+          pace?: string
+          round?: number
+          unanswered?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_rotation_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_visits: {
+        Row: {
+          already_signed_in: boolean
+          email_queue_id: string
+          first_visit_at: string
+          signed_in_at: string | null
+          template_key: string
+          user_id: string | null
+        }
+        Insert: {
+          already_signed_in?: boolean
+          email_queue_id: string
+          first_visit_at?: string
+          signed_in_at?: string | null
+          template_key: string
+          user_id?: string | null
+        }
+        Update: {
+          already_signed_in?: boolean
+          email_queue_id?: string
+          first_visit_at?: string
+          signed_in_at?: string | null
+          template_key?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_visits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flashcard_reviews: {
+        Row: {
+          days_since: number
+          flashcard_id: string
+          id: string
+          remembered: boolean
+          reviewed_at: string
+          user_id: string
+        }
+        Insert: {
+          days_since: number
+          flashcard_id: string
+          id?: string
+          remembered: boolean
+          reviewed_at?: string
+          user_id: string
+        }
+        Update: {
+          days_since?: number
+          flashcard_id?: string
+          id?: string
+          remembered?: boolean
+          reviewed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flashcard_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lesson_study: {
+        Row: {
+          active_seconds: number
+          id: string
+          lesson_id: string
+          stage: number
+          study_date: string
+          user_id: string
+        }
+        Insert: {
+          active_seconds?: number
+          id?: string
+          lesson_id: string
+          stage?: number
+          study_date: string
+          user_id: string
+        }
+        Update: {
+          active_seconds?: number
+          id?: string
+          lesson_id?: string
+          stage?: number
+          study_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_study_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      weekly_totals: {
+        Row: {
+          name: string
+          totals: Json
+          updated_at: string
+          week_start: string
+        }
+        Insert: {
+          name: string
+          totals: Json
+          updated_at?: string
+          week_start: string
+        }
+        Update: {
+          name?: string
+          totals?: Json
+          updated_at?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
       product_events: {
         Row: {
           created_at: string
@@ -1967,6 +2134,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_lesson_study: {
+        Args: { p_user_id: string; p_lesson_id: string; p_seconds: number; p_stage: number }
+        Returns: undefined
+      }
       calculate_user_level:{ Args: { p_xp: number }; Returns: number }
       get_database_size_bytes: {
         Args: Record<PropertyKey, never>
