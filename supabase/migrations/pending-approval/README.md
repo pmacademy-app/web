@@ -508,12 +508,13 @@ on 2026-12-27.
 
 Undo: `rollback/20261227000001_clicks_and_tour.down.sql` (export `click_counts` and the tour columns first).
 
-### `20261227000002_click_rows_per_day.sql` (2,000 click rows a day, held)
+### `20261227000002_click_rows_per_day.sql` (2,000 click rows a day, applied by hand 2026-12-27, never moved)
 
 Replaces the function `add_clicks` so one day may start 2,000 rows instead of 5,000. Rows already
 there keep counting. No table and no saved row changes. The web code works before and after it.
 
-Check: `validation/20261227000002_click_rows_per_day_validation.sql`. Every row must show `ok = true`.
+Check: `validation/20261227000002_click_rows_per_day_validation.sql`. Every row must show `ok = true`, and both did
+on 2026-12-27.
 
 Undo: `rollback/20261227000002_click_rows_per_day.down.sql`.
 
