@@ -2,6 +2,15 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
+## [Public page fixes] (2026-12-26, branch `fix/public-pages-polish`)
+
+No SQL. Ships together with the dashboard next lesson fix below.
+
+- **Cookie choice:** one answer now covers prodily.app and dashboard.prodily.app. The banner is shorter on phones and leaves room to scroll the sign-up form clear of it.
+- **Frameworks:** lesson names match the real lessons, and the label is "Related lessons" because no lesson teaches Kano or HEART by name.
+- **Wording:** About tells the same founder story as the homepage. Lesson pages use the short capstone name the curriculum uses.
+- **Removed:** the Vercel Web Analytics script, which never loaded. Google Analytics, our own page counts and Speed Insights stay.
+
 ## [Dashboard next lesson] (2026-12-26, branch `fix/dashboard-next-lesson`)
 
 No new SQL. `20261226000001_email_and_learning_measurement.sql` was applied by hand on 2026-12-26.

@@ -181,8 +181,8 @@ export default function PrivacyPage() {
               <p className="text-[1rem]">Stores user profiles and application state, and handles authentication sessions.</p>
             </div>
             <div className="p-3 rounded-xl bg-surface-muted space-y-1">
-              <span className="font-bold text-[1rem] text-foreground">Vercel Inc. (Hosting, Web Analytics and Speed Insights)</span>
-              <p className="text-[1rem]">Hosts and serves the website. Vercel Web Analytics and Speed Insights measure page views and page speed without cookies and without identifying you; they record no names, emails or learning data.</p>
+              <span className="font-bold text-[1rem] text-foreground">Vercel Inc. (Hosting and Speed Insights)</span>
+              <p className="text-[1rem]">Hosts and serves the website. Vercel Speed Insights measures page speed without cookies and without identifying you; it records no names, emails or learning data.</p>
             </div>
             <div className="p-3 rounded-xl bg-surface-muted space-y-1">
               <span className="font-bold text-[1rem] text-foreground">Google LLC (Optional Sign-In)</span>

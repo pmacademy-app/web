@@ -135,8 +135,7 @@ export default async function FrameworkDetailPage({ params }: PageProps) {
           {framework.citation.author} ({framework.citation.year || 'Origins'}). <span className="italic">{framework.citation.source}</span>.
         </p>
         <p className="mt-3 max-w-[56ch] text-ink-muted">
-          Prodily teaches and adapts this model in our product management curriculum. We did not invent it, and we credit the original
-          authors and practitioners for their contribution to the product discipline.
+          Prodily did not invent this model. We credit the people who created it.
         </p>
         {framework.citation.url && (
           <a href={framework.citation.url} target="_blank" rel="noopener noreferrer" className={cn(LINK_QUIET, 'mt-2')}>
@@ -146,7 +145,7 @@ export default async function FrameworkDetailPage({ params }: PageProps) {
         )}
       </SplitSection>
 
-      <SplitSection title="Learn it in the curriculum" headingId="related-lessons-heading" className={SECTION_END}>
+      <SplitSection title="Related lessons" headingId="related-lessons-heading" className={SECTION_END}>
         <ul className={HAIRLINE_ROWS}>
           {framework.relatedLessons.map((lesson) => (
             <li key={lesson.slug}>

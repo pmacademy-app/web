@@ -322,7 +322,7 @@ export default async function PublicLessonPage({ params }: PageProps) {
             </ol>
           </details>
           <p className="mt-3 px-3.5 text-[0.875rem] text-ink-muted">
-            Ends in a capstone: <span className="font-semibold text-foreground">{capstone.title}</span>
+            Ends in a capstone: <span className="font-semibold text-foreground">{capstone.deliverableType}</span>
           </p>
         </div>
       </div>

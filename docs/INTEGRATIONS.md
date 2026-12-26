@@ -11,7 +11,7 @@ Code lives in `apps/web/`. All services are on free tiers. Email has two provide
 | Cloudflare Turnstile | Bot check on signup and resend verification | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` |
 | Google sign-in | Optional, off by default | [`DEPLOYMENT.md`](DEPLOYMENT.md) section 5 |
 | Google Analytics 4 | Page and event analytics | `NEXT_PUBLIC_GA_MEASUREMENT_ID` |
-| Vercel Analytics and Speed Insights | Traffic and performance | Automatic on Vercel |
+| Vercel Speed Insights | Page speed | Automatic on Vercel |
 | Vercel | Hosting | [`DEPLOYMENT.md`](DEPLOYMENT.md) |
 | GitHub Actions | CI, daily blog, database backup, manual cron runs | `.github/workflows/` |
 | Admin console (separate repository) | Calls the cron routes and `/api/internal/revalidate` | `CRON_SECRET`, `INTERNAL_REVALIDATE_SECRET`, `ADMIN_SITE_URL` |

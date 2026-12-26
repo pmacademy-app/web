@@ -67,6 +67,24 @@ export function parseCookieConsent(raw: string | null | undefined): CookieConsen
 }
 
 /**
+ * The visitor's latest answer in a `document.cookie` string.
+ *
+ * Answers saved before the cookie was shared across prodily.app and the dashboard sit on
+ * one address only, so a page can see two. The newest wins: an old "accepted" must never
+ * outrank a later "rejected".
+ */
+export function readLatestCookieConsent(cookieString: string): string | null {
+  const answers = cookieString
+    .split('; ')
+    .filter((entry) => entry.startsWith(`${COOKIE_CONSENT_COOKIE}=`))
+    .map((entry) => normalizeRaw(entry.slice(COOKIE_CONSENT_COOKIE.length + 1)))
+  return answers.reduce<string | null>((latest, raw) => {
+    const decidedAt = parseCookieConsent(raw)?.decidedAt ?? ''
+    return latest === null || decidedAt > (parseCookieConsent(latest)?.decidedAt ?? '') ? raw : latest
+  }, null)
+}
+
+/**
  * Has this visitor answered the *current* banner?
  *
  * A record written against an older `COOKIE_CONSENT_VERSION` counts as unanswered,
