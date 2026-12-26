@@ -8,9 +8,17 @@ const h = vi.hoisted(() => ({
   pageError: null as { message: string } | null,
   tables: {} as Record<string, unknown[]>,
   filters: [] as [string, string, unknown][],
+  // How long each cached read may be kept. Next keeps a page for the shortest of these.
+  keptFor: [] as number[],
 }))
 
-vi.mock('next/cache', () => ({ unstable_cache: (fn: () => unknown) => fn, revalidateTag: vi.fn(), revalidatePath: vi.fn() }))
+vi.mock('next/cache', () => ({
+  unstable_cache: (fn: () => unknown, _key: string[], options: { revalidate: number }) => {
+    h.keptFor.push(options.revalidate)
+    return fn
+  },
+  revalidateTag: vi.fn(), revalidatePath: vi.fn(),
+}))
 vi.mock('@/lib/supabase', () => ({
   createServiceRoleClient: () => ({
     from: (table: string) => {
@@ -75,6 +83,7 @@ describe('getDirectoryLearners', () => {
     h.probeError = null
     h.pageError = null
     h.filters = []
+    h.keptFor = []
     h.tables = { users: [user('ann', 100)], user_badges: [], user_lesson_progress: rows({ ann: 2 }) }
   })
   afterEach(() => {
@@ -99,5 +108,14 @@ describe('getDirectoryLearners', () => {
     await expect(getDirectoryLearners()).rejects.toThrow('down')
     vi.stubEnv('NEXT_PHASE', 'phase-production-build')
     expect(await getDirectoryLearners()).toEqual([])
+    expect(Math.min(...h.keptFor)).toBe(60)
+  })
+
+  // The production build has no database key, so its empty list must not stay up for an hour.
+  it('keeps the empty list of a build without a database key for one minute only', async () => {
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '')
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build')
+    expect(await getDirectoryLearners()).toEqual([])
+    expect(h.keptFor).toEqual([60])
   })
 })
