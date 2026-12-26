@@ -1078,6 +1078,30 @@ export type Database = {
         }
         Relationships: []
       }
+      page_views: {
+        Row: {
+          landings: number
+          path: string
+          source: string
+          view_date: string
+          views: number
+        }
+        Insert: {
+          landings?: number
+          path: string
+          source: string
+          view_date: string
+          views?: number
+        }
+        Update: {
+          landings?: number
+          path?: string
+          source?: string
+          view_date?: string
+          views?: number
+        }
+        Relationships: []
+      }
       product_events: {
         Row: {
           created_at: string
@@ -2136,6 +2160,10 @@ export type Database = {
     Functions: {
       add_lesson_study: {
         Args: { p_user_id: string; p_lesson_id: string; p_seconds: number; p_stage: number }
+        Returns: undefined
+      }
+      add_page_view: {
+        Args: { p_path: string; p_source: string; p_landing: boolean }
         Returns: undefined
       }
       calculate_user_level:{ Args: { p_xp: number }; Returns: number }

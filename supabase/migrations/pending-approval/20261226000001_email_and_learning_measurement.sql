@@ -1,9 +1,9 @@
--- Email visits, email rotation, study time and weekly totals.
+-- Email visits, email rotation, study time, public page views and weekly totals.
 --
--- Additive only: five new tables and one function. Nothing that exists is changed, and the app
+-- Additive only: six new tables and two functions. Nothing that exists is changed, and the app
 -- works the same before this runs (every read and write of these tables tolerates their absence).
--- All five are service role only. Rows with a user_id go when the account is deleted.
--- weekly_totals holds counts only, never a name, address or user id.
+-- All six are service role only. Rows with a user_id go when the account is deleted.
+-- page_views and weekly_totals hold counts only, never a name, address or user id.
 
 SET search_path = public, pg_temp;
 
@@ -66,6 +66,18 @@ CREATE TABLE IF NOT EXISTS public.weekly_totals (
   PRIMARY KEY (week_start, name)
 );
 
+-- Views of each public page per UTC day and where they came from. Counts only: nothing about the
+-- visitor is stored. landings are the views that started a visit (not from another Prodily page).
+CREATE TABLE IF NOT EXISTS public.page_views (
+  view_date date    NOT NULL,
+  path      text    NOT NULL CHECK (path LIKE '/%' AND char_length(path) <= 200),
+  source    text    NOT NULL CHECK (char_length(source) <= 40),
+  views     integer NOT NULL DEFAULT 0 CHECK (views >= 0),
+  landings  integer NOT NULL DEFAULT 0 CHECK (landings >= 0),
+  PRIMARY KEY (view_date, path, source)
+);
+
+ALTER TABLE public.page_views        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.email_visits      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.email_rotation    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lesson_study      ENABLE ROW LEVEL SECURITY;
@@ -73,9 +85,9 @@ ALTER TABLE public.flashcard_reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.weekly_totals     ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON TABLE public.email_visits, public.email_rotation, public.lesson_study,
-  public.flashcard_reviews, public.weekly_totals FROM PUBLIC, anon, authenticated;
+  public.flashcard_reviews, public.page_views, public.weekly_totals FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.email_visits, public.email_rotation,
-  public.lesson_study, public.flashcard_reviews, public.weekly_totals TO service_role;
+  public.lesson_study, public.flashcard_reviews, public.page_views, public.weekly_totals TO service_role;
 
 -- Adds seconds and keeps the furthest stage in one statement, so two open tabs cannot lose time.
 CREATE OR REPLACE FUNCTION public.add_lesson_study(p_user_id uuid, p_lesson_id text, p_seconds integer, p_stage smallint)
@@ -92,5 +104,19 @@ AS $$
 $$;
 REVOKE ALL ON FUNCTION public.add_lesson_study(uuid, text, integer, smallint) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.add_lesson_study(uuid, text, integer, smallint) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.add_page_view(p_path text, p_source text, p_landing boolean)
+RETURNS void
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = public, pg_temp
+AS $$
+  INSERT INTO public.page_views AS pv (view_date, path, source, views, landings)
+  VALUES ((now() AT TIME ZONE 'UTC')::date, p_path, p_source, 1, p_landing::integer)
+  ON CONFLICT (view_date, path, source) DO UPDATE
+    SET views = pv.views + 1, landings = pv.landings + EXCLUDED.landings;
+$$;
+REVOKE ALL ON FUNCTION public.add_page_view(text, text, boolean) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.add_page_view(text, text, boolean) TO service_role;
 
 NOTIFY pgrst, 'reload schema';
