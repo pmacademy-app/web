@@ -1,5 +1,3 @@
-'use client'
-
 import { useEffect, useRef } from 'react'
 import { apiPost } from '@/lib/api/client'
 import type { TabType } from './lesson-tabs'
@@ -36,7 +34,7 @@ export function useStudyTime(lessonId: string, tab: TabType) {
       const body = { seconds, stage: stageRef.current }
       seconds = 0
       sentStage = stageRef.current
-      void apiPost(`/api/v2/lessons/${lessonId}/study`, body, { keepalive: true }).catch(() => undefined)
+      void apiPost(`/api/v2/lessons/${lessonId}/study`, body, { keepalive: true })
     }
     const active = () => {
       idle = 0
