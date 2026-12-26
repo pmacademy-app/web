@@ -16,6 +16,7 @@ import type { ClientLesson } from '@/lib/academy/client-lesson'
 // the client lesson shell as the `theory` / `deepDive` slots. The shell must still show it,
 // keep its interactive blocks working, and keep the theory-read engagement tracking.
 
+const progressState = vi.hoisted(() => ({ status: 'in_progress', theory_read_at: null as string | null }))
 const progressHook = vi.hoisted(() => ({
   recordTheoryRead: vi.fn(),
   recordDeepDiveOpened: vi.fn(),
@@ -41,8 +42,7 @@ const events = vi.hoisted(() => ({
 vi.mock('@/hooks/use-lesson-progress-v2', () => ({
   useLessonProgressV2: () => ({
     progress: {
-      status: 'in_progress',
-      theory_read_at: null,
+      ...progressState,
       quiz_score: null,
       quiz_attempts: 0,
       xp_earned: 0,
@@ -210,6 +210,78 @@ describe('LessonPageContent renders the server theory slot', () => {
     expect(container.textContent).toContain('Deep dive server content')
     expect(analytics.trackDeepDiveOpened).toHaveBeenCalledWith('les_test01')
     expect(progressHook.recordDeepDiveOpened).toHaveBeenCalledTimes(1)
+  })
+
+  describe('moving between the lesson, Deep Dive and the quiz', () => {
+    const scrollTo = vi.fn()
+    beforeEach(() => {
+      vi.stubGlobal('scrollTo', scrollTo)
+      progressState.theory_read_at = '2026-01-01'
+    })
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      progressState.status = 'in_progress'
+      progressState.theory_read_at = null
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
+    })
+    const deep = { recutVariant: 'treatment', deepDive: <p>Deep dive server content</p> } as const
+
+    it('opens the quiz at the top, then returns to the same place with Deep Dive still open', () => {
+      mount(deep)
+      act(() => button('optional depth').click())
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 1400 })
+
+      act(() => button('Practice Quiz').click())
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' })
+      expect(container.querySelector<HTMLElement>('#panel-theory')?.hidden).toBe(true)
+      expect(document.activeElement?.id).toBe('tab-quiz')
+
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 90 })
+      act(() => button('Theory').click())
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 1400, behavior: 'instant' })
+      expect(container.querySelector<HTMLElement>('#panel-theory')?.hidden).toBe(false)
+      expect(container.textContent).toContain('Deep dive server content')
+      expect(analytics.trackDeepDiveOpened).toHaveBeenCalledTimes(1)
+    })
+
+    it('returns to the furthest point read when the reader scrolled up to the tab bar', () => {
+      mount(deep)
+      act(() => {
+        Object.defineProperty(window, 'scrollY', { configurable: true, value: 1400 })
+        window.dispatchEvent(new Event('scroll'))
+        Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
+        window.dispatchEvent(new Event('scroll'))
+      })
+      container.querySelector('#tab-theory')!.getBoundingClientRect = () => ({ bottom: 60 }) as DOMRect
+
+      act(() => button('Flashcards').click())
+      act(() => button('Theory').click())
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 1400, behavior: 'instant' })
+    })
+
+    it('repeats the quiz button after the Deep Dive content', () => {
+      mount(deep)
+      act(() => button('optional depth').click())
+      const after = container.querySelector('#deep-dive-content')!
+      act(() => Array.from(after.querySelectorAll('button')).find((b) => b.textContent?.includes('Proceed to Quiz'))!.click())
+      expect(container.querySelector('#panel-quiz')).not.toBeNull()
+      // Opening the quiz again must not record the lesson as read a second time.
+      expect(progressHook.recordTheoryRead).not.toHaveBeenCalled()
+    })
+
+    it('offers the next lesson by name once this one is completed', () => {
+      progressState.status = 'completed'
+      mount({ ...deep, nextLessonUrl: '/academy/foundations/les_next', nextLessonTitle: 'Next One' })
+      act(() => button('optional depth').click())
+      const link = container.querySelector('#deep-dive-content a[href="/academy/foundations/les_next"]')
+      expect(link?.textContent).toContain('Next One')
+    })
+
+    it('names the next lesson before the quiz is passed, without linking to it', () => {
+      mount({ nextLessonUrl: '/academy/foundations/les_next', nextLessonTitle: 'Next One' })
+      expect(container.textContent).toContain('Pass the quiz, then go to Next One')
+      expect(container.querySelector('a[href="/academy/foundations/les_next"]')).toBeNull()
+    })
   })
 
   it('treatment without a Deep-dive slot renders no Deep-dive section', () => {

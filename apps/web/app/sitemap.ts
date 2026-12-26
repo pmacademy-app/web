@@ -56,6 +56,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      url: `${siteUrl}/reading-list`,
+      lastModified: new Date(STATIC_PAGE_DATES.readingList),
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    },
+    {
       url: `${siteUrl}/faq`,
       lastModified: new Date(STATIC_PAGE_DATES.faq),
       changeFrequency: 'monthly',

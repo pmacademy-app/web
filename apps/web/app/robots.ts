@@ -13,6 +13,7 @@ export const PUBLIC_ALLOW_PATHS = [
   '/frameworks',
   '/lessons/',
   '/glossary',
+  '/reading-list',
   '/blog',
   '/p/',
   // Public OG image generator must stay crawlable even though /api/ is disallowed.

@@ -2,6 +2,15 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
+## [Learner feedback fixes] (2026-12-26, branch `feat/learner-feedback-fixes`)
+
+No SQL. Built on `redesign/marketing-site` and merged together with it.
+
+- **Lesson navigation:** changing tabs keeps the reader's place and leaves Deep Dive open. Other tabs open at the top. The quiz or next lesson button is repeated after Deep Dive, and the next lesson is named before it unlocks.
+- **Reading list:** new public page `/reading-list` with the books, articles and guides behind the lessons, grouped by module. Linked from the footer, the curriculum and each lesson's resources.
+- **Streak:** flashcards count as a study day after five different cards, or once the last due card is reviewed. The reminder email and the dashboard say what counts.
+- **Fixed:** a learner with no streak date yet never started a streak, because the XP just earned made the day look already counted.
+
 ## [Website redesign] (2026-12-26, branch `redesign/marketing-site`)
 
 No SQL. Public website, sign-in and onboarding, plus the first dashboard a new learner sees. The rest of the signed-in app keeps its look.

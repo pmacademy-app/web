@@ -32,12 +32,15 @@ interface DeepDiveSectionProps {
   estimatedMinutes: number
   /** Fired once, the first time the learner opens the section. */
   onOpen?: () => void
+  /** The quiz or next lesson button, repeated after the content so nobody scrolls back up. */
+  nextStep?: ReactNode
 }
 
 export function DeepDiveSection({
   children,
   estimatedMinutes,
   onOpen,
+  nextStep,
 }: DeepDiveSectionProps) {
   const [expanded, setExpanded] = useState(false)
   const [hasOpened, setHasOpened] = useState(false)
@@ -95,6 +98,7 @@ export function DeepDiveSection({
       {expanded && (
         <div id="deep-dive-content" className="mt-6 animate-fade-in">
           {children}
+          {nextStep}
         </div>
       )}
     </section>

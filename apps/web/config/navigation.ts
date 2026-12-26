@@ -43,6 +43,7 @@ export const FOOTER_LINK_GROUPS: FooterLinkGroup[] = [
     links: [
       { label: 'Frameworks', href: '/frameworks' },
       { label: 'Glossary', href: '/glossary' },
+      { label: 'Reading list', href: '/reading-list' },
       { label: 'Blog', href: '/blog' },
       { label: 'FAQ', href: '/faq' },
       ...(PUBLIC_TESTIMONIALS_ENABLED ? [{ label: 'Reviews', href: '/reviews' }] : []),

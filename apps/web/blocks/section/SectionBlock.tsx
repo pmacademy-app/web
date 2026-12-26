@@ -14,6 +14,7 @@ import {
 import { BlockProps } from '../../renderer/registry';
 import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
 import { InlineConceptCheck } from './InlineConceptCheck';
+import { marketingUrl } from '@/lib/hosts';
 
 // Helper to check if children contains non-null renderable elements
 function hasRenderableChildren(children: React.ReactNode): boolean {
@@ -230,6 +231,15 @@ function ResourcesSection({ block, children }: BlockProps) {
           </li>
         ))}
       </ul>
+      <a
+        href={marketingUrl('/reading-list')}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-4 inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        See the full reading list
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
     </div>
   );
 }

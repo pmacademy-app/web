@@ -22,6 +22,7 @@ export const STATIC_PAGE_DATES: Record<string, string> = {
   curriculum: '2026-11-12',
   frameworks: '2026-11-12',
   glossary: '2026-11-15',
+  readingList: '2026-12-26',
   faq: '2026-11-15',
   reviews: '2026-11-12',
   about: '2026-11-12',

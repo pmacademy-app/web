@@ -17,7 +17,7 @@
  * Reference: rendering-pipeline.md §2.2
  */
 
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useLessonProgressV2 } from '@/hooks/use-lesson-progress-v2'
@@ -191,6 +191,7 @@ export function nextLessonCtaLabel(nextLessonTitle: string | null | undefined): 
 function useTheoryEngagement(isActiveTab: boolean) {
   const activeSecondsRef = useRef(0)
   const scrollPercentRef = useRef(0)
+  const furthestScrollRef = useRef(0)
   const activeRef = useRef(true)
 
   // Track active tab focus time
@@ -212,6 +213,7 @@ function useTheoryEngagement(isActiveTab: boolean) {
   useEffect(() => {
     if (!isActiveTab) return
     const onScroll = () => {
+      furthestScrollRef.current = Math.max(furthestScrollRef.current, window.scrollY)
       const docHeight = document.documentElement.scrollHeight - window.innerHeight
       if (docHeight <= 0) {
         scrollPercentRef.current = 100
@@ -225,7 +227,7 @@ function useTheoryEngagement(isActiveTab: boolean) {
     return () => window.removeEventListener('scroll', onScroll)
   }, [isActiveTab])
 
-  return { activeSecondsRef, scrollPercentRef }
+  return { activeSecondsRef, scrollPercentRef, furthestScrollRef }
 }
 
 // ─── Reflection block wrapper — injects submission logic ─────────────────────
@@ -380,14 +382,35 @@ function ReflectionTabContent({
 function TheoryReadButton({
   theoryReadAt,
   onComplete,
+  onOpenQuiz,
   isLoading,
   error,
+  nextLesson,
 }: {
   theoryReadAt: string | null
   onComplete: () => void
+  onOpenQuiz: () => void
   isLoading: boolean
   error?: string | null
+  /** The lesson after this one, once this lesson is completed. */
+  nextLesson: { url: string; title: string | null | undefined } | null
 }) {
+  if (nextLesson) {
+    return (
+      <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-3">
+        <Link
+          href={nextLesson.url}
+          className="inline-flex items-center justify-center min-h-11 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground text-center shadow hover:bg-primary/95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {nextLessonCtaLabel(nextLesson.title)}
+        </Link>
+        <Button onClick={onOpenQuiz} variant="outline" size="lg" className="font-semibold">
+          Open the quiz
+        </Button>
+      </div>
+    )
+  }
+
   if (theoryReadAt) {
     return (
       <div className="mt-8 flex flex-col items-center gap-4">
@@ -395,7 +418,7 @@ function TheoryReadButton({
           <Award className="h-5 w-5" />
           Lesson read. Quiz is now unlocked!
         </div>
-        <Button onClick={onComplete} variant="outline" size="lg" className="font-semibold">
+        <Button onClick={onOpenQuiz} variant="outline" size="lg" className="font-semibold">
           Proceed to Quiz →
         </Button>
       </div>
@@ -583,7 +606,7 @@ export default function LessonPageContent({
   const firstSessionCelebrationMounted = useOpenedOnce(showFirstSessionCelebration)
   const firstLessonInviteMounted = useOpenedOnce(firstLessonInviteOpen)
   const [celebrationXp, setCelebrationXp] = useState(50)
-  const { activeSecondsRef, scrollPercentRef } = useTheoryEngagement(activeTab === 'theory')
+  const { activeSecondsRef, scrollPercentRef, furthestScrollRef } = useTheoryEngagement(activeTab === 'theory')
   useStudyTime(lesson.id, activeTab)
   const hasTrackedStartRef = useRef(false)
 
@@ -611,7 +634,25 @@ export default function LessonPageContent({
     }
   }, [activeTab, lesson.id, lesson.blocks])
 
+  // The theory panel stays mounted while another tab is open, so Deep Dive stays open. Going
+  // back returns to the same place in the text; every other tab opens at the top.
+  const theoryScrollRef = useRef(0)
+  const shownTabRef = useRef(initialActiveTab)
+  useLayoutEffect(() => {
+    if (shownTabRef.current === activeTab) return
+    shownTabRef.current = activeTab
+    window.scrollTo({ top: activeTab === 'theory' ? theoryScrollRef.current : 0, behavior: 'instant' })
+    // The button that switched tabs may be hidden now, so keyboard focus moves to the tab.
+    document.getElementById(`tab-${activeTab}`)?.focus({ preventScroll: true })
+  }, [activeTab])
+
   const handleTabChange = useCallback((tab: TabType) => {
+    if (shownTabRef.current === 'theory') {
+      // With the tab bar on screen the reader scrolled up to use it, so their place is the
+      // furthest point they reached. Otherwise they used a button inside the text.
+      const tabBarVisible = (document.getElementById('tab-theory')?.getBoundingClientRect().bottom ?? 0) > 0
+      theoryScrollRef.current = tabBarVisible ? furthestScrollRef.current : window.scrollY
+    }
     setActiveTab(tab)
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href)
@@ -622,7 +663,7 @@ export default function LessonPageContent({
       }
       window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
     }
-  }, [])
+  }, [furthestScrollRef])
 
   const { setBreadcrumbs } = useBreadcrumbs()
   // Growth R1 / Task 5: closing the first-lesson celebration queues the Quick Start tour for
@@ -934,6 +975,22 @@ export default function LessonPageContent({
     )
   }
 
+  // The copy after Deep Dive leaves the error to the toast, so it is announced once.
+  const theoryNextStep = (showError: boolean) => (
+    <TheoryReadButton
+      theoryReadAt={progress.theory_read_at}
+      onComplete={handleTheoryComplete}
+      onOpenQuiz={() => handleTabChange('quiz')}
+      isLoading={theorySubmitting}
+      error={showError ? theoryError : null}
+      nextLesson={
+        nextLessonUrl && progress.status === 'completed'
+          ? { url: nextLessonUrl, title: nextLessonTitle }
+          : null
+      }
+    />
+  )
+
   // ── Tab definitions ──────────────────────────────────────────────────────
   const tabs = [
     { id: 'theory' as const, label: 'Theory', icon: BookOpen, unlocked: true, lockHint: '' },
@@ -1019,50 +1076,45 @@ export default function LessonPageContent({
       {/* Tab Panels */}
       <div className="rounded-xl border border-border bg-card p-6 md:p-8 shadow-sm">
         {/* Theory Panel */}
-        {activeTab === 'theory' && (
-          <div
-            id="panel-theory"
-            role="tabpanel"
-            aria-labelledby="tab-theory"
-            className="max-w-[68ch] mx-auto text-base leading-relaxed"
+        <div
+          id="panel-theory"
+          role="tabpanel"
+          hidden={activeTab !== 'theory'}
+          aria-labelledby="tab-theory"
+          className="max-w-[68ch] mx-auto text-base leading-relaxed"
+        >
+          {/* Phase 4 (revised, Step 7): quiet Core progress affordance: lowers perceived
+              effort for a fuller Core without gamification. Treatment only. */}
+          {isTreatment && activeTab === 'theory' && (
+            <CoreReadingProgress estimatedMinutes={coreReadingMinutes} />
+          )}
+          <LessonContextProvider
+            lessonId={lesson.id}
+            onQuizComplete={handleQuizComplete}
+            onAdvanceTab={(tab) => handleTabChange(tab)}
           >
-            {/* Phase 4 (revised, Step 7): quiet Core progress affordance: lowers perceived
-                effort for a fuller Core without gamification. Treatment only. */}
-            {isTreatment && (
-              <CoreReadingProgress estimatedMinutes={coreReadingMinutes} />
-            )}
-            <LessonContextProvider
-              lessonId={lesson.id}
-              onQuizComplete={handleQuizComplete}
-              onAdvanceTab={(tab) => handleTabChange(tab)}
+            {/* Server-rendered theory (page.tsx). Engagement tracking reads window scroll
+                and focus time, so it measures this content without a ref on it. */}
+            {theory}
+          </LessonContextProvider>
+          {theoryNextStep(true)}
+          {/* Phase 4 (§4.1): Deep-dive is visible, labelled and reachable, rendered below
+              the Core so it is never required to unlock the quiz, and mounted only when
+              opened so it does not enlarge the theory-gate scroll surface. Only under the
+              treatment variant; control renders the full lesson inline above. */}
+          {isTreatment && deepDive != null && (
+            <DeepDiveSection
+              estimatedMinutes={deepDiveReadingMinutes}
+              onOpen={() => {
+                trackDeepDiveOpened(lesson.id)
+                void recordDeepDiveOpened()
+              }}
+              nextStep={theoryNextStep(false)}
             >
-              {/* Server-rendered theory (page.tsx). Engagement tracking reads window scroll
-                  and focus time, so it measures this content without a ref on it. */}
-              {theory}
-            </LessonContextProvider>
-            <TheoryReadButton
-              theoryReadAt={progress.theory_read_at}
-              onComplete={handleTheoryComplete}
-              isLoading={theorySubmitting}
-              error={theoryError}
-            />
-            {/* Phase 4 (§4.1): Deep-dive is visible, labelled and reachable, rendered below
-                the Core so it is never required to unlock the quiz, and mounted only when
-                opened so it does not enlarge the theory-gate scroll surface. Only under the
-                treatment variant; control renders the full lesson inline above. */}
-            {isTreatment && deepDive != null && (
-              <DeepDiveSection
-                estimatedMinutes={deepDiveReadingMinutes}
-                onOpen={() => {
-                  trackDeepDiveOpened(lesson.id)
-                  void recordDeepDiveOpened()
-                }}
-              >
-                {deepDive}
-              </DeepDiveSection>
-            )}
-          </div>
-        )}
+              {deepDive}
+            </DeepDiveSection>
+          )}
+        </div>
 
         {/* Quiz Panel */}
         {activeTab === 'quiz' && (
@@ -1139,6 +1191,10 @@ export default function LessonPageContent({
             <span>Next Lesson</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
+        ) : nextLessonUrl && nextLessonTitle ? (
+          <p className="px-4 py-2.5 text-center text-muted-foreground sm:text-right">
+            Pass the quiz, then go to <span className="font-semibold text-foreground">{nextLessonTitle}</span>
+          </p>
         ) : (
           <div className="hidden sm:block" />
         )}
