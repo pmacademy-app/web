@@ -23,3 +23,4 @@
 20261225000001_capstone_workspace.sql
 20261226000002_users_show_in_directory.sql
 20261227000001_clicks_and_tour.sql
+20261227000002_click_rows_per_day.sql

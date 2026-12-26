@@ -18,6 +18,8 @@ No SQL.
 
 SQL `20261227000001_clicks_and_tour.sql` was applied by hand on 2026-12-27; clicks and tour results are recorded from then on.
 
+Lighter counting (2026-12-27): a browser sends its clicks every 30 seconds instead of 5 (and still when the page is hidden or left), and one day may start 2,000 click rows instead of 5,000 (SQL `20261227000002_click_rows_per_day.sql`, applied by hand the same day).
+
 After a second review (2026-12-27): clicks on the maintenance and consent pages are saved too, links opened with the middle mouse button are counted, a long emoji label can no longer be cut in half, and the privacy page says that the name of the button or the link's destination is kept.
 
 - **Clicks:** buttons and links are counted as daily totals per page, with no cookie and no user id. Pages are fixed addresses and labels lose numbers and email addresses.

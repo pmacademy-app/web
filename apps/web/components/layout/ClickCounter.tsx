@@ -56,7 +56,8 @@ export function ClickCounter() {
       if (document.visibilityState === 'hidden') flush()
     }
 
-    const timer = window.setInterval(flush, 5000)
+    // Each send is a server call and a database write; leaving the page sends the rest at once.
+    const timer = window.setInterval(flush, 30_000)
     // Capture, so the label is read before the click changes it.
     document.addEventListener('click', onClick, { capture: true, passive: true })
     document.addEventListener('auxclick', onClick, { capture: true, passive: true })
