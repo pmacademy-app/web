@@ -35,7 +35,7 @@ const PAGE = 'app/(marketing)/page.tsx'
  * the hero, the path, the proof, the questions and the closing sky, plus testimonials
  * (switched off). Order is still pinned. 26 December 2026: the owner asked for PM Fellow
  * to be promoted, so it has its own section after the portfolio. Later that day the owner
- * approved how it works, a finished example document and the founder's section.
+ * approved how it works, a finished example document and the founder's section, and asked for the learners list.
  */
 const HOME_COMPOSITION = [
   'PageAnalytics',
@@ -45,6 +45,7 @@ const HOME_COMPOSITION = [
   'ExampleSection',
   'CurriculumSection',
   'PortfolioSection',
+  'LearnersSection',
   'FellowSection',
   'FounderSection',
   'PublishedTestimonialsSection',
@@ -58,6 +59,7 @@ const HOME_SECTION_FILES = [
   'components/marketing/sections/how-it-works.tsx',
   'components/marketing/sections/example.tsx',
   'components/marketing/sections/founder.tsx',
+  'components/marketing/sections/learners.tsx',
   'components/marketing/sections/hero-panes.tsx',
   'components/marketing/sections/product-window.tsx',
   'components/marketing/sections/curriculum.tsx',

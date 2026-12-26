@@ -193,6 +193,7 @@ export const portfolioSettingsUpdateSchema = z
     githubUrl: z.string().max(2000),
     websiteUrl: z.string().max(2000),
     isPortfolioPublic: z.boolean(),
+    showInDirectory: z.boolean().optional(),
     // Any short id, not the enum: GET returns the stored layout unfiltered, so a row
     // holding a retired section id would otherwise block every save. updatePortfolioSettings
     // drops unknown ids before writing.

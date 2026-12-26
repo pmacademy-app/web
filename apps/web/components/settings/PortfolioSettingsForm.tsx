@@ -86,6 +86,7 @@ function buildPortfolioData(settings?: PortfolioSettingsData): PortfolioSettings
     githubUrl: settings?.githubUrl || '',
     websiteUrl: settings?.websiteUrl || '',
     isPortfolioPublic: settings?.isPortfolioPublic ?? true,
+    showInDirectory: settings?.showInDirectory,
     portfolioLayout: settings?.portfolioLayout || DEFAULT_PORTFOLIO_LAYOUT,
     featuredCapstoneId: settings?.featuredCapstoneId || null,
     portfolioViewCount: settings?.portfolioViewCount || 0,
@@ -279,6 +280,34 @@ function PortfolioSettingsFormContent({
             <div className="w-11 h-6 bg-secondary peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary" />
           </label>
         </div>
+
+        {formData.showInDirectory !== undefined && (
+          <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+            <div className="space-y-0.5">
+              <h3 className="text-sm font-bold font-serif text-foreground">Show me on the learners page</h3>
+              <p id="setting-directory-help" className="text-xs text-muted-foreground">
+                {formData.isPortfolioPublic
+                  ? 'Lists your name, photo, level, badges and lessons finished on the public Prodily learners page and homepage. You appear once you have a username and one finished lesson.'
+                  : 'You are not listed while your portfolio is private.'}
+              </p>
+            </div>
+
+            <label className="relative inline-flex shrink-0 items-center cursor-pointer">
+              <input
+                id="setting-directory-toggle"
+                type="checkbox"
+                role="switch"
+                aria-checked={formData.showInDirectory}
+                aria-label="Show me on the learners page"
+                aria-describedby="setting-directory-help"
+                checked={formData.showInDirectory}
+                onChange={(e) => handleChange('showInDirectory', e.target.checked)}
+                className="sr-only peer"
+              />
+              <div className="w-11 h-6 bg-secondary peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary" />
+            </label>
+          </div>
+        )}
       </div>
 
       {/* Identity & Basic Profile */}

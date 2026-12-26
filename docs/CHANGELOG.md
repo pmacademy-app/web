@@ -4,8 +4,10 @@ All notable changes to **Prodily** (`prodily-monorepo`) are documented in this f
 
 ## [Public page fixes] (2026-12-26, branch `fix/public-pages-polish`)
 
-No SQL. Ships together with the dashboard next lesson fix below.
+Ships together with the dashboard next lesson fix below. SQL `20261226000002_users_show_in_directory.sql` is held in `pending-approval/`: until it runs, nobody is listed and the new setting is hidden.
 
+- **Learners page:** `/learners` lists learners with a public portfolio and at least one finished lesson, ranked by level, badges and lessons finished, ten at a time. The first five are on the homepage once three are listed. No capstones are shown.
+- **Setting:** "Show me on the learners page" under Portfolio in Settings. On for learners who already have a public portfolio, off for new accounts and for anyone who left the leaderboard.
 - **Cookie choice:** one answer now covers prodily.app and dashboard.prodily.app. The banner is shorter on phones and leaves room to scroll the sign-up form clear of it.
 - **Frameworks:** lesson names match the real lessons, and the label is "Related lessons" because no lesson teaches Kano or HEART by name.
 - **Wording:** About tells the same founder story as the homepage. Lesson pages use the short capstone name the curriculum uses.

@@ -82,7 +82,7 @@ describe('V-OPT-1: session proxy matcher', () => {
     }
   )
 
-  it.each(['/about', '/blog', '/blog/some-post', '/contact', '/faq', '/frameworks', '/glossary', '/privacy', '/reading-list', '/reviews', '/terms', '/waitlist'])(
+  it.each(['/about', '/blog', '/blog/some-post', '/contact', '/faq', '/frameworks', '/glossary', '/learners', '/privacy', '/reading-list', '/reviews', '/terms', '/waitlist'])(
     'excludes public marketing page %s from entering the proxy (ENG-04 / AG-16)',
     (path) => {
       expect(entersProxy(path)).toBe(false)

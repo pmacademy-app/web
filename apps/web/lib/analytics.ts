@@ -28,6 +28,7 @@ export type HeroCTALocation = 'nav' | 'hero' | 'why' | 'portfolio' | 'fellow' | 
 export type HomeSection =
   | 'hero'
   | 'proof'
+  | 'learners'
   | 'fellow'
   | 'example'
   | 'founder'

@@ -20,6 +20,7 @@ They live in `supabase/migrations/pending-approval/`. Steps and undo for each ar
 
 | File | What is missing until it runs |
 |---|---|
+| `20261226000002_users_show_in_directory.sql` | The learners page stays empty, its homepage section and Settings switch stay hidden |
 | `20261113000006_weekly_goal.sql` | The weekly goal, in Settings, on the dashboard and in the recap. **Needs the owner's yes on the reminder email first** |
 | `20261113000001_scrub_dead_letter_auth_links.sql` | Old expired sign-in links stay in failed email rows |
 | `20261113000002_before_user_created_allow_signups.sql` | Closing signups is enforced by the app only, not by the database. Then select the hook in Auth > Hooks |

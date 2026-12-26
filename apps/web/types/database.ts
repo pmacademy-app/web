@@ -1940,6 +1940,7 @@ export type Database = {
           portfolio_view_count: number
           privacy_version: string | null
           session_minutes: number | null
+          show_in_directory: boolean
           signup_campaign: string | null
           signup_content: string | null
           signup_heard_from: string | null
@@ -1989,6 +1990,7 @@ export type Database = {
           portfolio_view_count?: number
           privacy_version?: string | null
           session_minutes?: number | null
+          show_in_directory?: boolean
           signup_campaign?: string | null
           signup_content?: string | null
           signup_heard_from?: string | null
@@ -2038,6 +2040,7 @@ export type Database = {
           portfolio_view_count?: number
           privacy_version?: string | null
           session_minutes?: number | null
+          show_in_directory?: boolean
           signup_campaign?: string | null
           signup_content?: string | null
           signup_heard_from?: string | null
