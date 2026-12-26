@@ -43,6 +43,10 @@ describe('clickPage', () => {
 })
 
 describe('normalizeClick', () => {
+  it('never cuts an emoji in half, which the database would refuse', async () => {
+    expect(await button('a' + '\u{1F600}'.repeat(60))).toBe('a' + '\u{1F600}'.repeat(59))
+  })
+
   it('names a link by where it goes, never by id, query or address', async () => {
     expect(await link('/academy/discovery/les_001?eid=abc')).toBe('to /academy/[section]/[lesson]')
     expect(await link('https://dashboard.prodily.app/p/someone')).toBe('to /p')
@@ -92,6 +96,13 @@ describe('POST /api/clicks', () => {
     expect((await send(body)).status).toBe(400)
     expect(rpc).not.toHaveBeenCalled()
   })
+})
+
+it('gives the notification card a fixed label, because its text can name another learner', () => {
+  const card = readFileSync(path.join(process.cwd(), 'components/notifications/NotificationItemCard.tsx'), 'utf8')
+  const buttons = card.match(/<div(?:(?!>\n)[^])*role="button"(?:(?!>\n)[^])*/g) ?? []
+  expect(buttons).toHaveLength(1)
+  expect(buttons[0]).toContain('data-track="Notification"')
 })
 
 it('gives the suggested username button a fixed label, because its text comes from the learner\'s name', () => {

@@ -12,6 +12,7 @@ import { ClickCounter } from '../layout/ClickCounter'
 
 let root: Root
 let listener: (event: MouseEvent) => void
+let auxListener: (event: MouseEvent) => void = () => {}
 
 /** jsdom cannot make a trusted event, so the listener is called with one that says it is. */
 function click(selector: string, isTrusted = true) {
@@ -35,6 +36,7 @@ beforeEach(async () => {
   root = createRoot(document.getElementById('mount')!)
   await act(async () => root.render(<ClickCounter />))
   listener = add.mock.calls.find(([type]) => type === 'click')![1] as typeof listener
+  auxListener = (add.mock.calls.find(([type]) => type === 'auxclick')?.[1] as typeof listener) ?? (() => {})
   add.mockRestore()
 })
 
@@ -58,6 +60,14 @@ describe('ClickCounter', () => {
     ])
     vi.advanceTimersByTime(5000)
     expect(apiPost).toHaveBeenCalledOnce()
+  })
+
+  it('counts a link opened in a new tab with the middle button, not a right click', () => {
+    auxListener({ type: 'auxclick', isTrusted: true, button: 1, target: document.querySelector('#link') } as unknown as MouseEvent)
+    auxListener({ type: 'auxclick', isTrusted: true, button: 1, target: document.querySelector('#plain') } as unknown as MouseEvent)
+    auxListener({ type: 'auxclick', isTrusted: true, button: 2, target: document.querySelector('#link') } as unknown as MouseEvent)
+    vi.advanceTimersByTime(5000)
+    expect(sent()).toEqual([{ path: '/dashboard', target: '/settings', kind: 'link' }])
   })
 
   it('sends at twenty queued and when the page is left', () => {

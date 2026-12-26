@@ -43,6 +43,8 @@ export function ClickCounter() {
       const element = event.target.closest(CLICKABLE)
       if (!element || element.closest('[data-no-track]')) return
       const link = element instanceof HTMLAnchorElement
+      // Any button but the main one: only the middle one opens a link, in a new tab.
+      if (event.type === 'auxclick' && (!link || event.button !== 1)) return
       queue.push({
         path: window.location.pathname.slice(0, 200),
         target: (link ? destination(element) : label(element)).slice(0, 200),
@@ -57,11 +59,13 @@ export function ClickCounter() {
     const timer = window.setInterval(flush, 5000)
     // Capture, so the label is read before the click changes it.
     document.addEventListener('click', onClick, { capture: true, passive: true })
+    document.addEventListener('auxclick', onClick, { capture: true, passive: true })
     document.addEventListener('visibilitychange', onHidden)
     window.addEventListener('pagehide', flush)
     return () => {
       window.clearInterval(timer)
       document.removeEventListener('click', onClick, { capture: true })
+      document.removeEventListener('auxclick', onClick, { capture: true })
       document.removeEventListener('visibilitychange', onHidden)
       window.removeEventListener('pagehide', flush)
       flush()

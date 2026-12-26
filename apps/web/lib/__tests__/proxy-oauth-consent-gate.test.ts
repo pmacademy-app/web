@@ -116,6 +116,18 @@ describe('consent gate: Google user without consent', () => {
     }
   })
 
+  it('saves clicks made on the gate and during maintenance, without a session check', async () => {
+    mockGetProductSettings.mockResolvedValue({ maintenanceMode: true, requireEmailVerification: true })
+    for (const token of ['google', undefined]) expect((await proxy(req('/api/clicks', token))).status).toBe(200)
+    expect(mockSelect).not.toHaveBeenCalled()
+    expect(mockGetProductSettings).not.toHaveBeenCalled()
+  })
+
+  it('still refuses signed-in clicks sent from another site', async () => {
+    const res = await proxy(new NextRequest('https://prodily.app/api/clicks', { method: 'POST', headers: { origin: 'https://evil.example', cookie: 'sb-access-token=google' } }))
+    expect(res.status).toBe(403)
+  })
+
   it('never gates the legal pages', async () => {
     for (const path of ['/terms', '/privacy']) {
       const res = await proxy(req(path, 'google'))

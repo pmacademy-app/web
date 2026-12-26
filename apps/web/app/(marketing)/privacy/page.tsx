@@ -118,7 +118,7 @@ export default function PrivacyPage() {
               <strong className="text-foreground">Page View Counts:</strong> We count how often each public page is opened each day and which kind of site the visit came from. The count uses no cookies and holds nothing about who visited.
             </li>
             <li>
-              <strong className="text-foreground">Click Counts:</strong> We count clicks on buttons and links as daily totals per page. The count uses no cookies and holds nothing about who clicked.
+              <strong className="text-foreground">Click Counts:</strong> We count clicks on buttons and links as daily totals per page, with the name of the button or where the link goes. The count uses no cookies and holds nothing about who clicked.
             </li>
             <li>
               <strong className="text-foreground">Quick Tour:</strong> We save whether you opened, skipped or finished the quick tour, at which step and when.

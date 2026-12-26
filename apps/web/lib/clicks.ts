@@ -65,5 +65,5 @@ export async function normalizeClick({ path, target, kind }: Click): Promise<Cli
   const page = await clickPage(path)
   if (!page) return null
   const what = kind === 'link' ? await linkTarget(target, page) : buttonLabel(target)
-  return { path: page, target: what.slice(0, 80), kind }
+  return { path: page, target: Array.from(what).slice(0, 80).join(''), kind }
 }
