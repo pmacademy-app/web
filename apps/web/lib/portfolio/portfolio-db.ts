@@ -19,6 +19,7 @@ import { escapeLike } from '@/lib/db/escape-like'
 import {
   validateUsername,
   validateWritableUrl,
+  withHttps,
   DEFAULT_PORTFOLIO_LAYOUT,
   VALID_PORTFOLIO_SECTIONS,
   type PortfolioSectionId,
@@ -549,6 +550,12 @@ export async function getPortfolioSettings(
   }
 }
 
+const LINK_FIELDS = [
+  ['linkedin_url', 'LinkedIn URL'],
+  ['github_url', 'GitHub URL'],
+  ['website_url', 'Website URL'],
+] as const
+
 /**
  * Updates portfolio settings for the authenticated user.
  */
@@ -573,14 +580,21 @@ export async function updatePortfolioSettings(
 
   // 2. Validate URLs. https-only on write (N-2); stored http:// values keep
   //    rendering, because the read-side guard is a separate function.
-  if (!validateWritableUrl(settings.linkedinUrl)) {
-    throw new PortfolioValidationError('LinkedIn URL must start with https://')
+  //    An old value the learner did not touch is kept, so it never blocks the rest of the save.
+  const links = {
+    linkedin_url: withHttps(settings.linkedinUrl),
+    github_url: withHttps(settings.githubUrl),
+    website_url: withHttps(settings.websiteUrl),
   }
-  if (!validateWritableUrl(settings.githubUrl)) {
-    throw new PortfolioValidationError('GitHub URL must start with https://')
-  }
-  if (!validateWritableUrl(settings.websiteUrl)) {
-    throw new PortfolioValidationError('Website URL must start with https://')
+  const refused = LINK_FIELDS.filter(([column]) => !validateWritableUrl(links[column]))
+  if (refused.length > 0) {
+    const { data: stored } = await supabase
+      .from('users')
+      .select('linkedin_url, github_url, website_url')
+      .eq('id', userId)
+      .maybeSingle()
+    const changed = refused.find(([column]) => links[column] !== stored?.[column]?.trim())
+    if (changed) throw new PortfolioValidationError(`${changed[1]} must start with https://`)
   }
 
   // 3. Check for unique username collision
@@ -607,9 +621,9 @@ export async function updatePortfolioSettings(
     name: settings.name.trim() || null,
     bio: settings.bio.trim() || null,
     avatar_url: settings.avatarUrl.trim() || null,
-    linkedin_url: settings.linkedinUrl.trim() || null,
-    github_url: settings.githubUrl.trim() || null,
-    website_url: settings.websiteUrl.trim() || null,
+    linkedin_url: links.linkedin_url || null,
+    github_url: links.github_url || null,
+    website_url: links.website_url || null,
     is_portfolio_public: Boolean(settings.isPortfolioPublic),
     ...(typeof settings.showInDirectory === 'boolean' ? { show_in_directory: settings.showInDirectory } : {}),
   }

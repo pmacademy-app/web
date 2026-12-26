@@ -134,6 +134,12 @@ describe('B7-F / N-2 — the profile route rejects http on write', () => {
     expect(res.status).toBe(200)
     expect(updateChain).toHaveBeenCalledTimes(1)
   })
+
+  it('leaves a link alone when the form does not send it, and clears one sent empty', async () => {
+    await profilePost(profileRequest({ name: 'Jane', github_url: '' }))
+    expect(updateChain.mock.calls[0][0]).toMatchObject({ github_url: null })
+    expect(updateChain.mock.calls[0][0]).not.toHaveProperty('linkedin_url')
+  })
 })
 
 // ─── N-3: no raw exception text on the wire ──────────────────────────────────

@@ -57,9 +57,10 @@ export const POST = withRoute(
         // Absent means unchanged: the photo is saved by /api/user/avatar, not by this form.
         ...(avatar_url !== undefined && { avatar_url: avatar_url?.trim() || null }),
         bio: typeof bio === 'string' ? bio.trim() : null,
-        linkedin_url: typeof linkedin_url === 'string' && linkedin_url.trim() ? linkedin_url.trim() : null,
-        github_url: typeof github_url === 'string' && github_url.trim() ? github_url.trim() : null,
-        website_url: typeof website_url === 'string' && website_url.trim() ? website_url.trim() : null,
+        // Absent means unchanged: the form sends only the links the learner edited.
+        ...(linkedin_url !== undefined && { linkedin_url: linkedin_url || null }),
+        ...(github_url !== undefined && { github_url: github_url || null }),
+        ...(website_url !== undefined && { website_url: website_url || null }),
       })
       .eq('id', actor.kind === 'learner' ? actor.userId : '')
 
