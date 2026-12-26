@@ -135,7 +135,7 @@ export default async function FrameworkDetailPage({ params }: PageProps) {
           {framework.citation.author} ({framework.citation.year || 'Origins'}). <span className="italic">{framework.citation.source}</span>.
         </p>
         <p className="mt-3 max-w-[56ch] text-ink-muted">
-          Prodily did not invent this model. We credit the people who created it.
+          Prodily did not create this framework.
         </p>
         {framework.citation.url && (
           <a href={framework.citation.url} target="_blank" rel="noopener noreferrer" className={cn(LINK_QUIET, 'mt-2')}>
@@ -166,10 +166,10 @@ export default async function FrameworkDetailPage({ params }: PageProps) {
         </div>
       </SplitSection>
 
-      <CtaCard title="Build the thinking behind the frameworks" text="Explore the full curriculum and put these mental models into practice.">
-        <SignupLink className={BUTTON_WHITE}>Start learning free</SignupLink>
+      <CtaCard title="Use a framework on real work" text="Each module ends in a document you write yourself. The course is free.">
+        <SignupLink className={BUTTON_WHITE}>Create a free account</SignupLink>
         <Link href="/curriculum" className={BUTTON_GLASS}>
-          Explore the curriculum
+          See all 90 lessons
         </Link>
       </CtaCard>
     </div>

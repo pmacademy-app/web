@@ -16,7 +16,7 @@ export function FinalCTASection() {
         >
           Read lesson 1
         </TrackedLink>
-        <FinalCtaLink label="Create a free account" className={BUTTON_GLASS} />
+        <FinalCtaLink className={BUTTON_GLASS} />
       </CtaCard>
     </div>
   )

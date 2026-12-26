@@ -151,7 +151,7 @@ export default function AboutPage() {
       </SplitSection>
 
       <CtaCard title="Read the first lesson, then decide" text="90 lessons and 9 capstones, free.">
-        <SignupLink className={BUTTON_WHITE}>Start learning free</SignupLink>
+        <SignupLink className={BUTTON_WHITE}>Create a free account</SignupLink>
       </CtaCard>
     </div>
   )

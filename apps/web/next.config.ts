@@ -133,6 +133,8 @@ const nextConfig = {
   // must ship with their functions.
   outputFileTracingIncludes: {
     '/api/cron/lifecycle': ['../../content/blog/*.json', '../../content/dist/curriculum.json', '../../content/dist/lessons/*.json'],
+    '/api/og/lessons/**': ['../../content/dist/curriculum.json', './public/brand/og-sky.jpg'],
+    '/api/og/blog/**': ['../../content/blog/*.json', './public/brand/og-sky.jpg'],
     '/api/page-view': ['../../content/blog/*.json', '../../content/master_glossary.json'],
     '/blog': ['../../content/blog/*.json'],
     '/blog/**': ['../../content/blog/*.json'],

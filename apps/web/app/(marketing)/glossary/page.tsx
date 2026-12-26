@@ -30,14 +30,14 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 export const metadata: Metadata = {
   title: { absolute: 'Product Management Glossary: 470+ Terms & Mental Models | Prodily' },
   description:
-    'Comprehensive A to Z product management glossary defining 470+ product concepts, frameworks, discovery techniques, metrics, and failure patterns taught in Prodily.',
+    'A to Z of 470+ product management terms, metrics and failure patterns, each explained in a sentence or two and linked to the lesson that teaches it.',
   alternates: {
     canonical: `${siteUrl}/glossary`,
   },
   openGraph: {
     title: { absolute: 'Product Management Glossary: 470+ Terms & Mental Models | Prodily' },
     description:
-      'Comprehensive A to Z product management glossary defining 470+ product concepts, frameworks, discovery techniques, metrics, and failure patterns.',
+      'A to Z of 470+ product management terms, metrics and failure patterns, each explained in a sentence or two and linked to the lesson that teaches it.',
     url: `${siteUrl}/glossary`,
     type: 'website',
     images: [
@@ -53,13 +53,29 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: { absolute: 'Product Management Glossary: 470+ Terms & Mental Models | Prodily' },
     description:
-      'Explore 470+ product management terms, mental models, and failure patterns taught in the Prodily curriculum.',
+      'A to Z of 470+ product management terms, metrics and failure patterns, each explained in a sentence or two and linked to the lesson that teaches it.',
     images: [BRAND.assets.ogImage],
   },
 }
 
 /** Clears the pinned A to Z bar. */
 const UNDER_BAR = 'scroll-mt-[calc(var(--launch-banner-h,0px)+5rem)]'
+
+/**
+ * Styles for every term row, set once on the list. Repeated on 479 rows (and again in the
+ * page data Next sends), the same classes were most of a 1.8 MB page.
+ */
+const ROWS = cn(
+  HAIRLINE_ROWS,
+  '[&_article]:grid [&_article]:scroll-mt-[calc(var(--launch-banner-h,0px)+5rem)] [&_article]:gap-x-8 [&_article]:gap-y-1.5 [&_article]:py-[1.375rem] md:[&_article]:grid-cols-[minmax(0,4fr)_minmax(0,7fr)_5rem] md:[&_article]:items-baseline',
+  '[&_article[hidden]]:hidden',
+  '[&_h3]:font-display [&_h3]:text-[1.1875rem] [&_h3]:font-semibold [&_h3]:leading-snug [&_h3]:tracking-[-0.022em] [&_h3]:text-foreground',
+  '[&_h3>a]:relative [&_h3>a]:after:absolute [&_h3>a]:after:inset-x-0 [&_h3>a]:after:-inset-y-2.5',
+  '[&_h3>span]:block [&_h3>span]:font-sans [&_h3>span]:text-[0.875rem] [&_h3>span]:font-normal [&_h3>span]:tracking-normal [&_h3>span]:text-ink-muted',
+  '[&_p]:text-[1rem] [&_p]:text-ink-muted [&_p]:text-pretty',
+  '[&_a]:rounded-sm [&_a]:hover:text-primary [&_a]:focus-visible:outline-none [&_a]:focus-visible:ring-2 [&_a]:focus-visible:ring-focus',
+  '[&_article>a]:inline-flex [&_article>a]:min-h-11 [&_article>a]:items-center [&_article>a]:justify-self-start [&_article>a]:whitespace-nowrap [&_article>a]:text-[0.9375rem] [&_article>a]:font-semibold [&_article>a]:text-primary [&_article>a]:hover:text-foreground md:[&_article>a]:justify-self-end',
+)
 
 export default async function GlossaryPage() {
   const terms = await fetchGlossaryData()
@@ -68,9 +84,7 @@ export default async function GlossaryPage() {
   const jsonLd = getGlossaryDefinedTermSetSchema(
     terms.map((t) => ({
       term: t.term,
-      definition: t.definition,
       slug: t.slug,
-      lessonNumber: t.firstTaughtLesson,
     }))
   )
 
@@ -84,11 +98,11 @@ export default async function GlossaryPage() {
       >
         <GlossarySearch total={terms.length} />
         <p className="mt-2 text-[0.9375rem] text-ink-muted">
-          Looking for structured decision models? Explore our{' '}
+          For ways to make a decision, see the{' '}
           <Link href="/frameworks" className={LINK_TEXT}>
-            Frameworks &amp; Mental Models
-          </Link>{' '}
-          collection.
+            frameworks
+          </Link>
+          .
         </p>
       </PageHead>
 
@@ -141,30 +155,20 @@ export default async function GlossaryPage() {
                   <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-ink-muted transition-transform duration-200 ease-out-quint group-open/letter:rotate-180 motion-reduce:transition-none" />
                 </summary>
 
-                <div className={HAIRLINE_ROWS}>
+                <div className={ROWS}>
                   {letterTerms.map((item) => (
                     <article
                       key={item.slug}
                       id={item.slug}
                       data-term
-                      className={cn(UNDER_BAR, 'grid gap-x-8 gap-y-1.5 py-[1.375rem] md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)_5rem] md:items-baseline')}
                     >
-                      <h3 className="font-display text-[1.1875rem] font-semibold leading-snug tracking-[-0.022em] text-foreground">
-                        <Link
-                          href={glossaryTermPath(item.slug)}
-                          className="relative rounded-sm after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                        >
-                          {item.name}
-                        </Link>
-                        {item.badge && <span className="block font-sans text-[0.875rem] font-normal tracking-normal text-ink-muted">{item.badge}</span>}
+                      <h3>
+                        <Link href={glossaryTermPath(item.slug)}>{item.name}</Link>
+                        {item.badge && <span>{item.badge}</span>}
                       </h3>
-                      <p className="text-[1rem] text-ink-muted text-pretty">{withFullStop(item.definition)}</p>
-                      <Link
-                        href={`/lessons/${item.lessonSlug}`}
-                        prefetch={false}
-                        className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center justify-self-start whitespace-nowrap text-[0.9375rem] no-underline md:justify-self-end')}
-                      >
-                        Lesson {item.firstTaughtLesson}
+                      <p>{withFullStop(item.definition)}</p>
+                      <Link href={`/lessons/${item.lessonSlug}`} prefetch={false}>
+                        {`Lesson ${item.firstTaughtLesson}`}
                       </Link>
                     </article>
                   ))}
@@ -175,12 +179,12 @@ export default async function GlossaryPage() {
         })}
       </div>
 
-      <CtaCard title="Put vocabulary into structured practice" text="Every glossary term connects directly to our hands-on curriculum with interactive quizzes, mental models, and real-world product assignments.">
-        <Link href="/curriculum" className={BUTTON_WHITE}>
-          Explore the {COURSE_TOTALS.lessons} lessons
+      <CtaCard title="See the terms in use" text="Each term links to the lesson that teaches it. Lesson 1 is open without an account.">
+        <Link href="/lessons/lesson-001" className={BUTTON_WHITE}>
+          Read lesson 1
         </Link>
-        <Link href="/frameworks" className={BUTTON_GLASS}>
-          Explore frameworks
+        <Link href="/curriculum" className={BUTTON_GLASS}>
+          See all {COURSE_TOTALS.lessons} lessons
         </Link>
       </CtaCard>
     </div>

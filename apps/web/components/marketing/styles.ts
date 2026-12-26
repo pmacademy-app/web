@@ -28,7 +28,7 @@ export const CONTAINER = 'mx-auto w-full max-w-[1280px] px-5 md:px-10'
 export const BOX_WRAP = 'mx-auto w-full max-w-[1224px] px-2 sm:px-3'
 
 /** Space above each section of a page. */
-export const SECTION_GAP = 'pt-20 md:pt-[clamp(5rem,8vw,7.5rem)]'
+export const SECTION_GAP = 'pt-14 md:pt-[clamp(5rem,8vw,7.5rem)]'
 
 /** Space under the last section, before the closing card or footer. */
 export const SECTION_END = 'pb-24 md:pb-[clamp(6rem,10vw,9.375rem)]'

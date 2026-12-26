@@ -154,7 +154,7 @@ export default async function CurriculumPage() {
       </div>
 
       <CtaCard title="Start with the first lesson" text={`${COURSE_TOTALS.lessons} lessons and ${HOME_CAPSTONES.length} capstones, free.`}>
-        <SignupLink className={BUTTON_WHITE}>Start learning free</SignupLink>
+        <SignupLink className={BUTTON_WHITE}>Create a free account</SignupLink>
       </CtaCard>
     </>
   )

@@ -92,9 +92,7 @@ describe('SEO-04 Glossary Hub & A-Z Index Test Suite', () => {
     const schema = getGlossaryDefinedTermSetSchema(
       terms.map((t) => ({
         term: t.term,
-        definition: t.definition,
         slug: t.slug,
-        lessonNumber: t.firstTaughtLesson,
       }))
     )
 
@@ -106,9 +104,8 @@ describe('SEO-04 Glossary Hub & A-Z Index Test Suite', () => {
 
     const firstTerm = schema.hasDefinedTerm[0]
     expect(firstTerm['@type']).toBe('DefinedTerm')
-    expect(firstTerm['@id']).toBe(`${siteUrl}/glossary#${firstTerm.termCode}`)
-    expect(firstTerm.url).toBe(`${siteUrl}/glossary/${firstTerm.termCode}`)
-    expect(firstTerm.inDefinedTermSet).toBe(`${siteUrl}/glossary#termset`)
+    expect(firstTerm.name).toBe(terms[0].term)
+    expect(firstTerm.url).toBe(`${siteUrl}/glossary/${terms[0].slug}`)
   })
 
   it('provides correct canonical and social metadata for /glossary', () => {

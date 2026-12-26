@@ -121,12 +121,12 @@ export function FrameworksExplorer({ frameworks, details = [], header }: Framewo
             Models from the lessons
           </h2>
           <p className="mt-3.5 text-ink-muted">
-            {frameworks.length} teaching models used across the curriculum. Some are Prodily&apos;s own, many build on established work.
+            {frameworks.length} models used in the lessons. Some are Prodily&apos;s own, many build on established work.
           </p>
           <p className="mt-4 text-[0.9375rem] text-ink-muted">
-            Looking for quick definitions of individual terms?{' '}
+            For the meaning of a single term, see the{' '}
             <Link href="/glossary" className={cn(LINK_TEXT, 'inline-flex min-h-11 items-center')}>
-              Browse the A to Z glossary
+              glossary
             </Link>
           </p>
         </div>

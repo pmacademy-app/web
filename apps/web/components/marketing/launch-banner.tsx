@@ -67,8 +67,8 @@ export function LaunchBanner() {
     >
       <div className="mx-auto flex h-full max-w-[1200px] items-center justify-center gap-2 pl-5 pr-2 lg:px-6">
         <p className="min-w-0 truncate text-body-sm font-medium">
-          <span className="sm:hidden">We are live on Product Hunt.</span>
-          <span className="hidden sm:inline">We are live on Product Hunt. Come and say hello.</span>
+          <span className="sm:hidden">Find us on Product Hunt.</span>
+          <span className="hidden sm:inline">Find us on Product Hunt. Come and say hello.</span>
         </p>
         <a
           href={PRODUCT_HUNT_LAUNCH_URL}

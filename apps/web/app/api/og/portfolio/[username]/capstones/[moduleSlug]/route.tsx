@@ -40,8 +40,6 @@ function Frame({ children }: { children: React.ReactNode }) {
         flexDirection: 'column',
         justifyContent: 'space-between',
         backgroundColor: OG.background,
-        backgroundImage:
-          'radial-gradient(circle at 12% 15%, rgba(1, 158, 117, 0.10), transparent 45%), radial-gradient(circle at 88% 85%, rgba(217, 139, 36, 0.08), transparent 45%)',
         color: OG.foreground,
         fontFamily: 'sans-serif',
         padding: '64px',

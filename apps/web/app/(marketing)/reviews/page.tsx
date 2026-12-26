@@ -88,11 +88,11 @@ export default async function ReviewsPage() {
 
       <CtaCard title="Ready to build your own product experience?">
         <SignupLink className={BUTTON_WHITE}>
-          Start learning free
+          Create a free account
           <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
         </SignupLink>
         <Link href="/curriculum" className={BUTTON_GLASS}>
-          Explore the curriculum
+          See all 90 lessons
           <ArrowRight size={16} aria-hidden="true" className={ARROW_NUDGE} />
         </Link>
       </CtaCard>

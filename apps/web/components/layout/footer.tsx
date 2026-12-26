@@ -85,10 +85,10 @@ export function Footer() {
                   className="h-11 w-auto"
                 />
               </Link>
-              <p className="mb-[1.375rem] mt-[1.125rem] max-w-[15em] text-[0.96875rem] leading-[1.55] text-ink-muted">
+              <p className="mb-4 mt-3 max-w-[15em] max-md:max-w-none md:mb-[1.375rem] md:mt-[1.125rem] text-[0.96875rem] leading-[1.55] text-ink-muted">
                 Learn product. Build the work. Show the proof.
               </p>
-              <p className="mb-2.5 text-[0.9375rem] font-medium">Follow Prodily</p>
+              <p className="mb-2.5 text-[0.9375rem] font-medium max-md:sr-only">Follow Prodily</p>
               <SocialLinks named className="flex-wrap" />
             </div>
 
@@ -112,7 +112,8 @@ export function Footer() {
             })}
           </div>
 
-          <div className="grid gap-5 border-t border-border bg-surface-muted/50 p-[1.375rem] text-[0.90625rem] text-ink-muted md:gap-3 md:px-12 md:py-[1.625rem]">
+          {/* Left off phones: Frameworks and Blog are already in the columns above. */}
+          <div className="grid gap-5 border-t border-border bg-surface-muted/50 p-[1.375rem] text-[0.90625rem] text-ink-muted max-md:hidden md:gap-3 md:px-12 md:py-[1.625rem]">
             {FOOTER_LINK_ROWS.map((row) => (
               <div key={row.heading} className="grid gap-1 md:grid-cols-[12.5rem_minmax(0,1fr)] md:items-center md:gap-5">
                 <p>{row.heading}</p>
@@ -146,7 +147,7 @@ export function Footer() {
               Found a bug or issue?
             </TrackedLink>
           </div>
-          <div className="flex w-full flex-wrap items-center gap-3 md:w-auto [&>*]:w-full md:[&>*]:w-auto">
+          <div className="flex w-full flex-wrap items-center gap-3 md:w-auto max-sm:[&>*]:min-w-0 max-sm:[&>*]:flex-1 max-sm:[&_span.text-ink-muted]:hidden">
             <a href={PRODUCT_HUNT_LAUNCH_URL} target="_blank" rel="noopener noreferrer" className={CHIP_LINK}>
               <ChipFace
                 mark={<ArrowUpRight size={14} strokeWidth={2.5} />}

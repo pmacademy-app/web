@@ -16,7 +16,6 @@ import { cn } from '@/lib/utils'
 
 interface FinalCtaLinkProps {
   location?: HeroCTALocation
-  label?: string
   signedInLabel?: string
   signedInPath?: string
   className?: string
@@ -24,7 +23,6 @@ interface FinalCtaLinkProps {
 
 export function FinalCtaLink({
   location = 'final_cta',
-  label = 'Start learning free',
   signedInLabel = 'Go to dashboard',
   signedInPath = '/dashboard',
   className = BUTTON_WHITE,
@@ -43,7 +41,7 @@ export function FinalCtaLink({
 
   return (
     <Link href={signupHref} onClick={() => trackHeroCTAClick(location)} className={style}>
-      {label}
+      Create a free account
     </Link>
   )
 }

@@ -16,7 +16,7 @@ export const revalidate = 300
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 const title = 'Product Management Blog: Interviews, Careers and Templates | Prodily'
 const description =
-  'Worked interview answers, filled-in templates, career guides and honest comparisons for people starting out in product management. A new post every day.'
+  'Worked interview answers, filled-in templates, career guides and honest comparisons for people starting out in product management. New posts most days.'
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -86,7 +86,7 @@ export default async function BlogPage() {
       </div>
 
       <CtaCard title="Practise this for free" text={`${COURSE_TOTALS.lessons} lessons and ${HOME_CAPSTONES.length} capstones, free.`}>
-        <SignupLink className={BUTTON_WHITE}>Start learning free</SignupLink>
+        <SignupLink className={BUTTON_WHITE}>Create a free account</SignupLink>
       </CtaCard>
     </div>
   )

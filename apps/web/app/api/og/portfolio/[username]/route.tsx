@@ -120,8 +120,6 @@ export async function GET(request: Request, { params }: RouteProps) {
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: OG.background,
-              backgroundImage:
-                `radial-gradient(circle at 12% 15%, rgba(1, 158, 117, 0.10), transparent 45%), radial-gradient(circle at 88% 85%, rgba(217, 139, 36, 0.08), transparent 45%)`,
               color: OG.foreground,
               fontFamily: 'sans-serif',
               padding: '60px',
@@ -239,8 +237,6 @@ export async function GET(request: Request, { params }: RouteProps) {
             flexDirection: 'column',
             justifyContent: 'space-between',
             backgroundColor: OG.background,
-            backgroundImage:
-              `radial-gradient(circle at 6% 10%, rgba(1, 158, 117, 0.12), transparent 42%), radial-gradient(circle at 94% 90%, rgba(217, 139, 36, 0.08), transparent 42%)`,
             color: OG.foreground,
             fontFamily: 'sans-serif',
             padding: '48px 56px',

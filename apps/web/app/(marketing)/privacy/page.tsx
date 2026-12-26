@@ -109,7 +109,7 @@ export default function PrivacyPage() {
               <strong className="text-foreground">Learner Profile:</strong> Your optional display name, handle (username), avatar image, bio, target role, target company, career stage, and professional links (LinkedIn, GitHub, Twitter). Your portfolio is <strong className="text-foreground">public by default</strong>. It gets a public address once you choose a username, and you can make it private in Settings. A separate setting controls whether you are listed on our public learners page and homepage with your name, photo, level, badge count and finished lesson count. It is off for new accounts. It started switched on for learners who already had a public portfolio when the page launched, unless they had left the leaderboard. You can switch it off in Settings at any time.
             </li>
             <li>
-              <strong className="text-foreground">Learning Activity & Progress:</strong> Completed lesson records, quiz attempt scores, total XP earned (recorded via an immutable progress ledger), active streaks, spaced-repetition (SRS) flashcard schedules, lesson bookmarks, and private self-reflection notes.
+              <strong className="text-foreground">Learning Activity & Progress:</strong> Completed lesson records, quiz attempt scores, total XP earned (recorded via an immutable progress ledger), active streaks, spaced-repetition (SRS) flashcard schedules, and private self-reflection notes.
             </li>
             <li>
               <strong className="text-foreground">Study Time & Flashcard Answers:</strong> We record the minutes you spend on each lesson, how far you read it, and whether you remembered each flashcard you reviewed. We keep these records for 90 days, then keep only totals without names.
@@ -224,7 +224,7 @@ export default function PrivacyPage() {
             <li><strong className="text-foreground">Authentication session cookies</strong> (`sb-access-token`, `sb-refresh-token`): HTTP-only cookies required to keep you signed in. Without them the Service cannot function, so they are not subject to consent.</li>
             <li><strong className="text-foreground">Signed-in hint cookie</strong> (`prodily_signed_in`): Holds only the value `1` while you are signed in, for up to 30 days, so public pages can show the right button without asking our server. It contains no account details and is removed when you sign out.</li>
             <li><strong className="text-foreground">Cookie preference cookie</strong> (`prodily_cookie_consent`): Records the choice you make in the cookie banner, for 180 days, so we do not ask again.</li>
-            <li><strong className="text-foreground">Local storage preferences:</strong> UI theme selection (`dark`, `light`, `system`), active tab state, and a client-side curriculum search index cache. Stored in your browser only and never sent to us.</li>
+            <li><strong className="text-foreground">Local storage preferences:</strong> Unfinished onboarding answers, a backup of the capstone you are writing, whether the sidebar is open, and which banners and messages you have already seen or closed. Stored in your browser only and never sent to us.</li>
           </ul>
 
           <p className="text-[1rem] font-bold text-foreground pt-2">Optional, set only after you accept</p>

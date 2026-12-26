@@ -25,6 +25,7 @@ import { getLessonSchema, getBreadcrumbSchema } from '@/lib/schema'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
 import { lessonPath } from '@/lib/curriculum/lesson-url'
 import { appHref } from '@/lib/hosts'
+import { contentOgCardPath } from '@/lib/og/card-paths'
 import { cn } from '@/lib/utils'
 
 export const revalidate = 3600
@@ -72,7 +73,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       url: canonicalUrl,
       type: 'article',
       images: [{
-        url: `${siteUrl}${BRAND.assets.ogImage}`,
+        url: `${siteUrl}${contentOgCardPath('lessons', slug)}`,
         width: BRAND.assets.ogImageDimensions.width,
         height: BRAND.assets.ogImageDimensions.height,
         alt: lesson.title,
@@ -82,7 +83,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       card: 'summary_large_image',
       title: pageTitle,
       description,
-      images: [`${siteUrl}${BRAND.assets.ogImage}`],
+      images: [`${siteUrl}${contentOgCardPath('lessons', slug)}`],
     },
   }
 }
@@ -243,12 +244,12 @@ export default async function PublicLessonPage({ params }: PageProps) {
               Ready to test your product judgment?
             </h2>
             <p className="mt-3 max-w-[46ch] text-ink-body">
-              {isSample
+              {slug === 'lesson-001'
                 ? 'A free account opens the quiz, saves your progress and takes you to the next lesson.'
-                : `Finish the lesson, take the quiz for ${position.label} and see your skill radar grow.`}
+                : 'A free account opens the quizzes and saves your progress. Lessons open in order within each module.'}
             </p>
             <Link href={signupHref} className={cn(BUTTON_PRIMARY, 'mt-6 max-w-full whitespace-normal text-center')}>
-              <span>{isSample ? 'Take the quiz, free' : `Start ${position.label} free`}</span>
+              Create a free account
             </Link>
           </section>
 
@@ -279,7 +280,7 @@ export default async function PublicLessonPage({ params }: PageProps) {
                 ) : null}
               </div>
               <Link href={signupHref} className={BUTTON_PRIMARY}>
-                Save your progress, free
+                Create a free account
               </Link>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6">

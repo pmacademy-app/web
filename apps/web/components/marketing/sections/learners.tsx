@@ -14,6 +14,7 @@ import { getDirectoryLearners } from '@/lib/portfolio/learner-directory'
 import { cn } from '@/lib/utils'
 
 const MINIMUM_TO_RENDER = 3
+/** Phones show the first three. */
 const SHOWN = 5
 
 export async function LearnersSection() {
@@ -37,7 +38,7 @@ export async function LearnersSection() {
           <ArrowRight size={18} aria-hidden="true" className={ARROW_NUDGE} />
         </Link>
       </div>
-      <ol className={HAIRLINE_ROWS}>
+      <ol className={cn(HAIRLINE_ROWS, 'max-md:[&>*:nth-child(3)]:border-b max-md:[&>*:nth-child(n+4)]:hidden')}>
         {learners.slice(0, SHOWN).map((learner, index) => (
           <LearnerRow key={learner.username} learner={learner} rank={index + 1} />
         ))}

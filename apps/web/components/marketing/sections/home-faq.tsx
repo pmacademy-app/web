@@ -35,14 +35,14 @@ export function HomeFaqSection() {
       className={cn(
         CONTAINER,
         SCROLL_OFFSET,
-        'grid gap-6 pt-24 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:gap-12 md:pt-[clamp(6rem,11vw,10rem)] md:pb-10',
+        'grid gap-6 pt-14 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:gap-12 md:pt-[clamp(6rem,11vw,10rem)] md:pb-10',
       )}
     >
       <div>
         <h2 id="faq-heading" className={SECTION_TITLE}>
           Questions
         </h2>
-        <p className="mt-3 text-[0.9375rem] text-ink-muted">
+        <p className="mt-3 text-[0.9375rem] text-ink-muted max-md:hidden">
           Lesson 1 is open to everyone.{' '}
           <TrackedLink
             href="/curriculum"
