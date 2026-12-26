@@ -138,9 +138,9 @@ export default async function GlossaryTermPage({ params }: PageProps) {
         </ul>
       </SplitSection>
 
-      <CtaCard title={`Put ${plainGlossaryText(item.name)} into practice`} text="Learn it in context with interactive lessons, quizzes, and real product assignments.">
+      <CtaCard title={`See ${plainGlossaryText(item.name)} in a lesson`} text={`Lesson ${item.firstTaughtLesson} teaches it with examples and a quiz. The course is free.`}>
         <Link href={glossarySignupHref(item.slug)} className={BUTTON_WHITE}>
-          Start learning free
+          Create a free account
         </Link>
         <Link href="/glossary" className={BUTTON_GLASS}>
           Back to the full glossary

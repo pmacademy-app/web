@@ -120,8 +120,6 @@ export async function GET(request: Request, { params }: RouteProps) {
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: OG.background,
-              backgroundImage:
-                `radial-gradient(circle at 12% 15%, rgba(1, 158, 117, 0.10), transparent 45%), radial-gradient(circle at 88% 85%, rgba(217, 139, 36, 0.08), transparent 45%)`,
               color: OG.foreground,
               fontFamily: 'sans-serif',
               padding: '60px',
@@ -139,12 +137,10 @@ export async function GET(request: Request, { params }: RouteProps) {
                 color: OG.muted,
                 fontSize: '16px',
                 fontWeight: 700,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
                 marginBottom: '28px',
               }}
             >
-              🔒 Private Portfolio
+              Private portfolio
             </div>
 
             <div
@@ -189,8 +185,6 @@ export async function GET(request: Request, { params }: RouteProps) {
                 fontSize: '15px',
                 color: OG.primary,
                 fontWeight: 700,
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
               }}
             >
               <span>{BRAND.company}</span>
@@ -239,8 +233,6 @@ export async function GET(request: Request, { params }: RouteProps) {
             flexDirection: 'column',
             justifyContent: 'space-between',
             backgroundColor: OG.background,
-            backgroundImage:
-              `radial-gradient(circle at 6% 10%, rgba(1, 158, 117, 0.12), transparent 42%), radial-gradient(circle at 94% 90%, rgba(217, 139, 36, 0.08), transparent 42%)`,
             color: OG.foreground,
             fontFamily: 'sans-serif',
             padding: '48px 56px',
@@ -288,14 +280,12 @@ export async function GET(request: Request, { params }: RouteProps) {
                 borderRadius: '9999px',
                 backgroundColor: user.isFellow ? 'rgba(217, 139, 36, 0.12)' : OG.surface,
                 border: user.isFellow ? `1px solid rgba(217, 139, 36, 0.4)` : `1px solid ${OG.border}`,
-                color: user.isFellow ? OG.accent : OG.foreground,
+                color: OG.foreground,
                 fontSize: '15px',
                 fontWeight: 700,
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
               }}
             >
-              {user.isFellow ? '★ PM Fellow at Prodily' : 'Product Portfolio'}
+              {user.isFellow ? 'PM Fellow at Prodily' : 'Product Portfolio'}
             </div>
           </div>
 
@@ -375,7 +365,7 @@ export async function GET(request: Request, { params }: RouteProps) {
                     style={{
                       fontSize: '19px',
                       fontWeight: user.isFellow ? 700 : 600,
-                      color: user.isFellow ? OG.accent : OG.muted,
+                      color: user.isFellow ? OG.foreground : OG.muted,
                     }}
                   >
                     {user.isFellow ? 'Product Management Fellow at Prodily' : 'Product Management Portfolio'}
@@ -451,8 +441,6 @@ export async function GET(request: Request, { params }: RouteProps) {
                     fontSize: '12px',
                     color: OG.muted,
                     fontWeight: 700,
-                    letterSpacing: '0.08em',
-                    textTransform: 'uppercase',
                   }}
                 >
                   Applied Proof of Work
@@ -503,8 +491,6 @@ export async function GET(request: Request, { params }: RouteProps) {
                     fontSize: '12px',
                     color: OG.muted,
                     fontWeight: 700,
-                    letterSpacing: '0.08em',
-                    textTransform: 'uppercase',
                   }}
                 >
                   Topics studied

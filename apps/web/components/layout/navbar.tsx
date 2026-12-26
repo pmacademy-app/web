@@ -61,7 +61,7 @@ function NavLink({ href, label, current }: { href: string; label: string; curren
 // ─── Session-aware CTA ────────────────────────────────────────────────────────
 
 /**
- * "Start learning free" for visitors, "Go to dashboard" once the session check says the
+ * "Create a free account" for visitors, "Go to dashboard" once the session check says the
  * visitor is signed in. Both links sit in the same grid cell and only visibility
  * changes, so the cell is always as wide as the longer label and the header never
  * reflows when the answer arrives. `invisible` also removes the hidden link from the
@@ -91,7 +91,7 @@ function SessionCTA({
         }}
         className={cn(sizing, '[grid-area:1/1]', authenticated && 'invisible')}
       >
-        <span>Start learning free</span>
+        <span>Create a free account</span>
       </Link>
       <Link
         href={DASHBOARD_HREF}

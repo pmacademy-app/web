@@ -17,6 +17,7 @@ import { BRAND } from '@/lib/brand'
 import { blogPostPath, blogSignupHref, fetchBlogPosts, formatPostDate, readingMinutes, relatedPosts } from '@/lib/blog'
 import { getBlogPostingSchema, getBreadcrumbSchema, getFAQPageSchema } from '@/lib/schema'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
+import { contentOgCardPath } from '@/lib/og/card-paths'
 import { cn } from '@/lib/utils'
 
 // A scheduled post is a 404 until its publishAt time. This is how long that answer is kept.
@@ -55,7 +56,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
   const url = `${siteUrl}${blogPostPath(post.slug)}`
-  const image = `${siteUrl}${BRAND.assets.ogImage}`
+  const image = `${siteUrl}${contentOgCardPath('blog', post.slug)}`
   return {
     title: post.seoTitle,
     description: post.description,
@@ -143,11 +144,11 @@ export default async function BlogPostPage({ params }: PageProps) {
         <section className={cn(TINT_PANEL, 'mt-14 space-y-5 p-6 md:p-9')}>
           <h2 className={CARD_TITLE}>Practise this for free</h2>
           <p className="text-ink-muted">
-            Prodily teaches product management in 90 short lessons with quizzes, flashcards and portfolio projects.
+            Prodily teaches product management in 90 lessons with quizzes, flashcards and nine capstones.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link href={blogSignupHref(post.slug)} className={BUTTON_PRIMARY}>
-              Start learning free
+              Create a free account
             </Link>
             <Link href={`/lessons/${post.lesson}`} className={BUTTON_SECONDARY}>
               Read the matching lesson
@@ -165,7 +166,7 @@ export default async function BlogPostPage({ params }: PageProps) {
             ))}
           </ul>
           <p className="mt-4 text-[0.875rem] text-ink-muted">
-            Researched and drafted with AI, then checked against the sources above. Spotted a mistake?{' '}
+            Researched and drafted with AI. Spotted a mistake?{' '}
             <Link href="/contact" className={LINK_TEXT}>Tell us</Link>.
           </p>
         </section>

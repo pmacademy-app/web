@@ -82,7 +82,7 @@ function Quiz({ quiz, answer, onAnswer }: { quiz: SampleQuiz; answer: number | n
 }
 
 export function ProductWindow({ moduleTitle, lessons, quiz, lesson, capstone, portfolio }: ProductWindowProps) {
-  const [tab, setTab] = useState('capstone')
+  const [tab, setTab] = useState('lesson')
   const [answer, setAnswer] = useState<number | null>(null)
 
   const tabs = [
@@ -98,7 +98,7 @@ export function ProductWindow({ moduleTitle, lessons, quiz, lesson, capstone, po
       <Tabs.List
         activateOnFocus
         aria-label="See the product"
-        className="mt-10 mb-3 flex justify-center rounded-[1.0625rem] bg-foreground/40 p-[0.3125rem] md:mx-auto md:mt-[3.25rem] md:mb-[1.125rem] md:w-max md:gap-1"
+        className="mt-8 mb-3 flex justify-center rounded-[1.0625rem] bg-foreground/40 p-[0.3125rem] md:mx-auto md:mt-[3.25rem] md:mb-[1.125rem] md:w-max md:gap-1"
       >
         {tabs.map(({ id, label }) => (
           <Tabs.Tab
@@ -116,7 +116,7 @@ export function ProductWindow({ moduleTitle, lessons, quiz, lesson, capstone, po
       </Tabs.List>
 
       <div className="mx-auto max-w-[70rem] rounded-t-[1.25rem] bg-surface/30 px-1.5 pt-1.5 md:rounded-t-[1.625rem] md:px-[0.5625rem] md:pt-[0.5625rem]">
-        <div className="flex min-h-[40rem] overflow-hidden rounded-t-[0.9375rem] bg-surface text-left text-foreground md:min-h-[34.625rem] md:rounded-t-[1.125rem]">
+        <div className="flex min-h-[22rem] overflow-hidden rounded-t-[0.9375rem] bg-surface text-left text-foreground md:min-h-[34.625rem] md:rounded-t-[1.125rem]">
           <div
             className={cn(
               'w-[17.875rem] shrink-0 border-r border-border bg-surface-muted/60 pt-[1.875rem] pr-3.5 pl-[1.125rem] max-md:hidden',

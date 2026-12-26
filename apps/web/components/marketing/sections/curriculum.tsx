@@ -18,7 +18,7 @@ export function CurriculumSection() {
       id="curriculum"
       aria-labelledby="curriculum-heading"
       data-home-section="curriculum"
-      className={cn(CONTAINER, SCROLL_OFFSET, 'pt-24 md:pt-[clamp(6rem,11vw,10rem)]')}
+      className={cn(CONTAINER, SCROLL_OFFSET, 'pt-14 md:pt-[clamp(6rem,11vw,10rem)]')}
     >
       <CurriculumViewTracker />
       <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-3.5">

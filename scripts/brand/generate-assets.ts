@@ -155,7 +155,7 @@ async function generateBrandingAssets() {
 </svg>`;
   fs.writeFileSync(path.join(publicBrandDir, 'safari-pinned-tab.svg'), safariSvg);
 
-  // og-image.png is no longer generated here. It is a hand-authored 1200x630 card rendered from
+  // og-image.jpg is not generated here. It is a hand-authored 1200x630 card rendered from
   // scripts/brand/og-image.source.html (see the comment at the top of that file).
 
   // ─── 2. Raster assets (via sharp) ──────────────────────────────────────────

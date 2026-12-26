@@ -90,7 +90,7 @@ export default async function LearnersPage() {
         text="Finish a lesson, choose a username, then switch on “Show me on the learners page” in Settings."
       >
         <Link href="/lessons/lesson-001" className={BUTTON_WHITE}>
-          Start with Lesson 1
+          Read lesson 1
         </Link>
         <Link href={appHref('/settings?tab=portfolio')} className={BUTTON_GLASS}>
           Open Settings

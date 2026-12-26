@@ -144,7 +144,7 @@ export default function ReadingListPage() {
         text="Each lesson turns these ideas into a quiz, flashcards and a short reflection."
       >
         <Link href="/curriculum" className={BUTTON_WHITE}>
-          Explore the {COURSE_TOTALS.lessons} lessons
+          See all {COURSE_TOTALS.lessons} lessons
         </Link>
         <Link href="/glossary" className={BUTTON_GLASS}>
           Open the glossary

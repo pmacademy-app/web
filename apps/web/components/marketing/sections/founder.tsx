@@ -11,7 +11,7 @@ export function FounderSection() {
       data-home-section="founder"
       className={cn(
         CONTAINER,
-        'grid items-center gap-9 pt-24 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:gap-[clamp(2.5rem,7vw,6rem)] md:pt-[clamp(6rem,11vw,10rem)]',
+        'grid items-center gap-5 pt-14 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:gap-[clamp(2.5rem,7vw,6rem)] md:pt-[clamp(6rem,11vw,10rem)]',
       )}
     >
       <Image
@@ -19,8 +19,8 @@ export function FounderSection() {
         alt="Aditya Gangwani"
         width={880}
         height={1100}
-        sizes="(min-width: 48rem) 26rem, 100vw"
-        className="h-auto w-full rounded-[1.375rem] object-cover max-md:aspect-square max-md:object-top md:rounded-[1.875rem]"
+        sizes="(min-width: 48rem) 26rem, 5rem"
+        className="h-auto w-full rounded-[1.375rem] object-cover max-md:aspect-square max-md:w-20 max-md:object-top md:rounded-[1.875rem]"
       />
       <div className="min-w-0">
         <h2 id="founder-heading" className={SECTION_TITLE}>

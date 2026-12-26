@@ -1,76 +1,44 @@
 <!doctype html>
-<!-- Source of apps/web/public/brand/og-image.png (1200x630). Re-render with headless Edge or Chrome:
+<!-- Source of apps/web/public/brand/og-image.jpg (1200x630, saved as JPG at quality 86): the homepage in one picture, white
+     document on the cloud sky. Re-render with headless Edge or Chrome:
      msedge --headless=new --hide-scrollbars --allow-file-access-from-files --force-device-scale-factor=1 --window-size=1200,630 --virtual-time-budget=8000 --screenshot=og-image.png scripts/brand/og-image.source.html
-     No numbers or claims beyond the course facts: 90 lessons, 9 modules, 9 capstones, free. -->
-<html><head><meta charset="utf-8">
+     then, from apps/web: node -e "require('sharp')('og-image.png').jpeg({ quality: 86, mozjpeg: true }).toFile('public/brand/og-image.jpg')"
+     The document is the made-up example in apps/web/config/marketing.ts. No learner counts or outcomes.
+     Lesson and blog cards are drawn by apps/web/lib/og/content-card.tsx. -->
+<html lang="en"><head><meta charset="utf-8"><title>Prodily share image</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700;800&family=Wix+Madefor+Text:wght@400;500;600&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:1200px;height:630px;overflow:hidden}
-body{font-family:'Inter','Segoe UI',Arial,sans-serif;color:#011229;background:#fbfdfc;position:relative}
-.wash{position:absolute;right:-180px;top:-120px;width:760px;height:900px;border-radius:50%;background:radial-gradient(circle at 40% 45%,#e3f5ee 0%,#f1faf6 55%,rgba(251,253,252,0) 72%)}
-.left{position:absolute;left:68px;top:56px;width:640px}
-.logo{height:72px;display:block;margin-left:-14px}
-h1{margin-top:78px;font-size:48px;white-space:nowrap;line-height:1.08;font-weight:800;letter-spacing:-0.025em}
-h1 .g{color:#019E75}
-.chips{margin-top:40px;display:flex;gap:12px}
-.chip{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #dcebe5;border-radius:999px;padding:11px 20px;font-size:21px;font-weight:600;color:#0b2a24}
-.chip i{width:10px;height:10px;border-radius:50%;background:#019E75;display:block}
-.url{position:absolute;left:68px;bottom:54px;display:flex;align-items:center;gap:12px;background:#011229;color:#fff;border-radius:999px;padding:14px 26px;font-size:24px;font-weight:700;letter-spacing:.01em}
-.card{position:absolute;background:#fff;border-radius:20px;box-shadow:0 14px 38px rgba(1,18,41,.10),0 2px 6px rgba(1,18,41,.06);padding:20px 22px}
-.card h4{font-size:13px;letter-spacing:.14em;color:#5b6b72;font-weight:700;text-transform:uppercase;margin-bottom:14px}
-.bar{height:12px;border-radius:7px;background:#e9efec}
-.bar.g{background:#019E75}.bar.lg{background:#8fd6bf}
-/* portfolio card */
-.c1{left:792px;top:44px;width:340px;transform:rotate(1.2deg)}
-.c1 .row{display:flex;gap:12px;align-items:center;margin-bottom:12px}
-.c1 .dot{width:34px;height:34px;border-radius:10px;background:#e3f5ee;display:grid;place-items:center}
-.c1 .dot b{width:14px;height:14px;border-radius:4px;background:#019E75;display:block}
-.tag{display:inline-block;margin-top:6px;background:#e3f5ee;color:#0b6b52;font-weight:700;font-size:14px;border-radius:8px;padding:6px 12px}
-/* roadmap */
-.c2{left:742px;top:232px;width:360px;transform:rotate(-1.4deg)}
-.q{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12px;color:#7a8a90;font-weight:700;margin-bottom:10px}
-.g1{margin-bottom:9px;height:12px;border-radius:7px}
-/* matrix */
-.c3{left:880px;top:392px;width:250px;transform:rotate(1deg)}
-.m{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px;height:116px}
-.m div{border-radius:10px;background:#f0f5f3}
-.m .hi{background:#d8f1e8;display:grid;place-items:center;color:#019E75;font-size:30px}
-/* checklist */
-.c4{left:716px;top:446px;width:236px;transform:rotate(-1deg)}
-.ck{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:600;margin-bottom:10px}
-.ck s{width:22px;height:22px;border-radius:50%;background:#019E75;display:grid;place-items:center;color:#fff;font-size:13px;text-decoration:none;font-weight:800}
+body{position:relative;font-family:'Wix Madefor Text','Segoe UI',Arial,sans-serif;color:#011229;background:linear-gradient(90deg,rgb(1 36 34/.78),rgb(1 36 34/.62) 48%,rgb(1 36 34/0) 72%),url('../../apps/web/public/brand/og-sky.jpg') center/cover}
+.left{position:absolute;left:64px;top:60px;width:610px;color:#fff}
+.logo{display:inline-flex;align-items:center;gap:12px;background:#fff;color:#011229;border-radius:16px;padding:12px 22px 12px 16px;font:800 30px/1 'Wix Madefor Display';letter-spacing:-.03em}
+.logo img{height:38px}
+h1{margin-top:64px;font:700 62px/1.06 'Wix Madefor Display';letter-spacing:-.035em}
+.sub{margin-top:28px;font-size:27px;font-weight:500;color:#E6F2EC}
+.sheet{position:absolute;left:716px;top:60px;width:424px;height:620px;background:#fff;border-radius:22px;padding:38px 38px;box-shadow:0 0 0 9px rgb(255 255 255/.28)}
+.k{font-size:17px;color:#4B5A66}
+h2{margin-top:8px;font:700 35px/1.1 'Wix Madefor Display';letter-spacing:-.035em}
+h3{margin-top:26px;padding-top:22px;border-top:1px solid #DCE5E2;font:700 20px/1.2 'Wix Madefor Display'}
+p.t{margin-top:8px;font-size:18px;line-height:1.5;color:#2B3B4C}
+.bars{margin-top:26px;display:flex;align-items:flex-end;gap:9px}
+.bars div{flex:1;font-size:16px;font-weight:600}
+.bars i{display:block;margin-top:6px;border-radius:6px 6px 0 0;background:#CCECE3}
+.bars .on i{background:#019E75}
 </style></head>
 <body>
-<div class="wash"></div>
 <div class="left">
-  <img class="logo" src="../../apps/web/public/brand/logo-full.svg">
-  <h1>Learn product management.<br>Build a real portfolio.<br><span class="g">Completely free.</span></h1>
-  <div class="chips">
-    <div class="chip"><i></i>90 lessons</div>
-    <div class="chip"><i></i>9 modules</div>
-    <div class="chip"><i></i>9 capstones</div>
+  <div class="logo"><img src="../../apps/web/public/brand/logo-mark.svg" alt="">Prodily</div>
+  <h1>Learn product management. Write your first product document.</h1>
+  <p class="sub">A free course. 90 lessons, 9 capstones.</p>
+</div>
+<div class="sheet">
+  <div class="k">Opportunity Brief, a bill splitting app</div>
+  <h2>Most groups add a bill but never mark it paid</h2>
+  <h3>Problem statement</h3>
+  <p class="t">3,400 groups added a bill last month. Only 1,190 marked one as paid.</p>
+  <div class="bars">
+    <div>5,000<i style="height:200px"></i></div><div>4,500<i style="height:180px"></i></div><div>3,800<i style="height:152px"></i></div><div>3,400<i style="height:136px"></i></div><div class="on">1,190<i style="height:48px"></i></div>
   </div>
-</div>
-<div class="url">prodily.app</div>
-
-<div class="card c1"><h4>Public portfolio</h4>
-  <div class="row"><div class="dot"><b></b></div><div style="flex:1"><div class="bar" style="width:70%;margin-bottom:8px"></div><div class="bar" style="width:46%"></div></div></div>
-  <div class="row"><div class="dot"><b></b></div><div style="flex:1"><div class="bar" style="width:80%;margin-bottom:8px"></div><div class="bar" style="width:38%"></div></div></div>
-  <span class="tag">Capstone: PRD</span>
-</div>
-<div class="card c2"><h4>Product roadmap</h4>
-  <div class="q"><span>Q1</span><span>Q2</span><span>Q3</span><span>Q4</span></div>
-  <div class="bar g g1" style="width:62%"></div>
-  <div class="bar lg g1" style="width:55%;margin-left:25%"></div>
-  <div class="bar g1" style="width:48%;margin-left:48%;background:#dde6e2"></div>
-</div>
-<div class="card c3"><h4>Priority matrix</h4>
-  <div class="m"><div></div><div class="hi">&#9733;</div><div></div><div></div></div>
-</div>
-<div class="card c4"><h4>Every lesson</h4>
-  <div class="ck"><s>&#10003;</s>Understand</div>
-  <div class="ck"><s>&#10003;</s>Practice</div>
-  <div class="ck" style="margin-bottom:0"><s>&#10003;</s>Build</div>
 </div>
 </body></html>

@@ -165,7 +165,7 @@ describe('/curriculum groups lessons by lesson.module', () => {
     const parts = html.split(/<section[^>]*id="module-/)
     for (const part of parts.slice(1)) {
       const slug = part.slice(0, part.indexOf('"'))
-      sections.set(slug, part)
+      sections.set(slug, part.split('</section>')[0])
     }
     expect([...sections.keys()]).toEqual([...MODULE_SLUGS])
 

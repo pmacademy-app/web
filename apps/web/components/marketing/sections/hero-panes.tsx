@@ -35,7 +35,7 @@ export function LessonPane({
       <p className={TITLE}>{title}</p>
       {summary ? <p className="max-w-[33em] text-[1.0625rem] leading-relaxed md:text-[1.1875rem]">{summary}</p> : null}
       {questions.length === WHY.length ? (
-        <dl className="mt-7">
+        <dl className="mt-7 max-md:hidden">
           {questions.map((question, i) => (
             <div key={question} className="grid grid-cols-[5.75rem_minmax(0,1fr)] gap-3 border-t border-border py-4">
               <dt className="font-semibold text-primary">{WHY[i]}</dt>

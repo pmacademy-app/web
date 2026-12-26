@@ -8,6 +8,7 @@ import {
 } from '@/lib/curriculum/module-meta'
 import type { CompiledLesson } from '@/types'
 import type { BlogPost } from '@/lib/blog'
+import { contentOgCardPath } from './og/card-paths'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || BRAND.siteUrl
 
@@ -239,37 +240,21 @@ export function getFAQPageSchema(
 /**
  * 8. DefinedTermSet Schema for /glossary
  */
-export interface GlossarySchemaItem {
-  term: string
-  definition: string
-  slug: string
-  lessonNumber?: number
-}
-
-export function getGlossaryDefinedTermSetSchema(terms: GlossarySchemaItem[]) {
+export function getGlossaryDefinedTermSetSchema(terms: { term: string; slug: string }[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'DefinedTermSet',
     '@id': `${siteUrl}/glossary#termset`,
     name: 'Product Management Glossary: 470+ PM Terms & Mental Models',
-    description:
-      'Comprehensive product management glossary defining core terms, frameworks, discovery techniques, metrics, and failure patterns taught in the Prodily curriculum.',
+    description: 'Product management terms, metrics and failure patterns taught in the Prodily lessons.',
     url: `${siteUrl}/glossary`,
-    hasDefinedTerm: terms.map((t) => {
-      const lessonSlug = t.lessonNumber
-        ? `lesson-${String(t.lessonNumber).padStart(3, '0')}`
-        : null
-      return {
-        '@type': 'DefinedTerm',
-        '@id': `${siteUrl}/glossary#${t.slug}`,
-        name: t.term,
-        description: t.definition,
-        url: `${siteUrl}/glossary/${t.slug}`,
-        inDefinedTermSet: `${siteUrl}/glossary#termset`,
-        termCode: t.slug,
-        ...(lessonSlug ? { sameAs: `${siteUrl}/lessons/${lessonSlug}` } : {}),
-      }
-    }),
+    // Each term page carries its full DefinedTerm (getGlossaryTermSchema); the definition is
+    // left out here because it would send all 479 of them three times.
+    hasDefinedTerm: terms.map((t) => ({
+      '@type': 'DefinedTerm',
+      name: t.term,
+      url: `${siteUrl}/glossary/${t.slug}`,
+    })),
   }
 }
 
@@ -394,7 +379,7 @@ export function getBlogPostingSchema(post: BlogPost) {
     articleSection: post.category,
     url: pageUrl,
     mainEntityOfPage: pageUrl,
-    image: `${siteUrl}${BRAND.assets.ogImage}`,
+    image: `${siteUrl}${contentOgCardPath('blog', post.slug)}`,
     datePublished: post.publishAt,
     dateModified: post.updatedAt ?? post.publishAt,
     author: {

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Minus, Plus } from 'lucide-react'
 import { OpenHashModule } from '@/components/marketing/site/open-hash-module'
 import { CtaCard, PageHead } from '@/components/marketing/site/page-parts'
-import { BUTTON_WHITE, CARD_TITLE, CONTAINER, SCROLL_OFFSET, SECTION_END, SHEET } from '@/components/marketing/styles'
+import { BUTTON_GLASS, BUTTON_WHITE, CARD_TITLE, CONTAINER, SCROLL_OFFSET, SECTION_END, SHEET } from '@/components/marketing/styles'
 import { HOME_CAPSTONES } from '@/config/marketing'
 import { SignupLink } from '@/hooks/use-session-cta'
 import { BRAND } from '@/lib/brand'
@@ -154,7 +154,10 @@ export default async function CurriculumPage() {
       </div>
 
       <CtaCard title="Start with the first lesson" text={`${COURSE_TOTALS.lessons} lessons and ${HOME_CAPSTONES.length} capstones, free.`}>
-        <SignupLink className={BUTTON_WHITE}>Start learning free</SignupLink>
+        <Link href="/lessons/lesson-001" className={BUTTON_WHITE}>
+          Read lesson 1
+        </Link>
+        <SignupLink className={BUTTON_GLASS}>Create a free account</SignupLink>
       </CtaCard>
     </>
   )

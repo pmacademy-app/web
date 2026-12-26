@@ -8,20 +8,21 @@ import { FRAMEWORK_DETAILS } from '@/config/frameworks'
 import { FrameworksExplorer } from '@/components/marketing/frameworks-explorer'
 import { safeJsonLd } from '@/lib/seo/safe-json-ld'
 import { SignupLink } from '@/hooks/use-session-cta'
+import { COURSE_TOTALS } from '@/lib/curriculum/module-meta'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
 
 export const metadata: Metadata = {
   title: { absolute: 'Product Management Frameworks & Mental Models | Prodily' },
   description:
-    'Explore practical product management mental models for discovery, prioritization, strategy, execution, leadership, and product decision-making.',
+    'Ten well-known product management frameworks, each with a worked example and credit to its creator, plus the models used in the Prodily lessons.',
   alternates: {
     canonical: `${siteUrl}/frameworks`,
   },
   openGraph: {
     title: { absolute: 'Product Management Frameworks & Mental Models | Prodily' },
     description:
-      'Explore practical product management mental models for discovery, prioritization, strategy, execution, leadership, and product decision-making.',
+      'Ten well-known product management frameworks, each with a worked example and credit to its creator, plus the models used in the Prodily lessons.',
     url: `${siteUrl}/frameworks`,
     type: 'website',
     images: [
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: { absolute: 'Product Management Frameworks & Mental Models | Prodily' },
-    description: 'Explore practical product management mental models for decision-making.',
+    description: 'Ten well-known product management frameworks, each with a worked example and credit to its creator, plus the models used in the Prodily lessons.',
     images: [BRAND.assets.ogImage],
   },
 }
@@ -67,15 +68,15 @@ export default function FrameworksPage() {
         frameworks={FRAMEWORKS}
         details={FRAMEWORK_DETAILS}
         header={{
-          title: 'The frameworks you use to think through product decisions',
-          lead: 'Well-known frameworks with a worked example and credit to their creators, plus the models used in the lessons.',
+          title: 'Product management frameworks',
+          lead: 'What each one is for, when to use it and a worked example. Below them are the models used in the lessons.',
         }}
       />
 
-      <CtaCard title="Build the thinking behind the frameworks" text="Explore the full curriculum and put these mental models into practice.">
-        <SignupLink className={BUTTON_WHITE}>Start learning free</SignupLink>
+      <CtaCard title="Use a framework on real work" text="Each module ends in a document you write yourself. The course is free.">
+        <SignupLink className={BUTTON_WHITE}>Create a free account</SignupLink>
         <Link href="/curriculum" className={BUTTON_GLASS}>
-          Explore the curriculum
+          See all {COURSE_TOTALS.lessons} lessons
         </Link>
       </CtaCard>
     </div>

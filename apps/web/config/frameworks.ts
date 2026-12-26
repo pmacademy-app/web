@@ -41,15 +41,16 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
     slug: 'rice',
     title: 'RICE Prioritization Framework',
     summary:
-      'A quantitative scoring model designed to rank competing product initiatives across four distinct dimensions: Reach, Impact, Confidence, and Effort. By multiplying Reach, Impact, and Confidence and dividing by Effort, teams derive an objective score that reduces prioritization bias and clarifies roadmap trade-offs.',
+      'Ranks product ideas by four numbers: Reach, Impact, Confidence and Effort. Multiply the first three, divide by Effort, and compare the scores. The four numbers also show what each person is assuming.',
     whenToUse:
-      'Use RICE when evaluating candidate roadmap features, competing backlog initiatives, or quarterly planning bets where multiple stakeholders advocate for pet projects and the team needs an objective, evidence-grounded scoring mechanism.',
+      'Use RICE when you have a list of ideas, everyone has a favourite, and you need one way to compare them.',
     workedExample: {
-      scenario: 'Prioritizing an automated checkout address lookup feature for a retail SaaS platform.',
+      scenario:
+        'Deciding whether to build automatic address lookup at checkout for an online shop.',
       application:
-        'Reach = 6,000 active checkout sessions per month; Impact = 2 (high impact on conversion); Confidence = 80% (0.8, backed by funnel analytics); Effort = 2 person-months. Formula: (6,000 * 2 * 0.8) / 2 = 4,800.',
+        'Reach is 6,000 checkouts a month. Impact is 2, for high. Confidence is 80%, because funnel data backs it. Effort is 2 person-months. (6,000 × 2 × 0.8) ÷ 2 = 4,800.',
       outcome:
-        'The resulting score of 4,800 provides an empirical baseline to compare against other initiatives, making the trade-off explicit to stakeholders.',
+        'The score is 4,800. On its own it means little. Next to the scores of your other ideas, it shows which one to argue for.',
     },
     citation: {
       author: 'Sean McBride',
@@ -70,15 +71,16 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
     slug: 'moscow',
     title: 'MoSCoW Prioritization',
     summary:
-      'A qualitative scoping framework that categorizes deliverables into four clear priority buckets: Must have, Should have, Could have, and Won\'t have this time. It establishes explicit release boundaries so engineering, product, and leadership agree on what is non-negotiable versus what can be dropped if schedules compress.',
+      'Sorts the work for a release into four groups: Must have, Should have, Could have, and Won\'t have this time. Everyone agrees up front on what can be dropped if time runs short.',
     whenToUse:
-      'Use MoSCoW when defining minimum viable product (MVP) scope, planning fixed-deadline sprint cycles, or managing scope creep during time-sensitive delivery milestones.',
+      'Use MoSCoW when the date is fixed and the scope is not, such as a first version or a release that keeps growing.',
     workedExample: {
-      scenario: 'Scoping the v1 launch of a collaborative team document editor.',
+      scenario:
+        'Choosing what goes into the first version of a shared document editor.',
       application:
         'Must have: Real-time text sync, document autosave, and workspace authentication. Should have: Commenting threads and version history. Could have: Custom workspace branding and export to PDF. Won\'t have this time: Offline mode and third-party plugin integrations.',
       outcome:
-        'The engineering squad focuses exclusively on the Must-have baseline first, protecting the committed launch date without quality regressions.',
+        'The team builds the Must haves first. If the date gets tight, everyone already knows what to drop.',
     },
     citation: {
       author: 'Dai Clegg',
@@ -98,15 +100,16 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
     slug: 'kano-model',
     title: 'Kano Model',
     summary:
-      'A customer preference and satisfaction mapping theory that categorizes product features based on how well they satisfy user emotional expectations. Features are classified as Must-be (table stakes), Performance (linear satisfaction), Attractive (unexpected delighters), Indifferent (unnoticed), or Reverse (harmful if present).',
+      'Groups features by how people feel when they are there and when they are missing. Some are expected, some get better the more you add, some are a pleasant surprise, and some nobody notices.',
     whenToUse:
-      'Use the Kano Model when product backlogs risk over-indexing on marginal feature improvements while neglecting foundational baseline expectations or distinctive delighters.',
+      'Use the Kano Model when your backlog is full of small improvements and you are not sure the basics are good enough.',
     workedExample: {
-      scenario: 'Auditing feature investments for a mobile banking application.',
+      scenario:
+        'Deciding where to spend effort on a mobile banking app.',
       application:
-        'Biometric login and zero-latency transaction updates are classified as Must-be requirements (their absence causes customer churn). Real-time spending insights are Performance features (more accurate charts directly increase satisfaction). Automatic subscription cancellation assistance is an Attractive delighter.',
+        'Fingerprint login and instant transaction updates are Must-be: people leave without them. Spending charts are Performance: the more accurate they are, the happier people get. Help with cancelling subscriptions is Attractive: nobody expects it.',
       outcome:
-        'The team avoids building extra cosmetic settings (Indifferent) and instead invests in polishing core transaction reliability while introducing the subscription assistant as a market differentiator.',
+        'The team skips cosmetic settings nobody notices, fixes the basics first, then adds help with cancelling subscriptions as the surprise.',
     },
     citation: {
       author: 'Professor Noriaki Kano',
@@ -131,15 +134,16 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
     slug: 'jobs-to-be-done',
     title: 'Jobs to Be Done (JTBD)',
     summary:
-      'A customer discovery framework asserting that people do not buy products for their functional features, but rather hire them to make specific progress in a defined circumstance. JTBD decomposes user motivations into functional, emotional, and social dimensions to uncover real substitutes and underserved needs.',
+      'People do not buy a product for its features. They hire it to make progress in a particular situation. The framework looks at three sides of that job: what they need to get done, how they want to feel, and how they want to be seen.',
     whenToUse:
-      'Use Jobs to Be Done when user research reveals that customers are using workarounds, when exploring adjacent market opportunities, or when evaluating true competitive alternatives beyond direct category rivals.',
+      'Use Jobs to Be Done when people work around your product, or when you want to know what they would use if it did not exist.',
     workedExample: {
-      scenario: 'Investigating why remote team leads adopt an async standup tool.',
+      scenario:
+        'Finding out why remote team leads start using a written standup tool.',
       application:
-        'Functional job: Know what teammates shipped yesterday without running an hour-long sync meeting. Emotional job: Feel confident that projects are on schedule without feeling like a micromanager. Social job: Signal a modern, autonomous engineering culture to team members.',
+        'Functional job: know what teammates finished yesterday without a long meeting. Emotional job: feel sure the project is on track without checking on everyone. Social job: be seen as a lead who trusts the team.',
       outcome:
-        'The product team shifts focus away from adding video recording features and instead builds summary email digests that give leads peace of mind in under two minutes.',
+        'The team drops its video recording idea and builds a short email summary, because the leads want to stop worrying, not to watch more updates.',
     },
     citation: {
       author: 'Clayton M. Christensen, Bob Moesta, and Anthony Ulwick',
@@ -164,15 +168,16 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
     slug: 'north-star-metric',
     title: 'North Star Metric Framework',
     summary:
-      'A key metric that best expresses the core value delivered to customers and directly drives sustainable business revenue. A sound North Star Metric connects day-to-day product squad outputs to company strategy and decomposes into four primary input levers: breadth, depth, frequency, and efficiency.',
+      'One number that shows how much value customers get from the product. Under it sit a few input metrics that teams can move directly, such as how many people use it, how deeply and how often.',
     whenToUse:
-      'Use the North Star Metric framework when multiple squads lack cross-functional alignment, when teams mistake vanity metrics (such as pageviews) for value delivery, or when structuring squad ownership around input levers.',
+      'Use a North Star Metric when teams pull in different directions, or when the number everyone celebrates, such as page views, says nothing about value.',
     workedExample: {
-      scenario: 'Defining the guiding metric for a team collaboration whiteboard product.',
+      scenario:
+        'Choosing the main metric for a shared whiteboard product.',
       application:
-        'North Star Metric: "Weekly Collaborating Workspaces" (workspaces where 2+ members edit in the same week). Input levers: Breadth (new workspaces created), Depth (average templates utilized per board), Frequency (days active per week per member), Efficiency (invitation-to-join conversion rate).',
+        'North Star Metric: "Weekly Collaborating Workspaces" (workspaces where 2+ members edit in the same week). Inputs: new workspaces created, templates used per board, days active per person each week, and the share of invited people who join.',
       outcome:
-        'Squads align around specific input levers rather than vanity signup numbers, leading directly to higher long-term cohort retention.',
+        'Each team owns one input it can change, and sign-ups alone no longer count as success.',
     },
     citation: {
       author: 'Sean Ellis',
@@ -198,15 +203,16 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
     slug: 'heart-framework',
     title: 'Google HEART Framework',
     summary:
-      'A user experience metric evaluation structure designed to measure product quality and UX health across five distinct dimensions: Happiness, Engagement, Adoption, Retention, and Task Success. Each dimension is paired with the Goals-Signals-Metrics process to translate high-level intent into measurable telemetry.',
+      'Measures user experience in five parts: Happiness, Engagement, Adoption, Retention and Task success. For each part you pick, write the goal, then the signal that shows it, then the metric.',
     whenToUse:
-      'Use the HEART framework when redesigning key user flows, evaluating digital product health, or resolving disagreements between UX designers and engineers over what constitutes quality.',
+      'Use HEART when you redesign an important flow, or when design and engineering disagree about whether it got better.',
     workedExample: {
-      scenario: 'Evaluating the UX health of an analytics dashboard builder.',
+      scenario:
+        'Checking whether an analytics dashboard builder is easy to use.',
       application:
-        'Goal: Enable users to build custom charts with minimal cognitive effort. Signal: User completes chart creation without navigating back or opening support docs. Metric: Task Success rate exceeding 88%, accompanied by Happiness rating (in-app CSAT) above 4.4 out of 5.',
+        'Goal: people can build a chart without help. Signal: they finish one without going back or opening the help pages. Metrics: more than 88% finish (Task success), and they rate it above 4.4 out of 5 (Happiness).',
       outcome:
-        'The team identifies that high daily time spent on the page was actually due to confusing drag-and-drop mechanics rather than high engagement, prompting an immediate UI simplification.',
+        'The team learns that people spent a long time on the page because drag and drop confused them, not because they enjoyed it. They simplify it.',
     },
     citation: {
       author: 'Kerry Rodden, Hilary Hutchinson, and Xin Fu',
@@ -231,15 +237,16 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
     slug: 'aarrr-pirate-metrics',
     title: 'AARRR Pirate Metrics',
     summary:
-      'A foundational lifecycle funnel framework that organizes growth tracking into five sequential stages: Acquisition (users find you), Activation (users experience initial core value), Retention (users return repeatedly), Referral (users invite peers), and Revenue (users pay for value).',
+      'Splits a product\'s growth into five steps: Acquisition (people find you), Activation (they get value the first time), Retention (they come back), Referral (they bring others) and Revenue (they pay).',
     whenToUse:
-      'Use AARRR Pirate Metrics when diagnosing funnel conversion drop-offs, aligning growth squads around lifecycle phases, or establishing unit economics for early-stage ventures.',
+      'Use AARRR when growth has slowed and you need to find the step where most people leave.',
     workedExample: {
-      scenario: 'Auditing the user acquisition and onboarding funnel for a developer productivity tool.',
+      scenario:
+        'Finding where people drop out of a developer tool.',
       application:
-        'Acquisition: 12,000 CLI downloads per month. Activation: 2,400 developers execute their first successful command within 24 hours (20% conversion). Retention: 960 developers remain active after 30 days (40% retention). Referral: 190 developers share invitations. Revenue: 110 organizations upgrade to team plans.',
+        'Acquisition: 12,000 downloads a month. Activation: 2,400 run a first successful command within a day (20%). Retention: 960 of those are still active after 30 days (40%). Referral: 190 invite someone. Revenue: 110 companies move to a paid plan.',
       outcome:
-        'The audit identifies that the primary growth bottleneck is between CLI download and first successful command, prompting a streamlined 1-line installation script.',
+        'The biggest loss is between download and first successful command, so the team makes installing it one line.',
     },
     citation: {
       author: 'Dave McClure',
@@ -264,15 +271,16 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
     slug: 'opportunity-solution-tree',
     title: 'Opportunity Solution Tree',
     summary:
-      'A visual discovery mapping framework that connects a top-level target outcome to discovered customer problem opportunities, candidate solutions, and granular assumption tests. It prevents teams from prematurely jumping from a business goal straight to an untested feature idea.',
+      'A map with your goal at the top, the customer problems that affect it below, then possible solutions, then the tests that check them. It stops a team jumping from a goal straight to a feature.',
     whenToUse:
-      'Use the Opportunity Solution Tree during continuous discovery to structure customer interview insights, balance solution exploration, and ensure every engineering bet connects to an explicit outcome.',
+      'Use an Opportunity Solution Tree when you talk to customers often and need to turn what you hear into a few ideas worth testing.',
     workedExample: {
-      scenario: 'Driving higher course completion for an online learning platform.',
+      scenario:
+        'Getting more people to finish lessons on an online course.',
       application:
-        'Target Outcome: Increase 30-day lesson completion rate from 22% to 35%. Customer Opportunities: Opportunity 1 ("I forget to resume when interrupted") and Opportunity 2 ("Lessons feel too dense to read on mobile"). Candidate Solutions for Opportunity 1: Daily streak notifications vs SMS reminders. Assumption Test: Test email reminders on a 500-student cohort.',
+        'Goal: raise 30-day lesson completion from 22% to 35%. Problems people describe: "I forget to come back when I am interrupted" and "Lessons are too dense on my phone". Ideas for the first problem: a daily streak or an email reminder. Test: send the reminder to 500 students and compare.',
       outcome:
-        'The team avoids committing 3 engineering sprints to complex gamification and instead discovers that lightweight email reminders achieve 70% of the target outcome.',
+        'The test shows whether a simple reminder is enough before the team spends weeks on anything bigger.',
     },
     citation: {
       author: 'Teresa Torres',
@@ -298,15 +306,16 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
     slug: 'desirability-feasibility-viability',
     title: 'Desirability, Feasibility, Viability (DFV)',
     summary:
-      'A core innovation filter originating from design thinking that evaluates product ideas at the intersection of three fundamental criteria: Desirability (do users want this and will it solve their problem?), Feasibility (can we technically build and maintain it?), and Viability (does it support a viable business model?).',
+      'Three questions to ask of any idea. Do people want it? Can we build and run it? Does it work for the business? A good idea needs a yes to all three.',
     whenToUse:
-      'Use DFV during early product discovery, major architectural pivots, or new product concept validation before writing detailed specifications or committing engineering resources.',
+      'Use DFV before you write a detailed spec, while it is still cheap to change your mind.',
     workedExample: {
-      scenario: 'Evaluating an automated contract analysis feature for legal operations.',
+      scenario:
+        'Deciding whether to build automatic contract review for legal teams.',
       application:
-        'Desirability: Customer interviews with 15 corporate paralegals confirm that manual review consumes 14 hours per week. Feasibility: Engineering prototypes achieve 94% parsing accuracy using standard open language models within acceptable latency limits. Viability: Customer willingness-to-pay is $120 per month, comfortably exceeding the estimated compute cost of $18 per user.',
+        'Desirability: 15 paralegals say manual review takes them about 14 hours a week. Feasibility: a prototype reads 94% of clauses correctly and fast enough. Viability: customers would pay $120 a month, and running it costs about $18 per user.',
       outcome:
-        'All three pillars demonstrate positive signal, giving the leadership team confidence to fund MVP development.',
+        'All three answers look good, so the team agrees to build a small first version.',
     },
     citation: {
       author: 'IDEO and Tim Brown',
@@ -332,15 +341,16 @@ export const FRAMEWORK_DETAILS: FrameworkDetail[] = [
     slug: 'okrs',
     title: 'Objectives and Key Results (OKRs)',
     summary:
-      'A goal-setting framework that pairs a qualitative, inspiring, and directional Objective with three to five quantitative, measurable Key Results. OKRs measure whether value was created rather than whether a predetermined checklist of tasks was completed.',
+      'Pairs one Objective, which says where you want to go, with three to five Key Results, which are numbers that show you got there. Key Results measure what changed, not which tasks were done.',
     whenToUse:
-      'Use OKRs during quarterly company and squad planning to align product strategy with organizational priorities, clarify what success looks like, and give squads autonomy over how to achieve outcomes.',
+      'Use OKRs when you plan a quarter and want teams to agree on the result while choosing for themselves how to reach it.',
     workedExample: {
-      scenario: 'Setting Q3 product goals for a customer onboarding squad.',
+      scenario:
+        'Setting one quarter\'s goals for a team that works on onboarding.',
       application:
-        'Objective: Deliver a frictionless first-hour product experience that makes new learners feel immediate momentum. Key Result 1: Increase Day-1 lesson completion rate from 28% to 45%. Key Result 2: Decrease average onboarding support tickets from 12% to under 4%. Key Result 3: Achieve an onboarding satisfaction CSAT score of 4.6 out of 5.',
+        'Objective: new learners get going in their first hour. Key Result 1: first-day lesson completion goes from 28% to 45%. Key Result 2: the share of new learners who need support goes from 12% to under 4%. Key Result 3: they rate onboarding 4.6 out of 5.',
       outcome:
-        'The team is empowered to experiment with interactive tours, sample templates, and contextual tooltips rather than being constrained to deliver a rigid PRD specification.',
+        'The team is free to try a tour, a template or better hints, and checks the three numbers to see what worked.',
     },
     citation: {
       author: 'Andy Grove and John Doerr',

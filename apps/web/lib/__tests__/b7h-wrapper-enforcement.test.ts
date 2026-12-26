@@ -173,6 +173,8 @@ function allRouteFiles(fileName = 'route.ts'): string[] {
  * and return an image, so there is no JSON envelope for `withRoute` to produce.
  */
 const TSX_ROUTES = [
+  'og/blog/[slug]/route.tsx',
+  'og/lessons/[slug]/route.tsx',
   'og/portfolio/[username]/capstones/[moduleSlug]/route.tsx',
   'og/portfolio/[username]/route.tsx',
 ]

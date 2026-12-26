@@ -106,11 +106,11 @@ export async function HeroSection() {
               args={{ location: 'hero', target: 'sample_lesson' }}
               className={BUTTON_WHITE}
             >
-              Read lesson 1, no account needed
+              Read lesson 1
             </TrackedLink>
-            <FinalCtaLink location="hero" label="Create a free account" className={BUTTON_GLASS} />
+            <FinalCtaLink location="hero" className={BUTTON_GLASS} />
           </div>
-          <p className="mt-[1.125rem] text-[0.875rem] text-surface">500+ people are learning with it</p>
+          <p className="mt-[1.125rem] text-[0.875rem] text-surface">Lesson 1 needs no account. 500+ people are learning with it.</p>
         </div>
 
         <ProductWindow

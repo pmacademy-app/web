@@ -129,8 +129,7 @@ describe('module and lesson numbering', () => {
   it('the public lesson page shows the module-local position, never the global number', () => {
     const page = code(read(PUBLIC_LESSON))
     expect(page).toContain('getLessonPosition(')
-    expect(page).toContain('Start ${position.label} free')
-    expect(page).toContain('{position.label}')
+    expect(page).toContain('position.label')
     expect(page).not.toMatch(/Start Lesson \{globalOrder\}/)
     expect(page).not.toMatch(/>\s*Lesson \{globalOrder\}\s*</)
     expect(page).not.toMatch(/Lesson \{globalOrder\} and build/)

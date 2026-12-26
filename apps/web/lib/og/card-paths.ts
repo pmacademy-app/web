@@ -16,6 +16,11 @@ export function canonicalOgUsername(username: string): string {
   return username.trim().toLowerCase()
 }
 
+/** App path of the card for a public lesson or blog post. */
+export function contentOgCardPath(kind: 'lessons' | 'blog', slug: string): string {
+  return `/api/og/${kind}/${encodeURIComponent(slug)}`
+}
+
 /** App path of a learner's portfolio card. */
 export function portfolioOgCardPath(username: string): string {
   return `/api/og/portfolio/${encodeURIComponent(canonicalOgUsername(username))}`

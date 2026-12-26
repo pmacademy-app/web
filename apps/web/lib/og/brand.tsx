@@ -1,29 +1,20 @@
-import { TOKENS } from '@/theme/tokens'
-
-// Shared by the portfolio and capstone OG image routes (Growth R5 B13b), so the cards match.
+// Shared by every share card route, so the cards match each other and the public site.
 
 /**
- * OG card palette — sourced directly from the app's own PUBLIC light theme
- * tokens (theme/tokens.ts `colors`, the same tokens the rest of the product
- * UI uses) plus the exact logo colors (public/brand/logo-mark.svg: #019E75 /
- * #011229), matching the existing static brand asset (public/brand/og-image.png:
- * light background, deep navy headline text, green accent, soft white cards).
- * The PREVIOUS dark-navy/admin-console-styled version did not match this at
- * all — this redesign intentionally does not invent any new colors.
+ * The public website's palette (.site-root in app/globals.css), written out because next/og
+ * cannot read CSS variables.
  *
- * No custom font is loaded (Satori's default sans is used): fetching a font
- * remotely per-instance would add an external runtime dependency to a
- * reliability-critical, publicly-shared image endpoint for a cosmetic gain.
+ * No custom font is loaded: the Wix files are only served as woff2, which next/og cannot read,
+ * and fetching one per render would add an outside dependency to a public image.
  */
 export const OG = {
-  background: TOKENS.colors.background, // light cream
-  surface: TOKENS.colors.surface, // white card surface
-  surfaceMuted: TOKENS.colors.surfaceMuted, // muted tan surface
-  border: TOKENS.colors.border, // soft tan border
-  foreground: TOKENS.colors.foreground, // near-black text
-  muted: TOKENS.colors.textMuted, // muted brown-gray text
-  primary: TOKENS.colors.primary, // dark green
-  accent: TOKENS.colors.accent, // amber accent — used for the Fellow distinction, matches the theme's own accent token
+  background: '#EFF5F2', // tint panel
+  surface: '#FFFFFF',
+  surfaceMuted: '#E6F4EE',
+  border: '#DCE5E2',
+  foreground: '#011229',
+  muted: '#4B5A66',
+  primary: '#00704F',
   logoGreen: '#019E75', // exact logo-mark.svg color, used only for the logo graphic itself
 } as const
 

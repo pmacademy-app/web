@@ -2,6 +2,18 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
+## [Public pages, step 1] (2026-12-27, branch `feat/public-pages-step1`)
+
+No SQL.
+
+- **Phone homepage:** 13.7 screens down to 10 at 375 px, with the learners section included. The bill splitting example is shown once, and the hero opens on the lesson.
+- **One name per action:** "Read lesson 1" and "Create a free account" on every public page.
+- **Glossary:** lighter page. Styles are set once on the list, and the structured data holds names and links only.
+- **Frameworks:** all ten rewritten in plain language.
+- **Corrected claims:** the quiz card on lesson pages, browser storage on the privacy page, how often the blog publishes and how posts are made, and the Product Hunt banner.
+- **PM Fellow:** the homepage says how to apply.
+- **Share images:** a new site image, a card for every lesson and blog post, and website colours on portfolio cards.
+
 ## [Click counts and quick tour record] (2026-12-26, branch `feat/journey-and-clicks`)
 
 SQL `20261227000001_clicks_and_tour.sql` was applied by hand on 2026-12-27; clicks and tour results are recorded from then on.

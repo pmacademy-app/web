@@ -51,7 +51,7 @@ An admin can override it in the admin console (`users.portfolio_verification_ove
 
 ## 4. Social preview card
 
-`app/api/og/portfolio/[username]/route.tsx` renders the card with `next/og`: name, avatar, bio, public capstone count, skill clusters, and "PM Fellow at Prodily" or "Product Portfolio". It shows no XP, levels or lesson counts. It is cached, and portfolio or profile changes revalidate it.
+`app/api/og/portfolio/[username]/route.tsx` renders the card with `next/og`: name, avatar, bio, public capstone count, skill clusters, and "PM Fellow at Prodily" or "Product Portfolio". It shows no XP, levels or lesson counts. It is cached, and portfolio or profile changes revalidate it. Lessons and blog posts have their own cards: `app/api/og/lessons/[slug]` and `app/api/og/blog/[slug]`, both drawn by `lib/og/content-card.tsx`.
 
 ## 5. Certificates
 

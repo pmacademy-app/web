@@ -133,10 +133,17 @@ const nextConfig = {
   // must ship with their functions.
   outputFileTracingIncludes: {
     '/api/cron/lifecycle': ['../../content/blog/*.json', '../../content/dist/curriculum.json', '../../content/dist/lessons/*.json'],
+    '/api/og/lessons/**': ['../../content/dist/curriculum.json', './public/brand/og-sky.jpg'],
+    '/api/og/blog/**': ['../../content/blog/*.json', './public/brand/og-sky.jpg'],
     '/api/page-view': ['../../content/blog/*.json', '../../content/master_glossary.json'],
     '/blog': ['../../content/blog/*.json'],
     '/blog/**': ['../../content/blog/*.json'],
     '/sitemap.xml': ['../../content/blog/*.json', '../../content/dist/curriculum.json', '../../content/master_glossary.json'],
+  },
+
+  // Link previews saved before the share image became a JPG still ask for the old file.
+  async redirects() {
+    return [{ source: '/brand/og-image.png', destination: '/brand/og-image.jpg', permanent: true }]
   },
 
   // Security headers & static asset CORS rules

@@ -135,7 +135,7 @@ interface CtaCardProps {
 export function CtaCard({ title, text, children, headingId = 'page-cta-heading' }: CtaCardProps) {
   return (
     <div className={SECTION_GAP}>
-      <SkyFrame labelledBy={headingId} className="px-5 pb-[8.75rem] pt-[4.5rem] text-center md:pb-[11.875rem] md:pt-28">
+      <SkyFrame labelledBy={headingId} className="px-5 pb-28 pt-14 text-center md:pb-[11.875rem] md:pt-28">
         <h2 id={headingId} className={cn(SECTION_TITLE, 'mx-auto max-w-[18em] text-surface')}>
           {title}
         </h2>
