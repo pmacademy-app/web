@@ -330,7 +330,7 @@ describe('writes purge the cached public pages', () => {
     for (const path of [...allPagesOf('ada'), ...allPagesOf('ada-new')]) {
       expect(purged()).toContain(path)
     }
-    expect(mocks.revalidateTag).toHaveBeenCalledWith('leaderboard', 'max')
+    expect(mocks.revalidateTag).toHaveBeenCalledWith('leaderboard', { expire: 0 })
     vi.doUnmock('@/lib/portfolio/portfolio-db')
   })
 

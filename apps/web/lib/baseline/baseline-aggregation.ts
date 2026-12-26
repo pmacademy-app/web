@@ -668,8 +668,8 @@ export const BASELINE_UNMEASURABLE: {
       '`prodily_cookie_consent` cookie. No server-side row records it, so there is ' +
       'nothing to count.',
     wouldRequire:
-      'A counter incremented where the proxy already reads the cookie, or a cookieless ' +
-      'aggregate from Vercel Analytics. A Phase 2 decision, not a Phase 0.B one.',
+      'A counter incremented where the proxy already reads the cookie. ' +
+      'A Phase 2 decision, not a Phase 0.B one.',
   },
   {
     question: 'Signup → first lesson OPEN (as opposed to first completion)',

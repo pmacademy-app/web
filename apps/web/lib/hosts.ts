@@ -115,6 +115,7 @@ const MARKETING_PREFIXES = [
   '/faq',
   '/frameworks',
   '/glossary',
+  '/learners',
   '/lessons',
   '/privacy',
   '/reading-list',

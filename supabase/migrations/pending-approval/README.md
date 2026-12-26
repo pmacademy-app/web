@@ -473,19 +473,28 @@ Run:
 
 Undo: `rollback/20261225000001_capstone_workspace.down.sql`. Roll the code back first.
 
-### `20261226000001_email_and_learning_measurement.sql` (email visits, email rotation, study time, page views, weekly totals, waiting for approval)
+### `20261226000001_email_and_learning_measurement.sql` (email visits, email rotation, study time, page views, weekly totals, applied by hand 2026-12-26, never moved)
 
 Adds six service-role tables (`email_visits`, `email_rotation`, `lesson_study`,
 `flashcard_reviews`, `page_views`, `weekly_totals`) and the functions `add_lesson_study` and
-`add_page_view`. Additive only. The app
-runs with or without it; until it is applied nothing is recorded and the weekly emails keep no
-memory of what each learner had.
+`add_page_view`. Additive only. Recording
+starts on 2026-12-26; nothing exists from before that. The privacy policy describes what is recorded.
 
-1. The owner reads the new privacy policy text first: it describes what these tables record.
-2. Run the file in the SQL editor, then
-   `validation/20261226000001_email_and_learning_measurement_validation.sql`: every row must show `ok = true`.
+Check: `validation/20261226000001_email_and_learning_measurement_validation.sql`. Every row must show
+`ok = true`, and all eight did on 2026-12-26.
 
 Undo: `rollback/20261226000001_email_and_learning_measurement.down.sql` (export `weekly_totals` and `page_views` first).
+
+### `20261226000002_users_show_in_directory.sql` (learners page, ready)
+
+Adds `users.show_in_directory` (default off) for the switch in Settings > Portfolio. When the column is created it
+is set on for learners who have a public portfolio and a username, except those who left the leaderboard. Running
+it again never turns a learner's choice back on. Until it runs, `/learners` is empty and the switch is hidden.
+
+Check: `validation/20261226000002_users_show_in_directory_validation.sql`. Every row must show `ok = true`; the
+second query counts who will be listed. The page can take up to an hour to fill.
+
+Undo: `rollback/20261226000002_users_show_in_directory.down.sql` (it deletes every learner's choice, export first).
 
 ### `20261227000001_clicks_and_tour.sql` (click counts and quick tour, waiting for approval)
 

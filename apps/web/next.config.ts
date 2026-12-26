@@ -34,7 +34,7 @@ const supabase = supabaseOrigin()
  * and the container is edited outside this repo.
  *
  * connect-src lists every origin the browser talks to: same origin (API routes, Vercel
- * Analytics and Speed Insights under /_vercel), the Supabase project (the reset-password
+ * Speed Insights under /_vercel), the Supabase project (the reset-password
  * request uses the browser client), GA4 and GTM collection endpoints, and Turnstile.
  */
 function contentSecurityPolicy(): string {

@@ -38,14 +38,14 @@ export function StreakGoalPanel(p: StreakGoalPanelProps) {
         {p.studiedToday ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary"><Check className="size-3.5" strokeWidth={3} />Done today</span>
         ) : (
-          <span className="rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-semibold text-warning">Study today to keep it</span>
+          <span className="rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-semibold text-warning">{p.streak > 0 ? 'Study today to keep it' : 'Study today to start one'}</span>
         )}
       </div>
 
       <div className="mt-3 flex items-center gap-3.5">
         <span className="grid size-14 place-items-center rounded-2xl bg-warning-bg text-accent"><Flame className="size-7" /></span>
         <p className="text-[44px] font-bold leading-none tabular-nums tracking-tight">{p.streak}</p>
-        <p className="text-sm leading-snug text-ink-muted">days in a row<br />Best: <span className="tabular-nums">{p.best}</span> days</p>
+        <p className="text-sm leading-snug text-ink-muted">{p.streak === 1 ? 'day' : 'days'} in a row<br />Best: <span className="tabular-nums">{p.best}</span> {p.best === 1 ? 'day' : 'days'}</p>
       </div>
 
       <ol className="mt-4 grid grid-cols-7 gap-1.5" aria-label="This week">

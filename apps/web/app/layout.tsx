@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next'
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
-import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { CookieConsentBanner } from '@/components/legal/CookieConsentBanner'
 import { ClickCounter } from '@/components/layout/ClickCounter'
@@ -118,8 +117,7 @@ export const viewport: Viewport = {
 // ─── Analytics ────────────────────────────────────────────────────────────────
 
 // Both are non-essential and therefore consent-gated: `ConsentGatedAnalytics`
-// injects neither script until the visitor accepts optional cookies. Vercel Web
-// Analytics below is cookieless and collects no identifiers, so it is not gated.
+// injects neither script until the visitor accepts optional cookies.
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID
 
@@ -165,9 +163,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
         {/* Google Analytics 4 + Google Tag Manager — loaded only after consent */}
         <ConsentGatedAnalytics gaId={GA_ID} gtmId={GTM_ID} />
-
-        {/* Vercel Web Analytics (cookieless, no identifiers) */}
-        <Analytics />
 
         {/* Vercel Speed Insights: real-visitor Core Web Vitals, cookieless, no identifiers.
             Collects nothing until Speed Insights is enabled for the project in Vercel. */}

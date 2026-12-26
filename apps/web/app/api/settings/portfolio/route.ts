@@ -65,8 +65,11 @@ export const POST = withRoute(
         revalidatePortfolioOgCard(handle)
         revalidateCapstoneOgCards(handle)
       }
-      // The weekly leaderboard shows the name, username and avatar saved here.
-      invalidateLeaderboardCache()
+      // The weekly leaderboard and the public learner list share this tag. Someone who is not (or no
+      // longer) listed must be gone on the next request, and so must a replaced username's link.
+      const { isPortfolioPublic, showInDirectory, username } = result.settings
+      const stillListed = isPortfolioPublic && showInDirectory === true && result.previousUsername === username
+      invalidateLeaderboardCache(stillListed ? 'max' : { expire: 0 })
       revalidatePath('/settings')
       // Going public can earn "Public Craftsman".
       after(() => evaluateBadgesAfterXp(userId))

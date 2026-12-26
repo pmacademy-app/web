@@ -11,7 +11,7 @@ import { APP_HOSTNAME, MARKETING_ORIGIN } from '@/lib/hosts'
 
 const PAGES = new Set([
   '/', '/about', '/blog', '/contact', '/curriculum', '/faq', '/frameworks', '/glossary',
-  '/login', '/privacy', '/reading-list', '/reviews', '/signup', '/terms', '/waitlist',
+  '/learners', '/login', '/privacy', '/reading-list', '/reviews', '/signup', '/terms', '/waitlist',
 ])
 
 /** Blog posts, read at most once a minute so made-up addresses cannot keep the folder busy. */

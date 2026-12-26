@@ -235,7 +235,7 @@ Recorded as gaps, not filled with proxies.
 
 | Question | Why not | What would close it |
 |---|---|---|
-| **Cookie-consent acceptance rate** (how much does GA4 miss?) | `lib/legal/cookie-consent.ts` stores the decision only in the client-readable `prodily_cookie_consent` cookie. No server-side row records it. | A counter where the proxy already reads the cookie, or a cookieless aggregate from Vercel Analytics. |
+| **Cookie-consent acceptance rate** (how much does GA4 miss?) | `lib/legal/cookie-consent.ts` stores the decision only in the client-readable `prodily_cookie_consent` cookie. No server-side row records it. | A counter where the proxy already reads the cookie. |
 | **Signup → first lesson *open*** | `user_lesson_progress` has no creation timestamp. | `lesson_started` rows in `product_events` cover learners from the time that table was added. These queries do not use them yet. |
 | **Email verification rate** | `email_confirmed_at` lives in the Supabase `auth.users` schema, not `public.users`, so it is not reachable from a PostgREST table read. | Nothing, it *is* measurable. `baseline-report.ts` reads it via the auth admin API and reports it separately. |
 | **Per-onboarding-step drop-off** | Not covered by these queries. | `users.onboarding_step_reached` holds the marker. |

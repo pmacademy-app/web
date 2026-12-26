@@ -46,9 +46,9 @@ export default function FrameworksPage() {
     '@context': 'https://schema.org',
     '@type': 'DefinedTermSet',
     '@id': `${siteUrl}/frameworks#termset`,
-    name: 'Product Management Frameworks & Mental Models taught in Prodily',
+    name: 'Product Management Frameworks & Mental Models',
     description:
-      'Product management frameworks and mental models taught in the Prodily 90-lesson curriculum. Well-known industry frameworks are credited to their original authors.',
+      'The mental models used in the Prodily lessons. The page also explains well-known industry frameworks, credited to the people who created them.',
     url: `${siteUrl}/frameworks`,
     hasDefinedTerm: FRAMEWORKS.map((fw) => ({
       '@type': 'DefinedTerm',

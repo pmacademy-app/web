@@ -8,6 +8,7 @@ import { CurriculumSection } from '@/components/marketing/sections/curriculum'
 import { ExampleSection } from '@/components/marketing/sections/example'
 import { FellowSection } from '@/components/marketing/sections/fellow'
 import { FounderSection } from '@/components/marketing/sections/founder'
+import { LearnersSection } from '@/components/marketing/sections/learners'
 import { HowItWorksSection } from '@/components/marketing/sections/how-it-works'
 import { PublishedTestimonialsSection } from '@/components/marketing/sections/published-testimonials'
 import { HomeFaqSection } from '@/components/marketing/sections/home-faq'
@@ -23,10 +24,11 @@ export const metadata: Metadata = {
 }
 
 /**
- * Marketing landing page. Nine sections: the hero with its product window, how it
- * works, a finished example document, the path, the portfolio, PM Fellow, the founder, the
+ * Marketing landing page. Ten sections: the hero with its product window, how it
+ * works, a finished example document, the path, the portfolio, the learners list, PM Fellow, the founder, the
  * questions and the closing sky. `PublishedTestimonialsSection` renders only
- * when at least three real approved rows exist.
+ * when at least three real approved rows exist, and `LearnersSection` only when three
+ * learners are listed.
  *
  * Sections are server components. The client code is the analytics islands, the product
  * window's tabs and the module picker. Each section marks itself with a
@@ -53,6 +55,7 @@ export default function MarketingPage() {
       <ExampleSection />
       <CurriculumSection />
       <PortfolioSection />
+      <LearnersSection />
       <FellowSection />
       <FounderSection />
       <PublishedTestimonialsSection />
