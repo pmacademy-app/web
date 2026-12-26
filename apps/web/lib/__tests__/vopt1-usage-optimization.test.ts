@@ -28,6 +28,7 @@ describe('V-OPT-1: session proxy matcher', () => {
     ['/api/og/portfolio/someone', 'public by design; privacy enforced in handler'],
     ['/api/email/webhooks', 'Svix / Brevo signature auth'],
     ['/api/email/unsubscribe', 'one-time unsubscribe_token'],
+    ['/api/email/pace', 'the same unsubscribe_token'],
   ])('excludes %s (%s)', (path) => {
     expect(entersProxy(path)).toBe(false)
   })

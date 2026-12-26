@@ -132,7 +132,8 @@ const nextConfig = {
   // Blog pages and the sitemap re-read content at runtime when they revalidate, so the files
   // must ship with their functions.
   outputFileTracingIncludes: {
-    '/api/cron/lifecycle': ['../../content/blog/*.json', '../../content/dist/curriculum.json'],
+    '/api/cron/lifecycle': ['../../content/blog/*.json', '../../content/dist/curriculum.json', '../../content/dist/lessons/*.json'],
+    '/api/page-view': ['../../content/blog/*.json', '../../content/master_glossary.json'],
     '/blog': ['../../content/blog/*.json'],
     '/blog/**': ['../../content/blog/*.json'],
     '/sitemap.xml': ['../../content/blog/*.json', '../../content/dist/curriculum.json', '../../content/master_glossary.json'],

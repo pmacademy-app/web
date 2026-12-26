@@ -15,6 +15,7 @@ import { BrandMarkProdily } from '@/components/brand/BrandLogo'
 import { CURRICULUM_MODULE_META, CurriculumModuleMeta } from '@/lib/curriculum/curriculum-meta'
 import { AuthErrorNotice } from '@/components/auth/AuthErrorNotice'
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD, SHEET } from '@/components/marketing/styles'
+import { trackSignUp } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 import { HEARD_FROM_OPTIONS } from '@/lib/attribution/signup-attribution'
 import { DEFAULT_GOAL_OPTIONS, DEFAULT_EXPERIENCE_OPTIONS } from '@/lib/onboarding/onboarding-defaults'
@@ -195,6 +196,8 @@ export default function OnboardingWizard({ profile, onboardingSettings, nextPath
         setErrorMsg(result.error)
         return
       }
+
+      trackSignUp()
 
       try {
         localStorage.removeItem(DRAFT_STORAGE_KEY)

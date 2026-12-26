@@ -101,6 +101,7 @@ type EventMap = {
   quick_start_opened:       { mode: QuickStartMode }
   quick_start_step_viewed:  { step: number; step_title: string }
   quick_start_completed:    Record<string, never>
+  sign_up: Record<string, never>
   quick_start_skipped:      { at_step: number }
   quick_start_reopened:     Record<string, never>
 
@@ -261,6 +262,11 @@ export function trackQuickStartOpened(mode: QuickStartMode) {
 /** Fired when a Quick Start step is viewed. */
 export function trackQuickStartStepViewed(step: number, stepTitle: string) {
   trackEvent('quick_start_step_viewed', { step, step_title: stepTitle })
+}
+
+/** Fired when a new learner finishes onboarding: Google's own name for a signup. */
+export function trackSignUp() {
+  trackEvent('sign_up')
 }
 
 /** Fired when Quick Start is completed. */

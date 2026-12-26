@@ -7,7 +7,7 @@ import { PageHead } from '@/components/marketing/site/page-parts'
 import { ARROW_NUDGE, CONTAINER, LINK_QUIET, SECTION_END } from '@/components/marketing/styles'
 import { cn } from '@/lib/utils'
 import { GRIEVANCE_CONTACT, LEGAL_OPERATOR, operatorAddressLabel, operatorDescription } from '@/lib/legal/legal-config'
-import { LEGAL_DOCS_REVISION_LABEL, PRIVACY_VERSION } from '@/lib/legal/consent'
+import { PRIVACY_REVISION_LABEL, PRIVACY_VERSION } from '@/lib/legal/consent'
 import { OPTIONAL_COOKIE_DISCLOSURES } from '@/lib/legal/cookie-consent'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl
@@ -46,7 +46,7 @@ export default function PrivacyPage() {
         title="Privacy Policy"
         lead={
           <>
-          Last updated: {LEGAL_DOCS_REVISION_LABEL} • Version {PRIVACY_VERSION} • {BRAND.fullName}
+          Last updated: {PRIVACY_REVISION_LABEL} • Version {PRIVACY_VERSION} • {BRAND.fullName}
           </>
         }
       />
@@ -112,6 +112,15 @@ export default function PrivacyPage() {
               <strong className="text-foreground">Learning Activity & Progress:</strong> Completed lesson records, quiz attempt scores, total XP earned (recorded via an immutable progress ledger), active streaks, spaced-repetition (SRS) flashcard schedules, lesson bookmarks, and private self-reflection notes.
             </li>
             <li>
+              <strong className="text-foreground">Study Time & Flashcard Answers:</strong> We record the minutes you spend on each lesson, how far you read it, and whether you remembered each flashcard you reviewed. We keep these records for 90 days, then keep only totals without names.
+            </li>
+            <li>
+              <strong className="text-foreground">Page View Counts:</strong> We count how often each public page is opened each day and which kind of site the visit came from. The count uses no cookies and holds nothing about who visited.
+            </li>
+            <li>
+              <strong className="text-foreground">Links in Our Emails:</strong> Links in our emails carry an ID. When one is opened in a browser, we can see whether the person the email was sent to opened the link, signed in and studied afterwards. We add no tracking pixel of our own and we do not use open counts. The services that deliver our email may record opens and clicks on their side. We keep these visit records for 90 days, then keep only totals without names.
+            </li>
+            <li>
               <strong className="text-foreground">Capstones & Certificates:</strong> Draft and submitted module capstone projects, earned achievement badges, and issued completion certificates. Each certificate has its own code (PMA-YEAR-XXXXXXXX). Verification works by looking that certificate code up against our certificate registry: there is no cryptographic hash or signature embedded in a certificate, and the code itself is the identifier.
             </li>
             <li>
@@ -134,6 +143,7 @@ export default function PrivacyPage() {
             <li>Scheduling spaced-repetition (SRS) review queues for active flashcards.</li>
             <li>Issuing verifiable digital completion certificates and rendering optional public portfolios (`/p/[username]`).</li>
             <li>Sending essential transactional emails (account verification, password resets, level-up milestones, and weekly recaps) via Resend and Brevo.</li>
+            <li>Seeing which emails bring learners back to study, so we can send better ones.</li>
             <li>Maintaining platform security, rate limiting, and preventing automated abuse.</li>
           </ul>
         </section>

@@ -17,6 +17,7 @@ import {
 } from '@/lib/referral/referral-service'
 import { log } from '@/lib/monitoring/log'
 import { setSessionCookies } from '@/lib/auth/session-cookies'
+import { recordEmailSignInAfter } from '@/lib/notifications/email-visit'
 import { setRecoveryMarker } from '@/lib/auth/recovery-marker'
 import { SettingsService } from '@/lib/settings/system-settings-service'
 import { EmailAutomationsService } from '@/lib/notifications/automations/service'
@@ -425,6 +426,7 @@ async function handleOAuthCode(request: NextRequest, origin: string, code: strin
       destination = gate
     }
 
+    recordEmailSignInAfter(user.id)
     return clearOAuthCookies(redirectWithSession(destination, session))
   } catch (err) {
     log.exception('auth.callback.code_exchange_failed', err)
