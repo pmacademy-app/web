@@ -289,10 +289,16 @@ describe('Phase 7 — Avatar Upload Reliability, Storage Consistency & Cleanup',
       const mockClient = {
         from: vi.fn().mockReturnValue({
           select: vi.fn().mockReturnThis(),
-          not: vi.fn().mockResolvedValue({
-            data: [{ avatar_url: 'https://mock.supabase.co/storage/v1/object/public/avatars/usr-active/avatar-1.jpg' }],
+          not: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
+          // The active photo is on the second page of 1,000 learners.
+          range: vi.fn(async (from: number) => ({
+            data:
+              from === 0
+                ? Array.from({ length: 1000 }, () => ({ avatar_url: null }))
+                : [{ avatar_url: 'https://mock.supabase.co/storage/v1/object/public/avatars/usr-active/avatar-1.jpg' }],
             error: null,
-          }),
+          })),
         }),
         storage: {
           from: vi.fn().mockReturnValue(mockStorage),

@@ -37,7 +37,7 @@ const NONCE = 'this-browser'
 function call(sealed?: string, cookie: string | null = NONCE) {
   const url = new URL('/api/auth/handoff', ORIGIN)
   if (sealed !== undefined) url.searchParams.set('h', sealed)
-  return handoff(new NextRequest(url, { headers: { host: 'dashboard.prodily.app', ...(cookie ? { cookie: `prodily_handoff=${cookie}` } : {}) } }), { params: Promise.resolve({}) } as never)
+  return handoff(new NextRequest(url, { headers: { host: 'dashboard.prodily.app', ...(cookie ? { cookie: `prodily_handoff_${cookie}=1` } : {}) } }), { params: Promise.resolve({}) } as never)
 }
 
 beforeEach(() => {

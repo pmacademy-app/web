@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import { withRoute } from '@/lib/api/with-route'
 import { sanitizeNextPath } from '@/lib/auth/oauth-intent'
 import { isDefiniteRefreshFailure } from '@/lib/auth/refresh-failure'
-import { HANDOFF_COOKIE, openHandoff } from '@/lib/auth/session-handoff'
+import { handoffCookieName, openHandoff } from '@/lib/auth/session-handoff'
 import { setSessionCookies } from '@/lib/auth/session-cookies'
 import { log } from '@/lib/monitoring/log'
 import { getClientIpBucket } from '@/lib/security/client-ip'
@@ -52,7 +52,7 @@ export const GET = withRoute(
     }
 
     // Another browser's link would sign this visitor in to someone else's account.
-    if (request.cookies.get(HANDOFF_COOKIE)?.value !== payload.nonce) {
+    if (!request.cookies.get(handoffCookieName(payload.nonce))) {
       log.warn('auth.handoff.other_browser')
       return toLogin()
     }

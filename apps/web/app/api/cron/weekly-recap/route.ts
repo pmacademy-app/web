@@ -415,7 +415,6 @@ export const POST = withRoute(
       ...(failure ? { error: failure } : {}),
       timestamp: new Date().toISOString(),
       recapsQueued,
-      // Skipped because the admin day and hour have not arrived (name kept for the admin console).
       recapsSkippedNoActivity,
       recapsSkippedAlreadyQueued,
       recapsSkippedFrequencyCapped,

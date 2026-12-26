@@ -10,7 +10,7 @@ import {
   SHARED_HINT_COOKIE_DOMAIN,
   type HostOptions,
 } from '@/lib/hosts'
-import { HANDOFF_COOKIE, HANDOFF_COOKIE_PATH, HANDOFF_MAX_AGE_SECONDS, sealHandoff } from '@/lib/auth/session-handoff'
+import { HANDOFF_COOKIE_PATH, HANDOFF_MAX_AGE_SECONDS, handoffCookieName, sealHandoff } from '@/lib/auth/session-handoff'
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, SIGNED_IN_HINT_COOKIE } from '@/lib/auth/session-cookies'
 
 /**
@@ -46,7 +46,7 @@ export async function routeByHost(request: NextRequest, options?: HostOptions): 
         for (const name of [ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, SIGNED_IN_HINT_COOKIE]) {
           response.cookies.set(name, '', { path: '/', maxAge: 0 })
         }
-        response.cookies.set(HANDOFF_COOKIE, nonce, {
+        response.cookies.set(handoffCookieName(nonce), '1', {
           httpOnly: true,
           secure: true,
           sameSite: 'lax',

@@ -5,6 +5,7 @@
  * automatic old-object cleanup, and orphaned storage object reconciliation.
  */
 
+import { fetchAllRows } from '@/lib/db/pagination'
 import { createServiceRoleClient } from '@/lib/supabase'
 
 interface DBChain {
@@ -364,16 +365,15 @@ export class AvatarService {
     const cutoffDate = new Date(Date.now() - minAgeHours * 60 * 60 * 1000)
 
     // 1. Fetch all active avatar_url paths referenced in the users table
-    const { data: usersData, error: usersErr } = await (supabase.from('users') as unknown as DBChain)
-      .select('avatar_url')
-      .not('avatar_url', 'is', null)
-
-    if (usersErr) {
-      throw new Error(`Failed to fetch active avatar references: ${formatErrorMessage(usersErr, 'Query failed')}`)
-    }
+    // Paged: a photo missing from a cut-off list would be deleted as unused.
+    const usersData = await fetchAllRows<{ avatar_url: string | null }>((from, to) =>
+      supabase.from('users').select('avatar_url').not('avatar_url', 'is', null).order('id').range(from, to)
+    ).catch((err: unknown) => {
+      throw new Error(`Failed to fetch active avatar references: ${formatErrorMessage(err, 'Query failed')}`)
+    })
 
     const activePaths = new Set<string>()
-    for (const u of (usersData || []) as Array<{ avatar_url: string | null }>) {
+    for (const u of usersData) {
       const path = extractAvatarStoragePath(u.avatar_url)
       if (path) activePaths.add(path)
     }

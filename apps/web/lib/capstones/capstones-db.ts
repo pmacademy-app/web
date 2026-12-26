@@ -614,13 +614,14 @@ export async function submitCapstoneAction(
       updatePayload.reviewed_by = null
     }
 
-    const { data: updated, error: updateError } = await supabase
+    let write = supabase
       .from('capstone_submissions')
       .update(updatePayload)
       .eq('id', existing.id)
       .eq('status', existing.status)
-      .select()
-      .maybeSingle()
+    // A second review keeps the status and only moves reviewed_at.
+    if (existing.reviewed_at) write = write.eq('reviewed_at', existing.reviewed_at)
+    const { data: updated, error: updateError } = await write.select().maybeSingle()
 
     if (updateError) throw updateError
     if (!updated) throw capstoneChangedElsewhere()

@@ -107,6 +107,34 @@ function applyReview(row: Record<string, unknown>, action: 'request_changes' | '
 }
 
 describe('capstone resubmission loop (audit #2)', () => {
+  it('does not overwrite a second review that lands during the resubmit', async () => {
+    const { client, row } = createDb({
+      id: 'cap-1', user_id: 'learner-1', module_slug: 'foundations', status: 'reviewed', content: 'v1',
+      reviewed_at: '2026-12-01T00:00:00Z', review_history: [{ action: 'request_changes', reviewed_at: '2026-12-01T00:00:00Z' }],
+    })
+    const from = client.from
+    client.from = (table: string) => {
+      const builder = from(table)
+      if (table !== 'capstone_submissions') return builder
+      return {
+        ...builder,
+        update: () => {
+          applyReview(row, 'request_changes')
+          const filters: Array<[string, unknown]> = []
+          const write: any = {
+            eq: (column: string, value: unknown) => (filters.push([column, value]), write),
+            select: () => write,
+            maybeSingle: async () => ({ data: filters.every(([c, v]) => row[c] === v) ? { ...row } : null, error: null }),
+          }
+          return write
+        },
+      }
+    }
+
+    await expect(submitCapstoneAction(client, 'learner-1', 'foundations', CONTENT)).rejects.toMatchObject({ status: 409 })
+    expect(row.review_history).toHaveLength(2)
+  })
+
   it('puts a resubmission after a review back in the awaiting queue, keeping the history', async () => {
     const { client, row } = createDb({
       id: 'sub-1',

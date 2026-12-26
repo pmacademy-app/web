@@ -120,9 +120,8 @@ describe('routing by address (switch forced on)', () => {
     expect(location.origin + location.pathname).toBe('https://dashboard.prodily.app/api/auth/handoff')
     const opened = await openHandoff(location.searchParams.get('h')!)
     expect(opened).toMatchObject({ rt: 'rt-9', next: '/progress' })
-    // The same browser must hold the matching value when it arrives.
-    const tie = res!.cookies.get('prodily_handoff')
-    expect(tie?.value).toBe(opened?.nonce)
+    // The same browser must hold the matching cookie when it arrives.
+    expect(res!.cookies.get(`prodily_handoff_${opened?.nonce}`)?.value).toBe('1')
     const cleared = res!.cookies.get('sb-refresh-token')
     expect(cleared?.value).toBe('')
     expect(fs.readFileSync(path.resolve(__dirname, '../proxy/host-routing.ts'), 'utf8')).toContain("response.cookies.set(name, '', { path: '/', maxAge: 0 })")

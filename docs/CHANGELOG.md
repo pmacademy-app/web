@@ -8,10 +8,11 @@ SQL `20261227000003_quiz_submit_lock.sql` is held. The code works before and aft
 
 - **Changed:** `/admin` on prodily.app and dashboard.prodily.app now shows the normal "page not found" page.
 - **Streaks:** one study day counts once when the timezone changes.
-- **Sign-in transfer:** moving a session from prodily.app to the dashboard works only in the browser that started it (cookie `prodily_handoff`, one minute, listed on the privacy page).
+- **Sign-in transfer:** moving a session from prodily.app to the dashboard works only in the browser that started it (one-minute cookie `prodily_handoff_*`, listed on the privacy page).
 - **Capstones:** an autosave or submit that arrives after the capstone changed in another tab is refused with a message.
 - **Email:** saving "delivered" is tried twice and logged if it still fails, and direct emails read the saved email switch.
 - **Hourly jobs:** the weekly recap and lifecycle jobs read full profiles, preferences and lesson progress only for learners who can be emailed in that run.
+- **Cleanup:** the unused-photo check reads every learner's photo link, not only the first 1,000.
 - **Leaderboard:** the browser gets the top 50 and the learner's own row.
 
 ## [Learners list after a deploy] (2026-12-27, branch `fix/learners-after-deploy`)
