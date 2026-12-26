@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS public.email_rotation (
   updated_at    timestamptz NOT NULL DEFAULT now()
 );
 
--- Minutes studied and how far the learner got, per lesson per UTC day.
+-- Minutes studied and how far the learner got, per lesson per day in India time.
 -- stage: 0 opened, 1 a quarter read, 2 half read, 3 three quarters read, 4 read to the end, 5 quiz opened.
 CREATE TABLE IF NOT EXISTS public.lesson_study (
   user_id        uuid     NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS public.weekly_totals (
   PRIMARY KEY (week_start, name)
 );
 
--- Views of each public page per UTC day and where they came from. Counts only: nothing about the
+-- Views of each public page per day in India time and where they came from. Counts only: nothing about the
 -- visitor is stored. landings are the views that started a visit (not from another Prodily page).
 CREATE TABLE IF NOT EXISTS public.page_views (
   view_date date    NOT NULL,
@@ -97,7 +97,7 @@ SECURITY INVOKER
 SET search_path = public, pg_temp
 AS $$
   INSERT INTO public.lesson_study AS ls (user_id, lesson_id, study_date, active_seconds, stage)
-  VALUES (p_user_id, p_lesson_id, (now() AT TIME ZONE 'UTC')::date, LEAST(GREATEST(p_seconds, 0), 300), p_stage)
+  VALUES (p_user_id, p_lesson_id, (now() AT TIME ZONE 'Asia/Kolkata')::date, LEAST(GREATEST(p_seconds, 0), 300), p_stage)
   ON CONFLICT (user_id, lesson_id, study_date) DO UPDATE
     SET active_seconds = LEAST(ls.active_seconds + EXCLUDED.active_seconds, 14400),
         stage = GREATEST(ls.stage, EXCLUDED.stage);
@@ -112,7 +112,7 @@ SECURITY INVOKER
 SET search_path = public, pg_temp
 AS $$
   INSERT INTO public.page_views AS pv (view_date, path, source, views, landings)
-  VALUES ((now() AT TIME ZONE 'UTC')::date, p_path, p_source, 1, p_landing::integer)
+  VALUES ((now() AT TIME ZONE 'Asia/Kolkata')::date, p_path, p_source, 1, p_landing::integer)
   ON CONFLICT (view_date, path, source) DO UPDATE
     SET views = pv.views + 1, landings = pv.landings + EXCLUDED.landings;
 $$;
