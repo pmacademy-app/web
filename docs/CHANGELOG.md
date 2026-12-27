@@ -2,6 +2,16 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
+## [Daily blog: no more missed days] (2026-12-27, branch `fix/daily-blog-job`)
+
+No SQL.
+
+- **Fixed:** the 27 December run rejected its draft over one source link and left the day without a post.
+- **Repairs:** the fact-checker now sees the research and returns exact edits that the job applies itself. A full rewrite is paid for only when edits are not enough.
+- **Backup posts:** three finished posts wait in `scripts/blog/backup`. One goes out when a draft fails or Claude cannot be reached.
+- **Topics:** a rejected topic gets a second try later instead of being dropped.
+- **Cost:** a run starts no new request after 2.00 dollars (was 2.50).
+
 ## [Review fixes and admin address] (2026-12-27, branch `fix/review-findings`)
 
 SQL `20261227000003_quiz_submit_lock.sql` was applied by hand on 2026-12-27: two quiz submits of the same lesson at the same moment run one after the other.

@@ -52,12 +52,11 @@ jobs:
         run: |
           if [ -z "${ANTHROPIC_API_KEY}" ]; then
             echo "::error::The ANTHROPIC_API_KEY repository secret is missing. Add it under Settings, Secrets and variables, Actions."
-            exit 1
           fi
           node scripts/blog/generate.mjs
 
-      # The next two steps also run after a failed write, so topics it gave up on are recorded
-      # and the next run moves on to new ones. The job itself still ends as failed.
+      # The next two steps also run after a failed write, so a backup post still goes out and
+      # topics it gave up on are recorded. The job itself still ends as failed.
       - name: Check every post
         id: rules
         if: ${{ !cancelled() }}
@@ -72,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           gh auth setup-git
-          git add content/blog scripts/blog/topics.json
+          git add content/blog scripts/blog
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -89,7 +88,7 @@ jobs:
           fi
 
   check-live:
-    if: github.event.schedule == '11 7 * * *'
+    if: ${{ !cancelled() && github.event.schedule == '11 7 * * *' }}
     needs: write
     runs-on: ubuntu-latest
     timeout-minutes: 45

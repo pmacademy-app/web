@@ -9,6 +9,7 @@ import { fetchBlogPosts, formatPostDate, publishedPosts, relatedPosts, type Blog
 import { pathOwner } from '../hosts'
 import { getBlogPostingSchema } from '../schema'
 // The daily job's own checker, so CI and the job can never disagree.
+import { addSources, applyEdits } from '../../../../scripts/blog/edits.mjs'
 import { CATEGORIES, checkAll, checkPost, overlap } from '../../../../scripts/blog/rules.mjs'
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl).replace(/\/$/, '')
@@ -16,7 +17,7 @@ const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl).replace(/\/$
 const post = (slug: string, publishAt: string, category = 'Guides') => ({ slug, publishAt, category }) as BlogPost
 
 describe('blog content', () => {
-  it('every post in content/blog passes the publishing rules', () => {
+  it('every post and backup post passes the publishing rules', () => {
     expect(checkAll()).toEqual([])
   })
 
@@ -40,6 +41,32 @@ describe('blog content', () => {
     for (const link of ['[a](https://spam.example)', 'https://spam.example', 'www.spam.example', '[a][1]\n\n[1]: https://spam.example']) {
       expect(checkPost({ ...good, body: `${good.body}\n\n${link}` }, [], new Set()).join('\n')).toMatch(/not in sources|write links as/)
     }
+  })
+
+  it('applies an edit only when its text appears exactly once', async () => {
+    const [good] = await fetchBlogPosts()
+    const post = { ...good, title: 'Old $1 title', body: 'same same other' }
+    const edit = (find: string, replace: string) => ({ find, replace, reason: '', blocking: true })
+    const { post: edited, missed } = applyEdits(post, [edit('Old $1', 'New $&'), edit('same', 'x'), edit('absent', 'x'), edit('', 'x')])
+    expect(edited.title).toBe('New $& title')
+    expect(edited.body).toBe(post.body)
+    expect(missed).toHaveLength(3)
+    expect(post.title).toBe('Old $1 title')
+  })
+
+  it('adds a forgotten source only when the researcher opened that exact page', async () => {
+    const [good] = await fetchBlogPosts()
+    const post = { ...good, sources: [], body: '[Opened](https://a.example/x) and [guessed](https://a.example)' }
+    expect(addSources(post, 'Read https://a.example/x, checked today.').sources).toEqual([{ title: 'a.example', url: 'https://a.example/x' }])
+  })
+
+  it('changes a source address in the list and in the text together', async () => {
+    const [good] = await fetchBlogPosts()
+    const post = { ...good, sources: [{ title: 'A', url: 'https://a.example' }], body: '[a](https://a.example) [b](https://a.example/b)' }
+    const { post: edited, missed } = applyEdits(post, [{ find: 'https://a.example', replace: 'https://c.example', reason: '', blocking: true }])
+    expect(missed).toEqual([])
+    expect(edited.sources[0].url).toBe('https://c.example')
+    expect(edited.body).toBe('[a](https://c.example) [b](https://a.example/b)')
   })
 
   it('measures copied text', () => {

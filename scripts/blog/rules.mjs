@@ -1,12 +1,13 @@
 // Checks every blog post must pass before it can be published. No dependencies: the
 // daily job, the unit test and a person at a terminal all run this same file.
-//   node scripts/blog/rules.mjs            checks every post in content/blog
-import { readFileSync, readdirSync } from 'node:fs'
+//   node scripts/blog/rules.mjs            checks every post in content/blog and scripts/blog/backup
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const POSTS_DIR = path.join(ROOT, 'content', 'blog')
+export const BACKUPS_DIR = path.join(ROOT, 'scripts', 'blog', 'backup')
 export const CATEGORIES = ['Interview prep', 'Careers', 'Templates', 'Comparisons', 'Guides']
 
 const FRAMEWORKS_FILE = path.join(ROOT, 'apps', 'web', 'config', 'frameworks.ts')
@@ -41,6 +42,9 @@ export function readPosts(dir = POSTS_DIR) {
     .filter((f) => f.endsWith('.json'))
     .map((file) => ({ file, post: JSON.parse(readFileSync(path.join(dir, file), 'utf8')) }))
 }
+
+/** Posts kept for days when the job cannot write one. They have no publishAt until they are used. Git drops the folder when it is empty. */
+export const readBackups = () => (existsSync(BACKUPS_DIR) ? readPosts(BACKUPS_DIR) : [])
 
 const shingles = (text) => {
   const w = text.toLowerCase().match(/[a-z0-9]+/g) ?? []
@@ -97,7 +101,7 @@ export function checkPost(post, others, paths) {
   const links = [...post.body.matchAll(/\]\(([^)\s]+)[^)]*\)/g)].map((m) => m[1])
   const internal = links.filter((l) => l.startsWith('/'))
   for (const link of internal) need(paths.has(link.split('#')[0]), `link goes nowhere: ${link}`)
-  for (const link of links.filter((l) => !l.startsWith('/'))) need(sourceUrls.has(link), `linked page is not in sources: ${link}`)
+  for (const link of links.filter((l) => !l.startsWith('/'))) need(sourceUrls.has(link), `linked page is not in sources: ${link} (add it to sources, or cut the link and the claim that needs it)`)
   // Markdown also turns bare addresses and reference definitions into links.
   const prose = post.body.replace(/```[\s\S]*?```|`[^`]*`/g, '')
   for (const [bare] of prose.matchAll(/https?:\/\/[^\s()<>"'\]|]+/gi)) {
@@ -116,11 +120,15 @@ export function checkPost(post, others, paths) {
   return problems
 }
 
-export function checkAll() {
+/** Backups can be left out: a stale one must not stop the day's post from being saved. */
+export function checkAll({ withBackups = true } = {}) {
   const posts = readPosts()
   const paths = knownPaths(posts.map((p) => p.post.slug))
-  return posts.flatMap(({ file, post }) => {
-    const others = posts.filter((p) => p.file !== file).map((p) => p.post)
+  const backups = (withBackups ? readBackups() : []).map(({ file, post }) => ({ file, post: { ...post, publishAt: '2000-01-01T12:00:00+05:30' } }))
+  const all = [...posts, ...backups]
+  return all.flatMap((entry) => {
+    const { file, post } = entry
+    const others = all.filter((p) => p !== entry).map((p) => p.post)
     const problems = checkPost(post, others, paths)
     if (file !== `${post.slug}.json`) problems.push('file name must match slug')
     return problems.map((p) => `${file}: ${p}`)
@@ -128,10 +136,11 @@ export function checkAll() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const problems = checkAll()
+  const problems = checkAll({ withBackups: false })
   if (problems.length) {
     console.error(problems.join('\n'))
     process.exit(1)
   }
-  console.log(`blog posts: OK (${readPosts().length})`)
+  for (const problem of checkAll()) console.log(`::warning::${problem}`)
+  console.log(`blog posts: OK (${readPosts().length}, and ${readBackups().length} backups)`)
 }
