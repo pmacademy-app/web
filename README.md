@@ -4,6 +4,7 @@ The developer guide for the **Prodily** repository: local setup, architecture ru
 
 Built by [Aditya Gangwani](https://adityagangwani.me)
 
+
 ---
 
 ## 1. Project Overview
