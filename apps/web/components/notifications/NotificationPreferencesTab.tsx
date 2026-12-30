@@ -31,7 +31,7 @@ const EMAIL_BLOCKED_COPY = {
   unsubscribed:
     'You unsubscribed from our emails, so the optional ones are off. Turn on what you want back and save.',
   undeliverable:
-    'We stopped emailing this address because a message bounced or was marked as spam. Contact support to turn email back on.',
+    'We stopped emailing this address, for example because a message could not be delivered. Contact support to turn email back on.',
 }
 
 function buildPreferencesState(p?: NotificationPreferencesResponse['preferences']) {

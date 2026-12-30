@@ -24,7 +24,7 @@ import {
   scrubbedTemplateVariables,
   scrubTemplateVariablesForDeadLetter,
 } from './helpers'
-import { classifyProviderFailure } from '../providers/failure-classification'
+import { classifyProviderFailure, isInvalidRecipient } from '../providers/failure-classification'
 import { reserveProviderQuota, releaseProviderQuota } from '../providers/provider-quota'
 import { isProviderConfigured, type EmailProviderName } from '../config'
 import { log } from '@/lib/monitoring/log'
@@ -1283,6 +1283,9 @@ async function processSingleBatch(
             attempts: sendResult.attempts,
           }
         )
+        if (sendResult.attempts?.some((a) => isInvalidRecipient(a.statusCode, a.providerCode ?? a.error))) {
+          await blockInvalidAddress(supabase, queueId, toEmail)
+        }
       } else {
         await handleRetryableFailure(
           supabase,
@@ -1545,6 +1548,28 @@ async function handleRetryableFailure(
         .eq('id', queueId)
     )
   }
+}
+
+/** Puts an address that can never receive email on the suppression list, like a hard bounce. */
+async function blockInvalidAddress(
+  supabase: ReturnType<typeof createServiceRoleClient>,
+  queueId: string,
+  toEmail: string
+): Promise<void> {
+  const { error } = await supabase
+    .from('email_suppressions')
+    .upsert(
+      { email: toEmail.trim().toLowerCase(), reason: 'invalid_address', suppressed_at: new Date().toISOString() },
+      // An address already on the list keeps its reason.
+      { onConflict: 'email', ignoreDuplicates: true }
+    )
+  // The next email to it is refused and tried again here, so a failed write is only logged.
+  if (error) return log.warn('queue.invalid_address_not_blocked', { queueId, reason: error.message })
+  // Shown as a wrong address in the admin panel, not as a failure that a retry could fix.
+  await supabase
+    .from('email_queue')
+    .update({ status: 'suppressed', skipped_reason: 'invalid_address', updated_at: new Date().toISOString() })
+    .eq('id', queueId)
 }
 
 async function handlePermanentFailure(

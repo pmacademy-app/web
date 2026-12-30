@@ -113,6 +113,24 @@ export function classifyProviderFailure(statusCode?: number, providerCode?: stri
   return 'retry'
 }
 
+/**
+ * Wording a provider uses when the recipient's own address is the problem. Neither provider
+ * documents it, so this stays narrow: an address it misses can still be blocked by hand, and a
+ * complaint about our sender, reply address, key or template must never block a learner.
+ */
+const INVALID_RECIPIENT_PATTERNS = [
+  /\bnot valid in to\b/i,
+  /\binvalid [`'"]?to[`'"]? (field|address|email)\b/i,
+  /\binvalid[ _]recipients?\b/i,
+  /\brecipient (email |address |email address )?is (invalid|not valid)\b/i,
+]
+
+/** True when a send was refused because the recipient's address can never receive email. */
+export function isInvalidRecipient(statusCode?: number, providerCode?: string | null): boolean {
+  if (statusCode !== 400 && statusCode !== 422) return false
+  return INVALID_RECIPIENT_PATTERNS.some((pattern) => pattern.test(providerCode ?? ''))
+}
+
 /** Convenience predicate: should a failed send be attempted on the other provider? */
 export function isFailoverEligible(statusCode?: number, providerCode?: string | null): boolean {
   return classifyProviderFailure(statusCode, providerCode) === 'failover'
