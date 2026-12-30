@@ -84,6 +84,7 @@ function buildFakeSupabase(opts: {
   claimedRows: Array<Record<string, unknown>>
   /** Return an error message to make this update fail. */
   onQueueUpdate?: (payload: Record<string, unknown>) => string | void
+  onSuppress?: (row: Record<string, unknown>) => void
 }) {
   const rpc = vi.fn(async (name: string) => {
     if (name === 'claim_email_queue_items') return { data: opts.claimedRows, error: null }
@@ -123,7 +124,10 @@ function buildFakeSupabase(opts: {
       ...readChain(),
       insert: () => ({ ...readChain(), then: undefined }),
       update: () => ({ eq: async () => ({ data: null, error: null }) }),
-      upsert: async () => ({ data: null, error: null }),
+      upsert: async (row: Record<string, unknown>) => {
+        if (table === 'email_suppressions') opts.onSuppress?.(row)
+        return { data: null, error: null }
+      },
     }
   }
 
@@ -216,16 +220,18 @@ describe('processEmailQueue: Resend/Brevo provider failover by lane', () => {
     rowOverrides: Partial<Record<string, unknown>> = {}
   ) {
     const updates: Record<string, unknown>[] = []
+    const suppressed: Record<string, unknown>[] = []
     const fake = buildFakeSupabase({
       claimedRows: [makeQueueRow(rowOverrides)],
       onQueueUpdate: (p) => void updates.push(p),
+      onSuppress: (row) => void suppressed.push(row),
     })
     vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(fake)
 
     const probe = stubProviderFetch(responses)
     const result = await processEmailQueue(10)
 
-    return { result, updates, calls: probe.calls, nonSendCalls: probe.nonSendCalls }
+    return { result, updates, suppressed, calls: probe.calls, nonSendCalls: probe.nonSendCalls }
   }
 
   // Lanes (lib/notifications/email-lanes.ts): a transactional queued email starts on
@@ -391,6 +397,36 @@ describe('processEmailQueue: Resend/Brevo provider failover by lane', () => {
       // Attempt 1 of 3, so a transient dual failure lands in 'retrying', never 'dead_letter'.
       expect(updates.some((u) => u.status === 'retrying')).toBe(true)
       expect(updates.some((u) => u.status === 'dead_letter')).toBe(false)
+    })
+  })
+
+  describe('an address the provider calls invalid', () => {
+    it.each([
+      ['Resend', 'Invalid `to` field. The email address needs to follow the `email@example.com` format.'],
+      ['Brevo wording', 'email is not valid in to'],
+    ])('is never emailed again (%s)', async (_label, message) => {
+      const { updates, suppressed } = await runOneItem(
+        { resend: { ok: false, status: 422, body: { name: 'validation_error', message } } },
+        { to_email: 'Learner@gmial' }
+      )
+      expect(updates.some((u) => u.status === 'dead_letter')).toBe(true)
+      expect(updates.at(-1)).toMatchObject({ status: 'suppressed', skipped_reason: 'invalid_address' })
+      expect(suppressed).toEqual([expect.objectContaining({ email: 'learner@gmial', reason: 'invalid_address' })])
+    })
+
+    it.each([
+      [422, 'Invalid `from` field. The email address needs to follow the `email@example.com` format.'],
+      [422, 'Invalid `reply_to` field.'],
+      [403, 'The prodily.app domain is not verified.'],
+      [401, 'API key is invalid'],
+      [400, 'sender is not valid'],
+      [429, 'You have reached your daily email sending quota.'],
+    ])('does not block a learner for our own problem: %s %s', async (status, message) => {
+      const { suppressed } = await runOneItem({
+        resend: { ok: false, status, body: { name: 'validation_error', message } },
+        brevo: { ok: false, status: 500, body: { message: 'down' } },
+      })
+      expect(suppressed).toEqual([])
     })
   })
 })

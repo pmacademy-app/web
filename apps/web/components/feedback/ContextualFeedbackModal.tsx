@@ -101,6 +101,8 @@ export function ContextualFeedbackModal({
           sourceEvent,
           rating,
           promptKey,
+          // Tells the owner which lesson or page it is about. Without the query, which can hold a token.
+          pageUrl: window.location.pathname,
         })
 
         if (res.ok && res.data.success) {

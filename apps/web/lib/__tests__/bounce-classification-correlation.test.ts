@@ -150,6 +150,17 @@ describe('Bounce classification (F-12) and queue correlation (F-11)', () => {
     }
   )
 
+  it.each([
+    ['email.suppressed', { suppressed: { type: 'OnAccountSuppressionList' } }, ['hard_bounce']],
+    ['email.failed', { failed: { reason: 'invalid_recipient' } }, ['invalid_address']],
+    ['email.failed', { failed: { reason: 'reached_daily_quota' } }, []],
+    ['email.bounced', { bounce: { type: 'Temporary' } }, []],
+  ])('Resend %s with %j blocks with reasons %j', async (type, detail, reasons) => {
+    const { captured } = harness()
+    await webhookPost(brevoRequest({ type, data: { email_id: 'r-1', to: ['learner@example.com'], ...detail } }))
+    expect(captured.suppressions.map(({ reason }) => reason)).toEqual(reasons)
+  })
+
   it('F-12: Resend Transient bounce is soft and does NOT suppress', async () => {
     const { captured } = harness()
 

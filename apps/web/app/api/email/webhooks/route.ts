@@ -3,6 +3,7 @@ import crypto from 'crypto'
 import { createServiceRoleClient } from '@/lib/supabase'
 import { sendGovernedEmail } from '@/lib/email-governance'
 import { EMAIL_HTTP_TIMEOUT_MS } from '@/lib/notifications/config'
+import { isInvalidRecipient } from '@/lib/notifications/providers/failure-classification'
 import { log } from '@/lib/monitoring/log'
 import { getClientIpBucket } from '@/lib/security/client-ip'
 import { recordSecurityEvent } from '@/lib/security/security-events'
@@ -27,7 +28,7 @@ export function isTransientBounce(data: Record<string, unknown>): boolean {
   const bounce = data?.bounce
   if (!bounce || typeof bounce !== 'object') return false
   const type = (bounce as Record<string, unknown>).type
-  return typeof type === 'string' && type.toLowerCase() === 'transient'
+  return typeof type === 'string' && ['transient', 'temporary'].includes(type.toLowerCase())
 }
 
 /**
@@ -368,6 +369,8 @@ export async function POST(request: Request) {
     // and a missing/malformed bounce block all stay hard: a mailbox we cannot prove is
     // temporary must keep its suppression, or we regress the protection that stopped
     // us re-sending to addresses that had already hard-bounced.
+    // Resend did not even try: the address bounced or complained before, on its own list.
+    if (eventType === 'email.suppressed') eventType = 'email.bounced'
     if (eventType === 'email.bounced' && isTransientBounce(data)) {
       eventType = 'email.bounced_soft'
     }
@@ -470,7 +473,9 @@ export async function POST(request: Request) {
         // An unsubscribe made through Brevo's own link counts like one made through ours, so
         // the learner can lift it in Settings.
         const isProviderUnsubscribe = eventType === 'brevo.unsubscribed'
-        if (eventType === 'email.complained' || eventType === 'email.bounced' || isProviderUnsubscribe) {
+        const failure = data.failed as { reason?: unknown } | undefined
+        const isRefusedAddress = eventType === 'email.failed' && isInvalidRecipient(422, String(failure?.reason ?? ''))
+        if (eventType === 'email.complained' || eventType === 'email.bounced' || isRefusedAddress || isProviderUnsubscribe) {
           const rawEmail = (
             firstAddress(data.email) ||
             firstAddress(data.to) ||
@@ -483,10 +488,23 @@ export async function POST(request: Request) {
               .from('email_suppressions')
               .upsert({
                 email: rawEmail,
-                reason: isProviderUnsubscribe ? 'user_unsubscribe' : eventType === 'email.complained' ? 'spam_complaint' : 'hard_bounce',
+                reason: isProviderUnsubscribe
+                  ? 'user_unsubscribe'
+                  : isRefusedAddress
+                    ? 'invalid_address'
+                    : eventType === 'email.complained'
+                      ? 'spam_complaint'
+                      : 'hard_bounce',
                 suppressed_at: new Date().toISOString(),
                 // A bounce or complaint already on file keeps its reason: that one is never lifted.
-              }, { onConflict: 'email', ignoreDuplicates: isProviderUnsubscribe })
+              }, { onConflict: 'email', ignoreDuplicates: isProviderUnsubscribe || isRefusedAddress })
+
+            if (isRefusedAddress && queueId) {
+              await supabase
+                .from('email_queue')
+                .update({ status: 'suppressed', skipped_reason: 'invalid_address', updated_at: new Date().toISOString() })
+                .eq('id', queueId)
+            }
 
             // B. Synchronize user preferences if user exists in public.users. An unsubscribe
             // leaves them alone: the suppression already stops the mail and can be lifted.
