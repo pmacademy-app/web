@@ -14,13 +14,14 @@
 import { appendFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import Anthropic from '@anthropic-ai/sdk'
-import { addSources, applyEdits } from './edits.mjs'
+import { addSources, applyEdits, sitesIn } from './edits.mjs'
 import { BACKUPS_DIR, CATEGORIES, POSTS_DIR, ROOT, checkPost, knownPaths, readBackups, readPosts } from './rules.mjs'
 
 const MODEL = 'claude-sonnet-5-6'
 const STOP_AT = 2 // dollars. The owner's limit is 3 a post: no request starts above this, which leaves room for the last one
 const MAX_ROUNDS = 4 // each is a review, then edits or a rewrite
 const MIN_SCORE = 80
+const MIN_SITES = 3 // different websites a brief must rest on: a draft that scored 82 was lost for having one source
 const TOPICS_FILE = path.join(ROOT, 'scripts', 'blog', 'topics.json')
 
 const istDate = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
@@ -29,6 +30,7 @@ if (!/^20\d\d-\d\d-\d\d$/.test(today)) throw new Error(`POST_DATE must look like
 
 const client = new Anthropic({ maxRetries: 4 })
 const editorial = readFileSync(path.join(ROOT, 'scripts', 'blog', 'EDITORIAL.md'), 'utf8')
+const trusted = readFileSync(path.join(ROOT, 'scripts', 'blog', 'SOURCES.md'), 'utf8')
 const formats = Object.fromEntries(
   readFileSync(path.join(ROOT, 'scripts', 'blog', 'FORMATS.md'), 'utf8').split(/^## /m).slice(1).map((s) => [s.split(/\r?\n/, 1)[0].trim(), s])
 )
@@ -125,26 +127,41 @@ async function ask({ system, prompt, tools, schema, effort }) {
   throw new TopicRejected('Claude had not finished after 6 turns')
 }
 
-const describe = (topic) => `Title idea: ${topic.title}\nCategory: ${topic.category}\nWhat this post must add: ${topic.angle}`
+const describe = (topic) => `Title idea: ${topic.title}\nCategory: ${topic.category}\nWhat this post must add: ${topic.angle}${topic.search ? `\nReal Google searches this post should answer: ${topic.search}` : ''}`
 const format = (topic) => `<format>\n## ${formats['Every post']}\n## ${formats[topic.category]}\n</format>`
 
-const research = (topic) => ask({
+const RESEARCH = {
   effort: 'low',
   tools: [SEARCH, FETCH],
   system: 'You are the researcher for a product management blog. You find what is true and what is missing, and hand a writer everything they need.',
+}
+
+const research = (topic) => ask({
+  ...RESEARCH,
   prompt: `Today is ${today}.\n\n<topic>\n${describe(topic)}\n</topic>
 
-Search the way real people phrase this, not only with the title: what a reader would type, and the questions and complaints they post on forums. You have four searches and can open five pages, so go first to the original source behind each important fact.
+Search the way real people phrase this, not only with the title: what a reader would type, and the questions and complaints they post on forums. You have four searches and can open five pages, so go first to the original source behind each important fact. The page tool opens only addresses that came up in your searches or are written in this message: an address you remember or guess fails and wastes a page.
 
-Trust sources in this order: the organisation the fact is about, official and academic pages; then original studies that show their method; then established news sites. Do not use content farms, affiliate pages or lists without sources. Several pages repeating one study are one source: cite the study. Confirm any fact the post will depend on with a second, independent source, or mark it as resting on one. Look for a credible view that disagrees.
+<trusted_pages>\n${trusted}\n</trusted_pages>
+Open the one or two of these that fit the topic, if any do. Find the rest by searching.
+
+Trust sources in this order: the organisation the fact is about, official and academic pages; then original studies that show their method; then established news sites. Do not use content farms, affiliate pages, lists without sources or one person's small website, unless that person created the idea. A company that sells coaching or courses may support a statement about its own advice, and only one of your pages should be of that kind.\n\nOpen pages from at least ${MIN_SITES} different websites that the post can really cite. Several pages repeating one study are one source: cite the study. Confirm any fact the post will depend on with a second, independent source, or mark it as resting on one. Look for a credible view that disagrees.
 
 Write a short research brief with:
-1. What the reader really wants to know, and the follow-up questions people ask.
+1. The main phrase people type for this, as short as they type it, and up to eight other wordings and follow-up questions you saw. Then what the reader really wants to know.
 2. What the pages ranking now cover, and what they leave out or get wrong.
 3. Every fact worth using, each with the exact URL you opened, its date, and what that page says in your own words, including any condition or limit it states.
 4. Facts you could not confirm, marked as not to be used.
 5. A suggested outline built around the thing this post must add.
 List only URLs you opened successfully.`,
+})
+
+/** A brief that rests on too few websites costs a few cents to fix here and a whole draft to fix later. */
+const researchMore = (topic, brief) => ask({
+  ...RESEARCH,
+  prompt: `Today is ${today}.\n\n<topic>\n${describe(topic)}\n</topic>\n\n<research_brief>\n${brief}\n</research_brief>\n\n<trusted_pages>\n${trusted}\n</trusted_pages>
+
+This brief rests on too few websites. Open two or three more pages from other websites that support what this post will say: an official page, a standard, an original study or the author of a method it uses. The page tool opens only addresses written in this message or found by your searches. Return only the new facts, each with the exact URL you opened, its date and what the page says in your own words.`,
 })
 
 function siteMap(posts) {
@@ -162,7 +179,7 @@ const write = (topic, brief, lesson, posts) => ask({
 
 ${siteMap(posts)}
 
-Follow the format where it fits the topic; what this post must add comes first. Agree with the lesson, link to it, and do not copy its sentences. Do not repeat what our other posts already cover: link to them. Use only outside facts from the brief, linked to the URL given there, and list every page you link to in "sources" with the same URL. Work out every number in an example before you write it.
+Follow the format where it fits the topic; what this post must add comes first. Agree with the lesson, link to it, and do not copy its sentences. Do not repeat what our other posts already cover: link to at least two of them where they help the reader. Use only outside facts from the brief, linked to the URL given there, and list every page you link to in "sources" with the same URL. Work out every number in an example before you write it.
 
 Before you return the post, compare each conclusion with the fact behind it, redo every sum, and cut any sentence that would not be missed.`,
 })
@@ -210,9 +227,9 @@ Fix what you find with "edits", at most twelve, most serious first. A script app
 
 "scores" judge the post as it stands after your edits. Be strict: a 75 that deserves a 75 is more useful than a generous 90.
 - usefulness, 0 to 35: does the whole job the reader came for, adds something the ranking pages lack, clear examples, easy to read.
-- evidence, 0 to 25: claims traceable to strong sources, nothing overstated, calculations shown and right.
-- searchFit, 0 to 20: title, description and headings match what is on the page and what people search for; helpful links to our pages.
-- aiAnswers, 0 to 20: the answer box and key sections make sense when quoted alone; terms are consistent; tables and lists where they help.`,
+- evidence, 0 to 25: claims traceable to strong sources, nothing overstated, calculations shown and right. 15 at most if the outside facts rest mainly on companies selling coaching or courses.
+- searchFit, 0 to 20: the main search phrase is in the search title, the title, the opening and one heading, and reads naturally; the headings answer the other wordings people type; helpful links to our pages.
+- aiAnswers, 0 to 20: the answer box and key sections make sense when quoted alone; facts are stated plainly with their number, price or date; terms are consistent; the page holds something other pages do not.`,
 })
 
 const rewrite = (post, problems, brief) => ask({
@@ -238,7 +255,11 @@ async function deadSources(post) {
 
 async function makePost(topic) {
   const lesson = readFileSync(path.join(ROOT, 'content', 'lessons', `${topic.lesson}.md`), 'utf8')
-  const brief = await research(topic)
+  let brief = await research(topic)
+  if (sitesIn(brief) < MIN_SITES) {
+    console.log('The brief rests on too few websites: looking for more.')
+    brief += `\n\nMore sources:\n${await researchMore(topic, brief)}`
+  }
   const finish = (draft) => addSources({ slug: topic.slug, ...draft, publishAt, lesson: topic.lesson }, brief)
   const check = async (post) => [...checkPost(post, taken, paths), ...(await deadSources(post))]
   let post = finish(await write(topic, brief, lesson, posts))

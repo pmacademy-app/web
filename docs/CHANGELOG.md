@@ -2,6 +2,17 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
+## [Daily blog: stronger sources and search fit] (2026-12-31, branch `fix/daily-blog-job`)
+
+No SQL.
+
+- **Fixed:** the 30 December draft scored 82 and was still rejected, because it listed one source. The researcher had guessed addresses the web tool refuses to open. It now has a list of trusted pages (`scripts/blog/SOURCES.md`), and thin research gets one more round before writing.
+- **Search:** the researcher reports how people word the question, and the writer and reviewer check that phrase in the titles, the opening and a heading. Topics can carry real searches from Search Console.
+- **Evidence:** a post that leans on companies selling courses or coaching scores lower.
+- **Topics:** career, India and course fee topics come first. One near-duplicate was removed.
+- **Related posts:** each post links to the next ones in its category, so older posts keep getting links.
+- **Backup posts:** ten new ones, 11 in total.
+
 ## [Daily blog: no more missed days] (2026-12-27, branch `fix/daily-blog-job`)
 
 No SQL.

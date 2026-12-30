@@ -15,7 +15,7 @@ const GLOSSARY_FILE = path.join(ROOT, 'content', 'master_glossary.json')
 const PLAIN_PAGES = ['/', '/curriculum', '/frameworks', '/glossary', '/faq', '/about', '/blog']
 const BANNED = [
   /\u2014/, /PM Academy/i, /\bdelve/i, /fast-paced/i, /game.chang/i, /\bunlock(s|ing)? (the|your)/i, /ever-evolving/i,
-  /in conclusion/i, /\btestament to\b/i, /as an ai\b/i, /!{2,}/,
+  /in conclusion/i, /\btestament to\b/i, /(?<!such )\bas an ai\b/i, /!{2,}/,
   /important to note/i, /cutting.edge/i, /\bseamless/i, /\btapestry\b/i, /harness the power/i, /\bdive into\b/i,
 ]
 

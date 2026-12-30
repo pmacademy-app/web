@@ -29,9 +29,15 @@ export function applyEdits(original, edits) {
   return { post, missed }
 }
 
+/** The outside pages a research brief names. */
+export const pagesIn = (brief) => new Set((brief.match(/https:\/\/[^\s()<>"'\]|`]+/g) ?? []).map((url) => url.replace(/[.,;:!?*_]+$/, '')))
+
+/** How many different websites a brief rests on. */
+export const sitesIn = (brief) => new Set([...pagesIn(brief)].map((url) => url.split('/')[2].replace(/^www\./, ''))).size
+
 /** Lists a page the body links to but `sources` forgot, when the researcher opened it. Other pages are left for the rules to catch. */
 export function addSources(post, brief) {
-  const opened = new Set((brief.match(/https:\/\/[^\s()<>"'\]|`]+/g) ?? []).map((url) => url.replace(/[.,;:!?*_]+$/, '')))
+  const opened = pagesIn(brief)
   const sources = [...post.sources]
   for (const [, url] of post.body.matchAll(/\]\((https:\/\/[^)\s]+)\)/g)) {
     if (opened.has(url) && !sources.some((s) => s.url === url)) sources.push({ title: new URL(url).hostname.replace(/^www\./, ''), url })

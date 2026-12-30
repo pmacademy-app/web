@@ -13,6 +13,13 @@ Every post must give the reader something the pages ranking today do not. Use at
 - a decision table that tells the reader which option to pick and when
 Rewording what other sites say is not enough. If you have nothing to add, say so instead of writing.
 
+## Being found
+Search engines and AI assistants pick pages the same way: the page is about the question, and it answers it better than the others.
+- One post answers one question. Its main search phrase, as people type it, goes in `seoTitle` (near the start), `title`, the first 100 words and one `##` heading. Use it naturally and do not repeat it to fill space.
+- Answer the other wordings and follow-up questions inside the same post. A separate page for each wording is against Google's spam policy.
+- State facts plainly with the number, price or date in the same sentence, so the sentence still works when quoted alone. Hedge only where the source does.
+- Many readers are in India. Use rupees and situations they know (campus hiring, UPI, an app they use) when it does not change the answer.
+
 ## Truth
 - State a fact about the outside world only if a source you opened says it. Link that source where you state it, and list it in `sources`.
 - Prefer the original: the company's own page, the framework's author, a published survey. Avoid content farms. Use the source's real title, not one you made up.
@@ -23,7 +30,7 @@ Rewording what other sites say is not enough. If you have nothing to add, say so
 - About Prodily, say only this: it is a free product management course with 90 lessons in 9 modules, quizzes, flashcards, frameworks, a glossary, capstones and a public portfolio page. When a post compares courses, state plainly that Prodily is ours.
 
 ## Shape
-- `title`: 90 characters at most. `seoTitle`: 60 at most, aim for 55. `description`: 100 to 160, aim for 140. Count them.
+- `title`: 90 characters at most. `seoTitle`: 60 at most, aim for 50, because the site adds " | Prodily". `description`: 100 to 160, aim for 140. Count them.
 - `answer`: 40 to 60 words that fully answer the title on their own. Search engines and AI assistants quote this.
 - `body`: Markdown, 1,000 to 2,200 words. Aim for 1,500. Start with a `##` heading or a short paragraph, never a `#` heading. Do not repeat the answer.
 - Use question headings where a reader would ask the question. At least 3 `##` headings.

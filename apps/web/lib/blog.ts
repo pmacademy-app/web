@@ -47,9 +47,10 @@ export function publishedPosts(posts: BlogPost[], now: number): BlogPost[] {
     .sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt) || a.slug.localeCompare(b.slug))
 }
 
-/** Up to three other posts, same category first. */
+/** Up to three other posts, same category first. Starts after this post and wraps round, so old posts keep getting links. */
 export function relatedPosts(post: BlogPost, posts: BlogPost[]): BlogPost[] {
-  const others = posts.filter((p) => p.slug !== post.slug)
+  const at = posts.findIndex((p) => p.slug === post.slug)
+  const others = [...posts.slice(at + 1), ...posts.slice(0, Math.max(at, 0))]
   const same = others.filter((p) => p.category === post.category)
   return [...same, ...others.filter((p) => p.category !== post.category)].slice(0, 3)
 }

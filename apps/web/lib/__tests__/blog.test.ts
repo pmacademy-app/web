@@ -9,7 +9,7 @@ import { fetchBlogPosts, formatPostDate, publishedPosts, relatedPosts, type Blog
 import { pathOwner } from '../hosts'
 import { getBlogPostingSchema } from '../schema'
 // The daily job's own checker, so CI and the job can never disagree.
-import { addSources, applyEdits } from '../../../../scripts/blog/edits.mjs'
+import { addSources, applyEdits, sitesIn } from '../../../../scripts/blog/edits.mjs'
 import { CATEGORIES, checkAll, checkPost, overlap } from '../../../../scripts/blog/rules.mjs'
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.siteUrl).replace(/\/$/, '')
@@ -60,6 +60,11 @@ describe('blog content', () => {
     expect(addSources(post, 'Read https://a.example/x, checked today.').sources).toEqual([{ title: 'a.example', url: 'https://a.example/x' }])
   })
 
+  it('counts the different websites in a brief', () => {
+    expect(sitesIn('https://a.example/x, https://www.a.example/y and https://b.example.')).toBe(2)
+    expect(sitesIn('Nothing opened.')).toBe(0)
+  })
+
   it('changes a source address in the list and in the text together', async () => {
     const [good] = await fetchBlogPosts()
     const post = { ...good, sources: [{ title: 'A', url: 'https://a.example' }], body: '[a](https://a.example) [b](https://a.example/b)' }
@@ -87,6 +92,12 @@ describe('blog publishing', () => {
   it('suggests the same category first and never the post itself', () => {
     const a = post('a', '', 'Careers')
     expect(relatedPosts(a, [a, post('b', ''), post('c', '', 'Careers')]).map((p) => p.slug)).toEqual(['c', 'b'])
+  })
+
+  it('keeps linking to old posts as new ones arrive', () => {
+    const all = ['a', 'b', 'c', 'd', 'e'].map((slug) => post(slug, ''))
+    expect(relatedPosts(all[1], all).map((p) => p.slug)).toEqual(['c', 'd', 'e'])
+    expect(relatedPosts(all[4], all).map((p) => p.slug)).toEqual(['a', 'b', 'c'])
   })
 
   it('shows the Indian date', () => {

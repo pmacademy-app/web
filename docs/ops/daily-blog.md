@@ -16,7 +16,7 @@ GitHub can start scheduled runs late or drop one, which is why the post is writt
 
 `scripts/blog/generate.mjs` takes the next unused topic from `scripts/blog/topics.json`, then:
 
-1. **Researcher** searches the web and writes a brief with a link for every fact.
+1. **Researcher** searches the web and writes a brief with a link for every fact. It can open only pages its searches found or that `SOURCES.md` lists, because the web tool refuses addresses it has not seen. A brief that rests on fewer than three websites gets one more round of research before anything is written.
 2. **Writer** writes the post from the brief, the matching lesson, `EDITORIAL.md` and the format for its category in `FORMATS.md`. To change how posts read, edit those two files.
 3. **Checks**: `rules.mjs` (length, links, banned wording, copied text), then a **fact-checker** that did not write the post. It gets the brief and anything the rules found, opens up to five sources, redoes the maths and scores the post out of 100.
 4. **Repair**: the fact-checker returns exact find-and-replace edits, and `edits.mjs` applies them at no cost. The first version that scores 80 or more with no blocking problem (an unsupported claim, a wrong sum, copied text) is published. If an edit fixed a blocking problem, the post gets one more look first, and it does not go out if that look cannot happen (spending limit or outage). The writer rewrites the post only when edits are not enough. There are at most four reviews, and those after the first open no pages.
@@ -45,7 +45,8 @@ The commit is made with `GITHUB_TOKEN`, which cannot start other workflows by pu
 
 ## Everyday tasks
 
-- **Add topics:** append to `topics.json`. The run warns when 10 or fewer are left.
+- **Add topics:** add to `topics.json`. The job takes them from the top and warns when 10 or fewer are left. `search` is optional: real searches from Search Console that the post should answer. Keep one post per question: many pages for wordings of the same question count as spam with Google.
+- **Add a trusted page:** open it, then add it to `SOURCES.md`.
 - **Add a backup post:** save it as `scripts/blog/backup/<slug>.json` with the same fields as a post in `content/blog`, but no `publishAt`. Choose facts that will still be right in a few months. A topic with a backup post is skipped in the queue.
 - **Remove or fix a post:** delete or edit `content/blog/<slug>.json` and push. Set `updatedAt` when the change matters to readers. A deleted post's topic would be written again, so mark that topic `"skipped": true`.
 - **Pause:** Actions, "Daily blog post", "Disable workflow".

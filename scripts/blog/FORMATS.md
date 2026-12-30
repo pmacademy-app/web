@@ -7,6 +7,7 @@
 - Write each section so it still makes sense when quoted alone. Name the thing ("a counter-metric"), not "it" or "this".
 - Explain a term in a few words the first time it appears, then use the same word for it all the way through.
 - Follow every abstract point with an example. Put real values in tables, never "good", "fast" or "high".
+- Carry one example all the way through. Do not add a second calculation the reader did not ask for: a beginner should be able to redo every sum on paper.
 - Say when the advice does not apply.
 - Finish with one thing the reader can do today. Do not write a conclusion that repeats the post.
 - Title: say exactly what the page contains. No clickbait. Use a year only when the facts belong to that year.
