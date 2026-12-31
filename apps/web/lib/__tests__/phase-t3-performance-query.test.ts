@@ -9,6 +9,7 @@ import {
 import * as dueCountsModule from '../flashcards-due-counts'
 import { processEmailQueue } from '../notifications/queue/processor'
 import { calculateSM2, SRSRating } from '../srs'
+import { SupabaseFake } from './helpers/supabase-fake'
 
 // Mock lesson loader for curriculum and compiled lesson data
 vi.mock('@/lib/notifications/frequency-cap', () => import('./helpers/no-frequency-history'))
@@ -218,6 +219,7 @@ describe('Phase T3 — Performance & Query Architecture Suite', () => {
 
       const mockSupabase = {
         from: vi.fn().mockImplementation((table: string) => {
+          if (table === 'system_settings') return new SupabaseFake().from(table)
           let gtId: string | null = null
 
           const qb = {
@@ -393,7 +395,9 @@ describe('Phase T3 — Performance & Query Architecture Suite', () => {
                 if (currentTable === 'users' && f === 'id') {
                   mockStore.updatedStreakUsers.push(String(v))
                 }
-                return Promise.resolve({ data: payload, error: null })
+                // The streak update adds a second guard on last_streak_date before it runs.
+                const saved = { data: [payload], error: null }
+                return Object.assign(Promise.resolve(saved), { is: () => ({ select: async () => saved }) })
               }),
             })),
             then: vi.fn().mockImplementation((resolve: (val: unknown) => void) => {

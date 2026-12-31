@@ -2,6 +2,14 @@
 
 All notable changes to **Prodily** (`prodily-monorepo`) are documented in this file, newest first. Hashes are short SHAs on `main` unless an entry says otherwise. Plan IDs (PR-01, SEC-07, AG-13 and so on) come from the October 2026 audit and plan, which were removed in the December cleanup: read them with `git show 65860a1a:08-IMPLEMENTATION-PLAN.md`. Remaining work is in [`ROADMAP.md`](ROADMAP.md).
 
+## [Tests: expired exemptions fixed] (2026-12-31, branch `fix/expired-test-exemptions`)
+
+No SQL. No change to the site or the app.
+
+- **Fixed:** eight test files were exempt from the console guard until 31 December 2026. The date passed, the guard's own test failed, and no commit could deploy, including the 31 December blog post.
+- **Tests:** seven files now send side tables (heartbeat, error log) to the shared `SupabaseFake`. The eighth file no longer exists.
+- **Guard:** the exemption list is empty and pinned at 0, so no date is left to expire.
+
 ## [Daily blog: stronger sources and search fit] (2026-12-31, branch `fix/daily-blog-job`)
 
 No SQL.

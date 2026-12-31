@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 import { POST as contactPOST } from '../../app/api/contact/route'
 import { POST as webhookPOST } from '../../app/api/email/webhooks/route'
+import { SupabaseFake } from './helpers/supabase-fake'
 
 // after() needs a request scope; the auto-reply has its own tests (contact-auto-reply.test.ts).
 vi.mock('next/server', async (importOriginal) => ({
@@ -91,6 +92,7 @@ const createTableChain = (table: string) => {
 vi.mock('@/lib/supabase', () => ({
   createServiceRoleClient: vi.fn(() => ({
     from: vi.fn((table: string) => createTableChain(table)),
+    rpc: (name: string, args?: Record<string, unknown>) => new SupabaseFake().rpc(name, args),
   })),
 }))
 

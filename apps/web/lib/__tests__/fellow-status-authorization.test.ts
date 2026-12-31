@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { getPublicPortfolioData, updatePortfolioSettings } from '../portfolio/portfolio-db'
 import { generatePersonJsonLd } from '../portfolio/portfolio'
+import { SupabaseFake } from './helpers/supabase-fake'
 // The admin grant/revoke routes and their authorization tests moved to the admin console
 // repository. This suite keeps the learner-side Fellow guarantees.
 describe('Unit 2: Fellow Identity Test Suite', () => {
@@ -146,13 +147,7 @@ describe('Unit 2: Fellow Identity Test Suite', () => {
         from: vi.fn((table: string) => {
           if (table === 'users') {
             return {
-              select: vi.fn(() => ({
-                ilike: vi.fn(() => ({
-                  neq: vi.fn(() => ({
-                    limit: vi.fn(async () => ({ data: [], error: null })),
-                  })),
-                })),
-              })),
+              select: vi.fn((columns: string) => new SupabaseFake().from(table).select(columns)),
               update: vi.fn((payload: Record<string, unknown>) => {
                 interceptedPayload = payload
                 return {
@@ -161,7 +156,7 @@ describe('Unit 2: Fellow Identity Test Suite', () => {
               }),
             }
           }
-          return {}
+          return new SupabaseFake().from(table)
         }),
       } as unknown as SupabaseClient<Database>
 

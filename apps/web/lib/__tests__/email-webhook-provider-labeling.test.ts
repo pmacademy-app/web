@@ -10,6 +10,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase'
 import { POST as webhookPost } from '../../app/api/email/webhooks/route'
 import * as supabaseModule from '../supabase'
+import { SupabaseFake } from './helpers/supabase-fake'
 
 function buildMockSupabase(onUpdate: (payload: Record<string, unknown>) => void) {
   return {
@@ -32,7 +33,7 @@ function buildMockSupabase(onUpdate: (payload: Record<string, unknown>) => void)
       if (table === 'email_delivery_events') {
         return { insert: async () => ({ error: null }) }
       }
-      return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }
+      return new SupabaseFake().from(table)
     },
   } as unknown as SupabaseClient<Database>
 }

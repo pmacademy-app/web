@@ -4,6 +4,7 @@ import { ProviderRegistry, getActiveEmailProvider } from '../notifications/provi
 import { sendEmail } from '@/lib/email'
 import { POST as webhookPost } from '@/app/api/email/webhooks/route'
 import * as supabaseModule from '../supabase'
+import { SupabaseFake } from './helpers/supabase-fake'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase'
 
@@ -451,10 +452,7 @@ describe('Phase 4 — Brevo Email Infrastructure & Transactional Email Migration
               },
             }
           }
-          return {
-            select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }),
-            insert: async () => ({ error: null }),
-          }
+          return new SupabaseFake().from(table)
         },
       } as unknown as SupabaseClient<Database>
 
@@ -492,9 +490,7 @@ describe('Phase 4 — Brevo Email Infrastructure & Transactional Email Migration
               },
             }
           }
-          return {
-            insert: async () => ({ error: null }),
-          }
+          return new SupabaseFake().from(table)
         },
       } as unknown as SupabaseClient<Database>
 

@@ -52,6 +52,7 @@ import {
 import { enqueueNotificationItem } from '../notifications/queue/processor'
 import { POST as handleDailyReminder } from '../../app/api/cron/daily-reminder/route'
 import { POST as handleWeeklyRecap } from '../../app/api/cron/weekly-recap/route'
+import { SupabaseFake } from './helpers/supabase-fake'
 
 const TEST_CRON_SECRET = 'test-cron-secret'
 const CRON_HEADERS = { Authorization: `Bearer ${TEST_CRON_SECRET}` }
@@ -326,7 +327,7 @@ function cronSupabase({
         }
       }
       if (table === 'notification_events') return { insert: async () => ({ data: null, error: null }) }
-      return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }
+      return new SupabaseFake().from(table)
     },
   }
 }

@@ -60,6 +60,7 @@ import type { NotificationProvider } from '../notifications/providers/types'
 import { enqueueNotificationItem, processEmailQueue } from '../notifications/queue/processor'
 import { sendEmail } from '@/lib/email'
 import * as supabaseModule from '@/lib/supabase'
+import { SupabaseFake } from './helpers/supabase-fake'
 
 describe('Phase T5 — Operational Resilience & Observability Test Suite', () => {
   const originalEnv = { ...process.env }
@@ -546,13 +547,16 @@ describe('Phase T5 — Operational Resilience & Observability Test Suite', () =>
 
     it('returns HTTP 503 when database is unreachable or degraded', async () => {
       const mockSupabase = {
-        from: vi.fn(() => ({
-          select: () => ({
-            limit: async () => {
-              throw new Error('Database connection terminated')
-            },
-          }),
-        })),
+        from: vi.fn((table: string) => {
+          if (table === 'system_errors') return new SupabaseFake().from(table)
+          return {
+            select: () => ({
+              limit: async () => {
+                throw new Error('Database connection terminated')
+              },
+            }),
+          }
+        }),
       }
       vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(mockSupabase as never)
 
@@ -801,9 +805,7 @@ describe('Phase T5 — Operational Resilience & Observability Test Suite', () =>
               },
             }
           }
-          return {
-            select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
-          }
+          return new SupabaseFake().from(table)
         }),
       }
       vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(mockSupabase as never)
@@ -831,9 +833,7 @@ describe('Phase T5 — Operational Resilience & Observability Test Suite', () =>
     it('/api/cron/retry-failed is marked as deprecated and returns honesty note', async () => {
       const mockSupabase = {
         rpc: vi.fn(async () => ({ data: [], error: null })),
-        from: vi.fn(() => ({
-          select: () => ({ in: () => ({ lte: () => ({ or: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) }) }),
-        })),
+        from: vi.fn((table: string) => new SupabaseFake().from(table)),
       }
       vi.spyOn(supabaseModule, 'createServiceRoleClient').mockReturnValue(mockSupabase as never)
 
