@@ -6,7 +6,8 @@ name: Daily blog post
 # already written does nothing. How it works: docs/ops/daily-blog.md.
 on:
   schedule:
-    # UTC. 05:23, 08:23 and 10:23 IST write the post; 12:41 IST is the last try and the live check.
+    # UTC. 05:23, 08:23 and 10:23 IST write the post; 12:41 IST is the last try.
+    # Each one also checks that the newest due post is live. GitHub starts them hours late.
     - cron: '53 23 * * *'
     - cron: '53 2 * * *'
     - cron: '53 4 * * *'
@@ -88,7 +89,7 @@ jobs:
           fi
 
   check-live:
-    if: ${{ !cancelled() && github.event.schedule == '11 7 * * *' }}
+    if: ${{ !cancelled() && github.event_name == 'schedule' }}
     needs: write
     runs-on: ubuntu-latest
     timeout-minutes: 45

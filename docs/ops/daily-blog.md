@@ -8,7 +8,9 @@ One post a day at `prodily.app/blog`, written by Claude Sonnet 5.6 and committed
 |---|---|
 | 05:23, 08:23, 10:23 | Write today's post. If it already exists, the run does nothing, so later runs are retries |
 | 12:00 | The post appears. Its `publishAt` hides it until then, and the pages refresh every 5 minutes |
-| 12:41 | Last try to write, then check the page is live and tell Bing through IndexNow. Fails if the page is missing |
+| 12:41 | Last try to write |
+
+Every scheduled run then checks that the newest due post is live and tells Bing through IndexNow. It fails, and GitHub emails the owner, if the page is missing. GitHub often starts these runs hours late.
 
 GitHub can start scheduled runs late or drop one, which is why the post is written early and shown on time by the site.
 

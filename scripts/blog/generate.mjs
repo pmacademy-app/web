@@ -217,6 +217,7 @@ A problem blocks the post, whatever its score, if it is an invented fact, quote 
 
 Fix what you find with "edits", at most twelve, most serious first. A script applies them exactly as written, in order, and may publish the result without anyone reading it again, so:
 - "find" is copied character for character from one text field of the post, inside one line, and is long enough to appear only once in the whole post. The one exception is a source's address: give the whole address, and the script changes it in the list and in every link. A source titled with only a site name needs its real title. "replace" is the finished text for the reader, never a note to the writer.
+- To add a source, link its page from a sentence in the body that uses it. The script then adds the page to the source list. It must be a page in the brief.
 - When one number or fact changes, include an edit for every other place that depends on it.
 - Add no outside fact that is missing from the brief and from the pages you opened. When a claim cannot be confirmed, the edit cuts it or narrows it to what is confirmed. Never ask for a page to be found or confirmed later.
 - Set "blocking" to true only for the problems named above.
@@ -236,7 +237,7 @@ const rewrite = (post, problems, brief) => ask({
   effort: 'medium',
   schema: POST_SCHEMA,
   system: 'You are the writer for a product management blog, fixing your post after review.',
-  prompt: `Today is ${today}. Fix every problem below and return the whole post. Change nothing that is already right. If a claim cannot be supported, remove it. Use no outside fact that is not in the brief, and list every page you link to in "sources" with the same URL. Do not make the post longer.\n\n<problems>\n${problems.join('\n')}\n</problems>\n\n<post>\n${JSON.stringify(post, null, 2)}\n</post>\n\n<research_brief>\n${brief}\n</research_brief>`,
+  prompt: `Today is ${today}. Fix every problem below and return the whole post. Change nothing that is already right. If a claim cannot be supported, remove it. Use no outside fact that is not in the brief, and list every page you link to in "sources" with the same URL. Keep at least two sources: when you cut a claim, link another fact from the brief if the list would drop below two. Do not make the post longer.\n\n<problems>\n${problems.join('\n')}\n</problems>\n\n<post>\n${JSON.stringify(post, null, 2)}\n</post>\n\n<research_brief>\n${brief}\n</research_brief>`,
 })
 
 /** Invented links are the easiest mistake to catch: a source page has to exist. */

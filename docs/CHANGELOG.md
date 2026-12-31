@@ -9,6 +9,8 @@ No SQL. No change to the site or the app.
 - **Fixed:** eight test files were exempt from the console guard until 31 December 2026. The date passed, the guard's own test failed, and no commit could deploy, including the 31 December blog post.
 - **Tests:** seven files now send side tables (heartbeat, error log) to the shared `SupabaseFake`. The eighth file no longer exists.
 - **Guard:** the exemption list is empty and pinned at 0, so no date is left to expire.
+- **Daily blog, alarm:** every scheduled run now checks that the newest due post is live, not only the last run, which GitHub starts in the evening. A missing post fails the run, and GitHub emails the owner.
+- **Daily blog, sources:** the reviewer is told how to add a source, and a rewrite must keep two. The 31 December draft was rejected with one source left.
 
 ## [Daily blog: stronger sources and search fit] (2026-12-31, branch `fix/daily-blog-job`)
 
